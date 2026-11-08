@@ -87,9 +87,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 }
 .aim-cancel { position: absolute; left: 10px; top: 10px; }
 .over {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-  background: rgba(8, 9, 13, 0.82); text-align: center; padding: 16px;
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  background: rgba(8, 9, 13, 0.9); text-align: center; padding: 16px; overflow-y: auto; overscroll-behavior: contain;
 }
+/* 収まるときは中央、はみ出すときは上から並べてスクロール */
+.over-inner { margin-block: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
 .over h2 { margin: 0; font-weight: normal; font-size: 26px; color: var(--hp); letter-spacing: 0.08em; }
 .over p { margin: 0; color: var(--muted); }
 .over button { font-size: 16px; padding: 10px 20px; width: min(100%, 260px); }
@@ -194,7 +196,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     <canvas id="cv"></canvas>
     <button id="descend" class="stairs-btn" type="button" hidden>階段を降りる</button>
     <button id="aimCancel" class="aim-cancel" type="button" hidden>やめる</button>
-    <div class="over" id="over" hidden>
+    <div class="over" id="over" hidden><div class="over-inner">
+      <button id="closeOver" class="primary" type="button">ゲームに戻る</button>
       <h2 id="overTitle">力尽きた…</h2>
       <p id="overText"></p>
       <p class="seedline">シード <b id="overSeed"></b></p>
@@ -209,8 +212,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
         <input id="seedInput" type="text" placeholder="シードを入力" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="シード">
         <button type="submit">潜る</button>
       </form>
-      <button id="closeOver" type="button">閉じる</button>
-    </div>
+    </div></div>
     <div class="sheet" id="inv" hidden>
       <div class="sheet-head">
         <div class="tabs"><button id="tabItems" type="button">持ち物</button><button id="tabEquip" type="button">装備</button><button id="tabSkill" type="button">スキル</button></div>
@@ -1396,7 +1398,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       : `いま B${floor}F／最高 B${best}F`;
     document.getElementById('overSeed').textContent = seed;
     renderCharSel();
+    document.getElementById('charSel').hidden = !over;      // キャラの切り替えはゲームオーバー時だけ
+    document.getElementById('charInfo').hidden = !over;
     document.getElementById('retrySame').textContent = over ? '同じシードでもう一度' : '同じシードで最初から';
+    document.getElementById('retryNew').classList.toggle('primary', over);
     document.getElementById('closeOver').hidden = over;
     document.getElementById('seedInput').value = '';
     document.getElementById('over').hidden = false;
