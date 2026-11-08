@@ -1594,7 +1594,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   };
   window.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || paused) return; if (pendingAim) { const d = KEYS[e.key]; if (e.key === 'Escape') cancelAim(); else if (d) { e.preventDefault(); resolveAim(d[0], d[1]); } return; } if (e.key === '>' || e.key === 'Enter') { descend(); return; } if (e.key === 'f' || e.key === ' ') { e.preventDefault(); attack(...player.dir); return; } const d = KEYS[e.key]; if (d) { e.preventDefault(); cancelWalk(); act(d[0], d[1]); } });
 
-  document.getElementById('menuBtn').addEventListener('click', () => { if (!dead) { closeInv(); showOverlay('menu'); } });
+  // メニューボタン：開いているときにもう一度押すとゲームに戻る
+  document.getElementById('menuBtn').addEventListener('click', () => {
+    if (dead) return;
+    if (!document.getElementById('over').hidden) { hideOverlay(); return; }
+    closeInv(); showOverlay('menu');
+  });
   const toggleSheet = mode => { if (pendingAim) { cancelAim(); return; } if (document.getElementById('inv').hidden) openInv(mode); else if (invMode === mode) closeInv(); else { invMode = mode; invSel = -1; eqSel = null; skillSel = null; if (mode === 'equip') brokenSlots.clear(); renderInv(); renderEqBar(); } };
   document.getElementById('bagBtn').addEventListener('click', () => toggleSheet('items'));
   document.getElementById('eqBtn').addEventListener('click', () => toggleSheet('equip'));
