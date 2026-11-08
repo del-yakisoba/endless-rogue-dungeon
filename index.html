@@ -251,12 +251,14 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   const ENEMY_TYPES = [
     { id: 'slime',  name: 'スライム', from: 1, hp: 8,  atk: 3, def: 0, hit: 0.85, gear: 'acc' }, // アクセサリーだけ装備する
     { id: 'bat',    name: 'コウモリ', from: 2, hp: 6,  atk: 3, def: 0, hit: 0.80, erratic: true }, // ふらふら動く
-    { id: 'goblin', name: 'ゴブリン', from: 3, hp: 14, atk: 5, def: 1, hit: 0.85, gear: 'all' }, // 全部位を装備する
-    { id: 'skel',   name: '骸骨兵',   from: 5, hp: 20, atk: 6, def: 2, hit: 0.85, gear: 'all' },
+    { id: 'goblin', name: 'ゴブリン', from: 3, hp: 14, atk: 5, def: 1, hit: 0.85, gear: 'all', uses: ['herb', 'potion'], bagMax: 2, start: ['herb', 0.3] }, // 全部位を装備し、HPが減ると薬草などで回復する
+    { id: 'skel',   name: '骸骨兵',   from: 5, hp: 20, atk: 6, def: 2, hit: 0.85, gear: 'all', uses: ['thunder'], bagMax: 1, start: ['thunder', 0.25] }, // 雷の杖を離れた位置から振る
     { id: 'golem',  name: 'ゴーレム', from: 8, hp: 34, atk: 9, def: 3, hit: 0.90, slow: true }, // 2ターンに1回行動
   ];
   // 階数による強化：HP +15%/階、攻撃 +10%/階（1階が基準）
   const HP_SCALE = 0.15, ATK_SCALE = 0.10;
+  const CHASE_TURNS = 20;      // 見失ってから追い続けるターン数
+  const ENEMY_HEAL_AT = 0.4;   // このHP割合以下で回復アイテムを使う
 
   // アイテム。w＝出やすさ。効果の数値は仮
   const INV_MAX = 12;
@@ -346,7 +348,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  let genRand = Math.random;
+  let genRand = Math.random, bagRand = Math.random;
   const grnd = (a, b) => a + Math.floor(genRand() * (b - a + 1));
   const gshuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = grnd(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
   const normSeed = str => String(str).trim().toUpperCase().slice(0, 24);
@@ -465,7 +467,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   // ===== 敵の装備 =====
   const DROP_RATE = 0.12; // 装備していない敵がアイテムを落とす確率
   const canWear = (e, it) => !!it.slot && (e.gear === 'all' || (e.gear === 'acc' && ACC_SLOTS.includes(it.slot)));
-  const wantsItem = (e, it) => canWear(e, it) && (!e.eq[it.slot] || eqPow(it) > eqPow(e.eq[it.slot]));
+  const wantsGear = (e, it) => canWear(e, it) && (!e.eq[it.slot] || eqPow(it) > eqPow(e.eq[it.slot]));
+  const wantsBag = (e, it) => !!e.uses && e.uses.includes(it.id) && e.bag.length < e.bagMax && !(it.charges === 0);
+  const wantsItem = (e, it) => wantsGear(e, it) || wantsBag(e, it);
   const eAtk = e => e.atk + eqPow(e.eq.weapon);
   const eDef = e => e.def + ARMOR_SLOTS.reduce((a, k) => a + eqPow(e.eq[k]), 0);
   const eAcc = (e, k) => e.eq[k] ? Math.max(1, eqPow(e.eq[k])) : 0;
@@ -485,22 +489,88 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   }
   // 足元の装備を拾って装備する。今の装備より弱ければ拾わない。付け替えたら古い装備はその場に置く
   function enemyPickUp(e) {
-    if (!e.gear) return;
     const it = itemAt(e.x, e.y);
     if (!it || !wantsItem(e, it)) return;
     items.splice(items.indexOf(it), 1);
+    if (!it.slot) { // 消耗品は持ち物に
+      e.bag.push(it);
+      if (seenBy(e)) { addLog(`${e.name}は${itemLabel(it)}を拾った！`); interrupt = true; }
+      return;
+    }
     const old = e.eq[it.slot];
     e.eq[it.slot] = it;
     if (old) { old.x = e.x; old.y = e.y; items.push(old); }
     if (seenBy(e)) { addLog(`${e.name}は${itemName(it)}を拾って装備した！`); interrupt = true; }
   }
 
+  // 回復：HPが減ったら薬草・回復の薬を使う
+  function enemyHeal(e) {
+    if (e.hp > e.maxHp * ENEMY_HEAL_AT) return false;
+    const i = e.bag.findIndex(it => it.id === 'herb' || it.id === 'potion');
+    if (i < 0) return false;
+    const it = e.bag.splice(i, 1)[0];
+    const h = it.id === 'potion' ? e.maxHp - e.hp : Math.min(25, e.maxHp - e.hp);
+    e.hp += h;
+    if (seenBy(e)) { addLog(`${e.name}は${it.name}を使った。HPが${h}回復した。`); popup(e.x, e.y, '+HP', COL.heal); interrupt = true; }
+    return true;
+  }
+  // 雷の杖：プレイヤーと一直線（縦・横・斜め）に並び、間に障害物がなく、2〜10マス離れていれば振る
+  function enemyZap(e) {
+    const st = e.bag.find(it => it.id === 'thunder' && it.charges > 0);
+    if (!st || !seenBy(e)) return false;
+    const ddx = player.x - e.x, ddy = player.y - e.y, dist = cheb(e.x, e.y, player.x, player.y);
+    if (dist < 2 || dist > 10 || !(ddx === 0 || ddy === 0 || Math.abs(ddx) === Math.abs(ddy))) return false;
+    const sx = Math.sign(ddx), sy = Math.sign(ddy);
+    let x = e.x, y = e.y;
+    for (let n = 0; n < dist; n++) {
+      if (!canStep(x, y, sx, sy)) return false;
+      x += sx; y += sy;
+      if (x === player.x && y === player.y) break;
+      if (enemyAt(x, y)) return false;
+    }
+    st.charges--;
+    if (player.eq.anklet && Math.random() < accVal('anklet') * 0.05) {
+      addLog(`${e.name}は雷の杖を振った！　ひらりとかわした。`); popup(player.x, player.y, 'MISS', COL.heal); wear('anklet');
+    } else {
+      const d = Math.floor((18 + floor * 2) / 2);
+      player.hp = Math.max(0, player.hp - d); popup(player.x, player.y, d, COL.aim);
+      addLog(`${e.name}は雷の杖を振った！　雷が落ちて${d}のダメージを受けた。`);
+    }
+    interrupt = true;
+    return true;
+  }
+
+  // 追跡：壁や角に引っかからないよう、最短経路の1歩目を求める（見つからなければ直線的に寄る）
+  function chaseStep(e, tx, ty) {
+    const start = idx(e.x, e.y), goal = idx(tx, ty);
+    const prev = new Int32Array(W * H).fill(-1); prev[start] = start;
+    const q = [start];
+    for (let h = 0; h < q.length; h++) {
+      const k = q[h]; if (k === goal) break;
+      const x = k % W, y = (k / W) | 0;
+      for (const [dx, dy] of DIRS) {
+        const nx = x + dx, ny = y + dy, nk = idx(nx, ny);
+        if (prev[nk] !== -1 || !canStep(x, y, dx, dy)) continue;
+        if (nk !== goal && occupied(nx, ny)) continue;
+        prev[nk] = k; q.push(nk);
+      }
+    }
+    if (prev[goal] === -1) return stepToward(e, tx, ty);
+    let k = goal; while (prev[k] !== start) k = prev[k];
+    const nx = k % W, ny = (k / W) | 0;
+    if (occupied(nx, ny)) return false;
+    e.x = nx; e.y = ny; return true;
+  }
+
   function enemiesAct() {
     for (const e of enemies) {
+      e.bag = e.bag || []; e.eq = e.eq || {};
       if (e.slow && (e.rest = !e.rest)) continue;                   // 鈍足：1ターンおきに休む
       if (e.eq.pendant && turn % REGEN_TURNS === 0 && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + 1 + eAcc(e, 'pendant')); eWear(e, 'pendant'); }
+      if (enemyHeal(e)) continue;
       const dx = Math.sign(player.x - e.x), dy = Math.sign(player.y - e.y);
       const adjacent = cheb(e.x, e.y, player.x, player.y) === 1 && canStep(e.x, e.y, dx, dy);
+      if (!adjacent && enemyZap(e)) { if (player.hp <= 0) return; continue; }
       if (adjacent) {
         e.tx = player.x; e.ty = player.y;
         enemyAttack(e);
@@ -508,12 +578,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
         continue;
       }
       if (e.erratic && Math.random() < 0.4) { wander(e); enemyPickUp(e); continue; } // ふらふら移動（隣にいるときは必ず攻撃）
-      if (vis.has(idx(e.x, e.y))) { e.tx = player.x; e.ty = player.y; } // 見えている＝相手からも見える
-      if (e.tx != null) {
-        const moved = stepToward(e, e.tx, e.ty);
-        if (!moved || (e.x === e.tx && e.y === e.ty)) e.tx = e.ty = null; // 見失った
+      // 見えている間は追跡を続け、見失っても CHASE_TURNS ターンはプレイヤーの居場所に向かう
+      if (seenBy(e)) e.chase = CHASE_TURNS; else if (e.chase > 0) e.chase--;
+      if (e.chase > 0) {
+        chaseStep(e, player.x, player.y);
       } else {
-        const want = e.gear ? findGear(e) : null;   // プレイヤーを追っていないときは、近くの装備を拾いに行く
+        const want = (e.gear || e.uses) ? findGear(e) : null;   // プレイヤーを追っていないときは、近くの装備を拾いに行く
         if (want) stepToward(e, want.x, want.y); else wander(e);
       }
       enemyPickUp(e);
@@ -545,9 +615,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     gainExp(Math.round(e.maxHp * 0.8));
   }
   function dropLoot(e) {
+    e.bag = e.bag || []; e.eq = e.eq || {};
     const gear = Object.values(e.eq).filter(Boolean);
     let it = null;
     if (gear.length) it = gear[rnd(0, gear.length - 1)];
+    else if (e.bag.length) it = e.bag[rnd(0, e.bag.length - 1)];   // 装備はないが持ち物があれば、それを落とす
     else if (Math.random() < DROP_RATE) {
       const pool = ITEM_TYPES.filter(t => (t.from || 1) <= floor);
       let roll = Math.random() * pool.reduce((a, t) => a + t.w, 0), t = pool[0];
@@ -1104,6 +1176,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       ctx.fillStyle = COL.weapon; ctx.fillRect(-ts * 0.12, -g, ts * 0.24, g * 2); ctx.restore();
     }
     if (ARMOR_SLOTS.some(k => e.eq[k])) { ctx.fillStyle = COL.shield; ctx.fillRect(px + ts * 0.08, py + ts * 0.1, ts * 0.13, ts * 0.13); }
+    if (e.bag.length) { ctx.fillStyle = COL.herb; ctx.beginPath(); ctx.arc(px + ts * 0.16, py + ts * 0.84, ts * 0.07, 0, Math.PI * 2); ctx.fill(); }
     if (ACC_SLOTS.some(k => e.eq[k])) { ctx.fillStyle = COL.acc; ctx.beginPath(); ctx.arc(px + ts * 0.84, py + ts * 0.84, ts * 0.07, 0, Math.PI * 2); ctx.fill(); }
   }
 
@@ -1183,6 +1256,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 
   function enterFloor() {
     genRand = mulberry32(hashStr(seed + '#' + floor)); // この階の形はシードと階数だけで決まる
+    bagRand = mulberry32(hashStr(seed + '#' + floor + '#bag')); // 敵の初期の持ち物
     if (floor > best) { best = floor; newRecord = true; saveBest(); }
     generate();
     seen = new Set(); enemies = []; items = [];
@@ -1230,7 +1304,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     const t = pool[grnd(0, pool.length - 1)];
     const hp = Math.round(t.hp * (1 + HP_SCALE * (floor - 1)));
     const atk = Math.round(t.atk * (1 + ATK_SCALE * (floor - 1)));
-    return { ...t, ...pos, hp, maxHp: hp, atk, tx: null, ty: null, eq: {} };
+    const e = { ...t, ...pos, hp, maxHp: hp, atk, tx: null, ty: null, eq: {}, bag: [], chase: 0 };
+    if (t.start && bagRand() < t.start[1]) e.bag.push(makeItem(t.start[0], (a, b) => a + Math.floor(bagRand() * (b - a + 1))));
+    return e;
   }
 
   function descend() {
