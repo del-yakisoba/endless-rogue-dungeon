@@ -22,6 +22,9 @@
   --i-staff: #b8875a;
   --i-weapon: #c9ccd6;
   --i-shield: #6f9fd8;
+  --i-leather: #b0794a;
+  --i-iron: #a9b0bd;
+  --i-acc: #e3c35a;
   --hp: #d95b4f;
   --heal: #7fc4e8;
   --aim: #ff9a2e;
@@ -103,13 +106,43 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .seedform button { width: auto; padding: 8px 12px; font-size: 14px; }
 .side { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(30%, 104px); }
 .side .atk { width: 100%; }
-.bag { width: 100%; font-size: 14px; padding: 8px 0; }
+.bagrow { display: flex; gap: 6px; width: 100%; }
+.bag { flex: 1; min-width: 0; font-size: 13px; padding: 8px 0; }
+.eqbar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.chip {
+  position: relative; padding: 3px 0 6px; font-size: 12px; line-height: 1; border-radius: 4px;
+  color: var(--muted); background: var(--panel); border: 1px solid var(--line); min-width: 0;
+}
+.chip.on { color: var(--fg); }
+.chip i { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 2px; background: var(--line); border-radius: 1px; overflow: hidden; }
+.chip i b { display: block; height: 100%; background: var(--slime); }
+.chip i b.mid { background: var(--accent); }
+.chip i b.low { background: var(--hp); }
+.chip.broken { color: var(--bg); background: var(--hp); border-color: var(--hp); }
+.tabs { display: flex; gap: 4px; }
+.tabs button { padding: 6px 12px; font-size: 15px; }
+.tabs button[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.sheet-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.eq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.eq-slot { text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 7px 9px; min-width: 0; }
+.eq-slot small { color: var(--muted); font-size: 11px; }
+.eq-slot span { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eq-slot.empty span { color: var(--muted); }
+.eq-slot[aria-pressed="true"] { border-color: var(--accent); background: var(--line); }
+.eq-slot.broken { border-color: var(--hp); }
+.durbar { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.durbar b { display: block; height: 100%; background: var(--slime); }
+.durbar b.mid { background: var(--accent); }
+.durbar b.low { background: var(--hp); }
+.eq-pick { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
+.eq-pick h3 { margin: 0; font-weight: normal; font-size: 15px; color: var(--muted); }
+.eq-pick p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .sheet {
   position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px;
   background: rgba(14, 16, 22, 0.94);
 }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.sheet-head h2 { margin: 0; font-weight: normal; font-size: 18px; color: var(--accent); }
+.sheet-head .tabs { margin-right: auto; }
 .sheet-head span { color: var(--muted); font-variant-numeric: tabular-nums; }
 .inv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; overflow-y: auto; min-height: 0; flex: 1; align-content: start; }
 .inv-list button { width: 100%; text-align: left; display: flex; align-items: center; gap: 10px; padding: 9px 10px; }
@@ -136,6 +169,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     <span class="stat" id="ecountStat">敵 <b id="ecount">0</b></span>
     <span class="stat" id="seedStat">シード <b id="seedTxt"></b></span>
   </div>
+  <div class="eqbar" id="eqbar" aria-label="装備"></div>
   <div class="stage" id="stage">
     <canvas id="cv"></canvas>
     <button id="descend" class="stairs-btn" type="button" hidden>階段を降りる</button>
@@ -153,8 +187,21 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       <button id="closeOver" type="button">閉じる</button>
     </div>
     <div class="sheet" id="inv" hidden>
-      <div class="sheet-head"><h2>持ち物</h2><span id="invStats"></span><span id="invCount">0/12</span><button id="invClose" type="button">閉じる</button></div>
-      <ul class="inv-list" id="invList"></ul>
+      <div class="sheet-head">
+        <div class="tabs"><button id="tabItems" type="button">持ち物</button><button id="tabEquip" type="button">装備</button></div>
+        <span id="invCount">0/12</span><button id="invClose" type="button">閉じる</button>
+      </div>
+      <div class="stat" id="invStats"></div>
+      <div class="sheet-body">
+        <ul class="inv-list" id="invList"></ul>
+        <div class="eq-grid" id="eqGrid" hidden></div>
+        <div class="eq-pick" id="eqPick" hidden>
+          <h3 id="eqPickTitle"></h3>
+          <p id="eqPickDesc"></p>
+          <ul class="inv-list" id="eqPickList"></ul>
+          <div class="inv-actions"><button id="eqUnequip" type="button">外す</button></div>
+        </div>
+      </div>
       <div class="inv-detail" id="invDetail" hidden>
         <h3 id="invName"></h3>
         <p id="invDesc"></p>
@@ -180,7 +227,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   </div>
   <div class="side">
     <button type="button" class="atk" id="atk" aria-label="攻撃（長押しで方向を選ぶ）">攻撃<small id="atkDir">↓</small></button>
-    <button type="button" class="bag" id="bagBtn">持ち物</button>
+    <div class="bagrow"><button type="button" class="bag" id="bagBtn">持ち物</button><button type="button" class="bag" id="eqBtn">装備</button></div>
   </div>
   </div>
 </div>
@@ -216,18 +263,54 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     { id: 'warp',    icon: 'scroll', name: 'ワープの巻物', w: 12, desc: 'このフロアのどこかへ瞬間移動する。' },
     { id: 'thunder', icon: 'staff',  name: '雷の杖',       w: 10, aim: true, desc: '選んだ方向にいちばん近い敵へ、雷を落とす。使える回数に限りがある。' },
   ];
-  // 装備。pow＝攻撃（武器）または防御（盾）の基本値、dur＝耐久の範囲、from＝出始める階
-  const EQUIP_TYPES = [
-    { id: 'stick',   icon: 'weapon', slot: 'weapon', name: '木の棒', w: 10, from: 1, pow: 2, dur: [30, 40] },
-    { id: 'sword',   icon: 'weapon', slot: 'weapon', name: '銅の剣', w: 8,  from: 1, pow: 4, dur: [25, 35] },
-    { id: 'axe',     icon: 'weapon', slot: 'weapon', name: '鉄の斧', w: 5,  from: 4, pow: 7, dur: [20, 28] },
-    { id: 'wshield', icon: 'shield', slot: 'shield', name: '木の盾', w: 9,  from: 1, pow: 2, dur: [30, 40] },
-    { id: 'ishield', icon: 'shield', slot: 'shield', name: '鉄の盾', w: 5,  from: 4, pow: 5, dur: [25, 35] },
+  // 装備の部位。防具＝盾・頭・胴・脚・足、アクセサリー＝首・腕・帯・踝
+  const SLOTS = [
+    { key: 'weapon',   label: '武器',         short: '武' },
+    { key: 'shield',   label: '盾',           short: '盾' },
+    { key: 'head',     label: '頭',           short: '頭' },
+    { key: 'body',     label: '胴',           short: '胴' },
+    { key: 'legs',     label: '脚',           short: '脚' },
+    { key: 'feet',     label: '足',           short: '足' },
+    { key: 'pendant',  label: 'ペンダント',   short: '首' },
+    { key: 'bracelet', label: 'ブレスレット', short: '腕' },
+    { key: 'belt',     label: 'ベルト',       short: '帯' },
+    { key: 'anklet',   label: 'アンクレット', short: '踝' },
   ];
+  const ARMOR_SLOTS = ['shield', 'head', 'body', 'legs', 'feet'];
+  const ACC_SLOTS = ['pendant', 'bracelet', 'belt', 'anklet'];
+  const slotLabel = k => SLOTS.find(s => s.key === k).label;
+
+  // 装備。pow＝攻撃（武器）・防御（防具）・効果の強さ（アクセサリー）の基本値、dur＝耐久の範囲、from＝出始める階、col＝色
+  const EQUIP_TYPES = [
+    { id: 'stick',   slot: 'weapon',   col: 'weapon',  name: '木の棒',             w: 8, from: 1, pow: 2, dur: [30, 40] },
+    { id: 'sword',   slot: 'weapon',   col: 'weapon',  name: '銅の剣',             w: 6, from: 1, pow: 4, dur: [25, 35] },
+    { id: 'axe',     slot: 'weapon',   col: 'weapon',  name: '鉄の斧',             w: 4, from: 4, pow: 7, dur: [20, 28] },
+    { id: 'wshield', slot: 'shield',   col: 'leather', name: '木の盾',             w: 6, from: 1, pow: 2, dur: [30, 40] },
+    { id: 'ishield', slot: 'shield',   col: 'iron',    name: '鉄の盾',             w: 4, from: 4, pow: 5, dur: [25, 35] },
+    { id: 'lhat',    slot: 'head',     col: 'leather', name: '革の帽子',           w: 4, from: 1, pow: 1, dur: [30, 40] },
+    { id: 'lbody',   slot: 'body',     col: 'leather', name: '革の服',             w: 4, from: 1, pow: 3, dur: [30, 40] },
+    { id: 'llegs',   slot: 'legs',     col: 'leather', name: '革のズボン',         w: 4, from: 1, pow: 2, dur: [30, 40] },
+    { id: 'lboots',  slot: 'feet',     col: 'leather', name: '革のブーツ',         w: 4, from: 1, pow: 1, dur: [30, 40] },
+    { id: 'ihelm',   slot: 'head',     col: 'iron',    name: '鉄の兜',             w: 3, from: 5, pow: 2, dur: [25, 35] },
+    { id: 'ibody',   slot: 'body',     col: 'iron',    name: '鉄の鎧',             w: 3, from: 5, pow: 5, dur: [25, 35] },
+    { id: 'ilegs',   slot: 'legs',     col: 'iron',    name: '鉄のレギンス',       w: 3, from: 5, pow: 4, dur: [25, 35] },
+    { id: 'iboots',  slot: 'feet',     col: 'iron',    name: '鉄のブーツ',         w: 3, from: 5, pow: 2, dur: [25, 35] },
+    { id: 'pend',    slot: 'pendant',  col: 'acc',     name: '癒しのペンダント',   w: 3, from: 2, pow: 1, dur: [15, 25] },
+    { id: 'brace',   slot: 'bracelet', col: 'acc',     name: '力のブレスレット',   w: 3, from: 2, pow: 3, dur: [15, 25] },
+    { id: 'belt',    slot: 'belt',     col: 'acc',     name: '守りのベルト',       w: 3, from: 2, pow: 2, dur: [15, 25] },
+    { id: 'ankle',   slot: 'anklet',   col: 'acc',     name: '疾風のアンクレット', w: 3, from: 2, pow: 3, dur: [15, 25] },
+  ];
+  const EQUIP_DESC = {
+    weapon:   '攻撃力が上がる。敵を攻撃するたびに耐久が1減る。',
+    armor:    '防御力が上がる。攻撃を受けるたびに、装備中の防具すべての耐久が1減る。',
+    pendant:  'HPが自然回復するとき、さらに回復する。発動するたびに耐久が1減る。',
+    bracelet: '敵にダメージを与えるとき、ダメージが増える。発動するたびに耐久が1減る。',
+    belt:     '攻撃を受けるとき、ダメージが減る。発動するたびに耐久が1減る。',
+    anklet:   '敵の攻撃をかわすことがある。発動するたびに耐久が1減る。',
+  };
   EQUIP_TYPES.forEach(t => {
-    t.desc = t.slot === 'weapon'
-      ? `攻撃力が上がる武器。敵を攻撃するたびに耐久が1減り、0になると壊れる。`
-      : `防御力が上がる盾。攻撃を受けるたびに耐久が1減り、0になると壊れる。`;
+    t.icon = ACC_SLOTS.includes(t.slot) ? 'acc' : t.slot;
+    t.desc = EQUIP_DESC[ARMOR_SLOTS.includes(t.slot) ? 'armor' : t.slot] + '耐久が0になると壊れる。';
     ITEM_TYPES.push(t);
   });
   // 補正値：-1〜+1。6階ごとに上限が1上がる（最大+3）
@@ -404,7 +487,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   function playerAttack(e) {
     wear('weapon'); // 武器は敵を攻撃するたびに耐久が減る（外れても）
     if (Math.random() > PLAYER_HIT) { addLog(`${e.name}に攻撃したが外れた。`); popup(e.x, e.y, 'MISS', COL.fg); return; }
-    const d = calcDamage(effAtk(), e.def);
+    let d = calcDamage(effAtk(), e.def);
+    if (player.eq.bracelet) { d += accVal('bracelet'); wear('bracelet'); } // 力のブレスレット
     e.hp -= d; popup(e.x, e.y, d, COL.fg);
     if (e.hp <= 0) {
       enemies.splice(enemies.indexOf(e), 1);
@@ -415,12 +499,14 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     }
   }
 
+  const brokenSlots = new Set(); // 装備画面を開くまで、装備バーに×を出す
   function wear(slot) {
-    const it = player[slot];
+    const it = player.eq[slot];
     if (!it) return;
     it.durNow--;
     if (it.durNow <= 0) {
-      player[slot] = null;
+      player.eq[slot] = null;
+      brokenSlots.add(slot);
       player.inv.splice(player.inv.indexOf(it), 1);
       addLog(`${itemName(it)}が壊れてしまった！`);
       popup(player.x, player.y, 'BREAK', COL.hp);
@@ -442,10 +528,15 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 
   function enemyAttack(e) {
     if (Math.random() > e.hit) { addLog(`${e.name}の攻撃。しかし外れた。`); return; }
-    const d = calcDamage(e.atk, effDef());
+    if (player.eq.anklet && Math.random() < accVal('anklet') * 0.05) { // 疾風のアンクレット：効果量×5%で回避
+      addLog(`${e.name}の攻撃。ひらりとかわした！`); popup(player.x, player.y, 'MISS', COL.heal);
+      wear('anklet'); return;
+    }
+    let d = calcDamage(e.atk, effDef());
+    if (player.eq.belt) { d = Math.max(1, d - accVal('belt')); wear('belt'); } // 守りのベルト
     player.hp = Math.max(0, player.hp - d); popup(player.x, player.y, d, COL.hp);
     addLog(`${e.name}の攻撃。${d}のダメージを受けた。`);
-    wear('shield'); // 盾は攻撃を受けるたびに耐久が減る
+    ARMOR_SLOTS.forEach(wear); // 防具は被弾ごとに全部位の耐久が減る
     interrupt = true; // ダメージを受けたら連続移動・自動移動を止める
   }
 
@@ -481,9 +572,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   const sign = n => (n >= 0 ? '+' : '') + n;
   const itemName = it => it.slot ? `${it.name}${it.bonus ? sign(it.bonus) : ''}` : it.name;
   const itemLabel = it => it.charges != null ? `${it.name}［${it.charges}］` : it.slot ? `${itemName(it)}（耐久${it.durNow}）` : it.name;
-  const isEquipped = it => player.weapon === it || player.shield === it;
-  const effAtk = () => player.atk + (player.weapon ? player.weapon.pow + player.weapon.bonus : 0);
-  const effDef = () => player.def + (player.shield ? player.shield.pow + player.shield.bonus : 0);
+  const isEquipped = it => !!it.slot && player.eq[it.slot] === it;
+  const eqPow = it => it ? it.pow + it.bonus : 0;
+  const accVal = k => player.eq[k] ? Math.max(1, eqPow(player.eq[k])) : 0; // アクセサリーの効果量（最低1）
+  const effAtk = () => player.atk + eqPow(player.eq.weapon);
+  const effDef = () => player.def + ARMOR_SLOTS.reduce((a, k) => a + eqPow(player.eq[k]), 0);
 
   function makeItem(typeId, rng) {
     const t = ITEM_TYPES.find(t => t.id === typeId);
@@ -513,10 +606,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     let consumed = true;
     if (it.slot) {
       consumed = false;
-      if (isEquipped(it)) { player[it.slot] = null; addLog(`${itemName(it)}を外した。`); }
+      if (isEquipped(it)) { player.eq[it.slot] = null; addLog(`${itemName(it)}を外した。`); }
       else {
-        const prev = player[it.slot];
-        player[it.slot] = it;
+        const prev = player.eq[it.slot];
+        player.eq[it.slot] = it;
         addLog(prev ? `${itemName(prev)}を外して、${itemName(it)}を装備した。` : `${itemName(it)}を装備した。`);
       }
     } else if (it.id === 'herb') {
@@ -541,7 +634,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
         if (!occupied(x, y)) { player.x = x; player.y = y; break; }
       }
       addLog('ワープの巻物を読んだ。どこかへ飛ばされた。');
-      computeVis();
+      computeVis(); pickUp();
     } else if (it.id === 'thunder') {
       consumed = false;
       if (it.charges <= 0) { addLog('雷の杖を振った。しかし何も起きなかった。'); }
@@ -578,7 +671,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   function dropItem(i) {
     if (itemAt(player.x, player.y) || (player.x === stairs.x && player.y === stairs.y)) { addLog('ここには置けない。'); return false; }
     const it = player.inv.splice(i, 1)[0];
-    if (isEquipped(it)) player[it.slot] = null;
+    if (isEquipped(it)) player.eq[it.slot] = null;
     it.x = player.x; it.y = player.y; items.push(it);
     addLog(`${itemLabel(it)}を足元に置いた。`);
     return true;
@@ -604,20 +697,38 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 
   // ===== 持ち物画面 =====
   let invSel = -1;
-  function openInv() {
+  let invMode = 'items', eqSel = null;
+  function openInv(mode = 'items') {
     if (dead || paused) return;
     cancelWalk(); stopRepeat();
-    paused = true; invSel = -1;
-    renderInv();
+    paused = true; invSel = -1; eqSel = null; invMode = mode;
+    if (mode === 'equip') brokenSlots.clear();
+    renderInv(); renderEqBar();
     document.getElementById('inv').hidden = false;
   }
-  function closeInv() { document.getElementById('inv').hidden = true; paused = false; invSel = -1; }
+  function closeInv() { document.getElementById('inv').hidden = true; paused = false; invSel = -1; eqSel = null; }
+  const itemColor = it => COL[it.col || it.icon];
+  const durClass = it => it.durNow / it.durMax <= 0.2 ? 'low' : it.durNow / it.durMax <= 0.5 ? 'mid' : '';
+  // 装備の効果を短く
+  function eqEffect(it) {
+    const v = eqPow(it), a = Math.max(1, v);
+    if (it.slot === 'weapon') return `攻撃${sign(v)}`;
+    if (ARMOR_SLOTS.includes(it.slot)) return `防御${sign(v)}`;
+    return { pendant: `回復+${a}`, bracelet: `与ダメージ+${a}`, belt: `被ダメージ-${a}`, anklet: `回避${a * 5}%` }[it.slot];
+  }
   function renderInv() {
+    const items = invMode === 'items';
+    document.getElementById('tabItems').setAttribute('aria-pressed', items);
+    document.getElementById('tabEquip').setAttribute('aria-pressed', !items);
     document.getElementById('invCount').textContent = `${player.inv.length}/${INV_MAX}`;
-    document.getElementById('invStats').textContent = `攻撃${effAtk()}・防御${effDef()}`;
+    document.getElementById('invStats').textContent = `攻撃 ${effAtk()}　防御 ${effDef()}　Lv${player.lv}`;
     const list = document.getElementById('invList');
+    list.hidden = !items;
+    document.getElementById('eqGrid').hidden = items;
+    document.getElementById('eqPick').hidden = items || !eqSel;
+    if (!items) { document.getElementById('invDetail').hidden = true; renderEquip(); return; }
     list.innerHTML = player.inv.length
-      ? player.inv.map((it, i) => `<li><button type="button" data-i="${i}" aria-pressed="${i === invSel}"><i style="background:${COL[it.icon]}"></i>${isEquipped(it) ? '<b class="eq">E</b>' : ''}${itemLabel(it)}</button></li>`).join('')
+      ? player.inv.map((it, i) => `<li><button type="button" data-i="${i}" aria-pressed="${i === invSel}"><i style="background:${itemColor(it)}"></i>${isEquipped(it) ? '<b class="eq">E</b>' : ''}${itemLabel(it)}</button></li>`).join('')
       : '<li class="inv-empty">何も持っていない。</li>';
     const det = document.getElementById('invDetail');
     det.hidden = invSel < 0;
@@ -627,16 +738,48 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       document.getElementById('invDesc').textContent = it.desc;
       document.getElementById('invUse').textContent = it.slot ? (isEquipped(it) ? '外す' : '装備する') : it.icon === 'scroll' ? '読む' : it.icon === 'staff' ? '振る' : '飲む';
       if (it.slot) {
-        const kind = it.slot === 'weapon' ? '攻撃' : '防御';
-        document.getElementById('invDesc').textContent = `${kind}+${it.pow + it.bonus}（基本${it.pow}・補正${sign(it.bonus)}）／耐久 ${it.durNow}/${it.durMax}。${it.desc}`;
+        document.getElementById('invDesc').textContent = `${slotLabel(it.slot)}／${eqEffect(it)}（基本${it.pow}・補正${sign(it.bonus)}）／耐久 ${it.durNow}/${it.durMax}。${it.desc}`;
       }
     }
+  }
+
+  // 装備タブ：10部位の一覧と、選んだ部位の付け替え
+  function renderEquip() {
+    document.getElementById('eqGrid').innerHTML = SLOTS.map(sl => {
+      const it = player.eq[sl.key];
+      const body = it
+        ? `<span>${itemName(it)}</span><small>${eqEffect(it)}・耐久 ${it.durNow}/${it.durMax}</small><div class="durbar"><b class="${durClass(it)}" style="width:${it.durNow / it.durMax * 100}%"></b></div>`
+        : `<span>なし</span><small>&nbsp;</small><div class="durbar"></div>`;
+      return `<button type="button" class="eq-slot ${it ? '' : 'empty'}" data-slot="${sl.key}" aria-pressed="${eqSel === sl.key}"><small>${sl.label}</small>${body}</button>`;
+    }).join('');
+    if (!eqSel) return;
+    const cur = player.eq[eqSel];
+    const cands = player.inv.map((it, i) => ({ it, i })).filter(({ it }) => it.slot === eqSel && it !== cur);
+    document.getElementById('eqPickTitle').textContent = `${slotLabel(eqSel)}に装備する`;
+    document.getElementById('eqPickDesc').textContent = cur ? `${itemName(cur)}：${cur.desc}` : '';
+    document.getElementById('eqPickList').innerHTML = cands.length
+      ? cands.map(({ it, i }) => `<li><button type="button" data-i="${i}"><i style="background:${itemColor(it)}"></i>${itemName(it)}　<small>${eqEffect(it)}・耐久${it.durNow}</small></button></li>`).join('')
+      : '<li class="inv-empty">この部位の装備を持っていない。</li>';
+    document.getElementById('eqUnequip').hidden = !cur;
+  }
+
+  // 常に見える装備バー：部位ごとの耐久を色で表示し、壊れた部位は装備画面を開くまで赤く残す
+  function renderEqBar() {
+    document.getElementById('eqbar').innerHTML = SLOTS.map(sl => {
+      const it = player.eq[sl.key], broken = brokenSlots.has(sl.key);
+      const bar = it ? `<i><b class="${durClass(it)}" style="width:${it.durNow / it.durMax * 100}%"></b></i>` : '<i></i>';
+      const title = broken ? `${sl.label}：壊れた` : it ? `${sl.label}：${itemName(it)} 耐久${it.durNow}/${it.durMax}` : `${sl.label}：なし`;
+      return `<button type="button" class="chip ${it ? 'on' : ''} ${broken ? 'broken' : ''}" data-slot="${sl.key}" aria-label="${title}">${broken ? '×' : sl.short}${bar}</button>`;
+    }).join('');
   }
 
   function endTurn(moved) {
     const before = visibleEnemies();
     turn++;
-    if (turn % REGEN_TURNS === 0 && player.hp < player.maxHp) player.hp++;
+    if (turn % REGEN_TURNS === 0 && player.hp < player.maxHp) {
+      player.hp++;
+      if (player.eq.pendant) { player.hp = Math.min(player.maxHp, player.hp + accVal('pendant')); wear('pendant'); } // 癒しのペンダント
+    }
     computeVis();
     enemiesAct();
     if (player.hp <= 0) { gameOver(); return; }
@@ -679,7 +822,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
   const css = getComputedStyle(document.documentElement);
   const C = k => css.getPropertyValue(k).trim();
-  const COL = { floor: C('--floor'), cor: C('--floor-cor'), wall: C('--wall'), edge: C('--wall-edge'), accent: C('--accent'), slime: C('--slime'), bat: C('--e-bat'), goblin: C('--e-goblin'), skel: C('--e-skel'), golem: C('--e-golem'), herb: C('--i-herb'), potion: C('--i-potion'), scroll: C('--i-scroll'), staff: C('--i-staff'), weapon: C('--i-weapon'), shield: C('--i-shield'), heal: C('--heal'), aim: C('--aim'), fg: C('--fg'), hp: C('--hp'), muted: C('--muted') };
+  const COL = { floor: C('--floor'), cor: C('--floor-cor'), wall: C('--wall'), edge: C('--wall-edge'), accent: C('--accent'), slime: C('--slime'), bat: C('--e-bat'), goblin: C('--e-goblin'), skel: C('--e-skel'), golem: C('--e-golem'), herb: C('--i-herb'), potion: C('--i-potion'), scroll: C('--i-scroll'), staff: C('--i-staff'), weapon: C('--i-weapon'), shield: C('--i-shield'), leather: C('--i-leather'), iron: C('--i-iron'), acc: C('--i-acc'), heal: C('--heal'), aim: C('--aim'), fg: C('--fg'), hp: C('--hp'), muted: C('--muted') };
 
   function resize() {
     const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
@@ -835,7 +978,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 
   function drawItem(it, px, py, ts, g, lit) {
     ctx.globalAlpha = lit ? 1 : 0.5;
-    ctx.fillStyle = COL[it.icon];
+    ctx.fillStyle = COL[it.col || it.icon];
     const cx = px + ts / 2, cy = py + ts / 2;
     if (it.icon === 'herb') {
       ctx.beginPath(); ctx.ellipse(cx, cy, ts * 0.2, ts * 0.11, -0.6, 0, Math.PI * 2); ctx.fill();
@@ -852,6 +995,22 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       ctx.fillStyle = COL.staff; ctx.fillRect(-ts * 0.28, -g, ts * 0.18, g * 2); // 柄
       ctx.fillRect(-ts * 0.1, -ts * 0.1, g * 2, ts * 0.2);                  // つば
       ctx.restore();
+    } else if (it.icon === 'head') {
+      ctx.beginPath(); ctx.arc(cx, cy + ts * 0.06, ts * 0.22, Math.PI, 0); ctx.fill();
+      ctx.fillRect(cx - ts * 0.26, cy + ts * 0.04, ts * 0.52, ts * 0.08);
+    } else if (it.icon === 'body') {
+      ctx.fillRect(cx - ts * 0.24, cy - ts * 0.22, ts * 0.48, ts * 0.14);   // 肩
+      ctx.fillRect(cx - ts * 0.17, cy - ts * 0.1, ts * 0.34, ts * 0.32);    // 胴
+    } else if (it.icon === 'legs') {
+      ctx.fillRect(cx - ts * 0.18, cy - ts * 0.22, ts * 0.36, ts * 0.1);
+      ctx.fillRect(cx - ts * 0.18, cy - ts * 0.12, ts * 0.14, ts * 0.36); ctx.fillRect(cx + ts * 0.04, cy - ts * 0.12, ts * 0.14, ts * 0.36);
+    } else if (it.icon === 'feet') {
+      ctx.fillRect(cx - ts * 0.2, cy - ts * 0.18, ts * 0.12, ts * 0.3); ctx.fillRect(cx - ts * 0.2, cy + ts * 0.06, ts * 0.22, ts * 0.1);
+      ctx.fillRect(cx + ts * 0.04, cy - ts * 0.18, ts * 0.12, ts * 0.3); ctx.fillRect(cx + ts * 0.04, cy + ts * 0.06, ts * 0.22, ts * 0.1);
+    } else if (it.icon === 'acc') {
+      ctx.strokeStyle = COL.acc; ctx.lineWidth = g * 2;
+      ctx.beginPath(); ctx.arc(cx, cy + ts * 0.04, ts * 0.17, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = COL.heal; ctx.beginPath(); ctx.arc(cx, cy - ts * 0.13, ts * 0.07, 0, Math.PI * 2); ctx.fill();
     } else if (it.icon === 'shield') {
       ctx.beginPath(); ctx.moveTo(cx - ts * 0.2, cy - ts * 0.22); ctx.lineTo(cx + ts * 0.2, cy - ts * 0.22);
       ctx.lineTo(cx + ts * 0.2, cy + ts * 0.02); ctx.lineTo(cx, cy + ts * 0.24); ctx.lineTo(cx - ts * 0.2, cy + ts * 0.02); ctx.closePath(); ctx.fill();
@@ -889,6 +1048,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 
   const ARROWS = { '1,0': '→', '1,1': '↘', '0,1': '↓', '-1,1': '↙', '-1,0': '←', '-1,-1': '↖', '0,-1': '↑', '1,-1': '↗' };
   function updateBar() {
+    renderEqBar();
     document.getElementById('atkDir').textContent = ARROWS[(aimDir || player.dir).join(',')];
     document.getElementById('floor').textContent = `B${floor}F`;
     document.getElementById('best').textContent = `B${best}F`;
@@ -932,7 +1092,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     cancelWalk(); stopRepeat(); hideOverlay(); closeInv(); if (pendingAim) finishAim();
     seed = s ? normSeed(s) : newSeed();
     floor = 1; turn = 0; logs = []; dead = false; fx = []; newRecord = false;
-    player = { x: -1, y: -1, hp: PLAYER.maxHp, dir: [0, 1], lv: 1, exp: 0, inv: [], weapon: null, shield: null, ...PLAYER };
+    player = { x: -1, y: -1, hp: PLAYER.maxHp, dir: [0, 1], lv: 1, exp: 0, inv: [], eq: {}, ...PLAYER };
+    brokenSlots.clear();
     addLog(`シード ${seed} のダンジョン。`);
     enterFloor();
   }
@@ -1107,7 +1268,30 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   window.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || paused) return; if (pendingAim) { const d = KEYS[e.key]; if (e.key === 'Escape') cancelAim(); else if (d) { e.preventDefault(); resolveAim(d[0], d[1]); } return; } if (e.key === '>' || e.key === 'Enter') { descend(); return; } if (e.key === 'f' || e.key === ' ') { e.preventDefault(); attack(...player.dir); return; } const d = KEYS[e.key]; if (d) { e.preventDefault(); cancelWalk(); act(d[0], d[1]); } });
 
   document.getElementById('menuBtn').addEventListener('click', () => { if (!dead) { closeInv(); showOverlay('menu'); } });
-  document.getElementById('bagBtn').addEventListener('click', () => { if (pendingAim) { cancelAim(); return; } if (document.getElementById('inv').hidden) openInv(); else closeInv(); });
+  const toggleSheet = mode => { if (pendingAim) { cancelAim(); return; } if (document.getElementById('inv').hidden) openInv(mode); else if (invMode === mode) closeInv(); else { invMode = mode; invSel = -1; eqSel = null; if (mode === 'equip') brokenSlots.clear(); renderInv(); renderEqBar(); } };
+  document.getElementById('bagBtn').addEventListener('click', () => toggleSheet('items'));
+  document.getElementById('eqBtn').addEventListener('click', () => toggleSheet('equip'));
+  document.getElementById('eqbar').addEventListener('click', e => {
+    const c = e.target.closest('[data-slot]'); if (!c) return;
+    if (document.getElementById('inv').hidden) openInv('equip');
+    else { invMode = 'equip'; brokenSlots.clear(); }
+    eqSel = c.dataset.slot; renderInv(); renderEqBar();
+  });
+  document.getElementById('tabItems').addEventListener('click', () => { invMode = 'items'; invSel = -1; renderInv(); });
+  document.getElementById('tabEquip').addEventListener('click', () => { invMode = 'equip'; eqSel = null; brokenSlots.clear(); renderInv(); renderEqBar(); });
+  document.getElementById('eqGrid').addEventListener('click', e => {
+    const b = e.target.closest('[data-slot]'); if (!b) return;
+    eqSel = eqSel === b.dataset.slot ? null : b.dataset.slot; renderInv();
+  });
+  // 付け替え・外すは1ターン経過
+  document.getElementById('eqPickList').addEventListener('click', e => {
+    const b = e.target.closest('button[data-i]'); if (!b) return;
+    const i = Number(b.dataset.i); closeInv(); useItem(i); endTurn(false);
+  });
+  document.getElementById('eqUnequip').addEventListener('click', () => {
+    const cur = player.eq[eqSel]; if (!cur) return;
+    const i = player.inv.indexOf(cur); closeInv(); useItem(i); endTurn(false);
+  });
   document.getElementById('invClose').addEventListener('click', closeInv);
   document.getElementById('invList').addEventListener('click', e => {
     const b = e.target.closest('button[data-i]'); if (!b) return;
