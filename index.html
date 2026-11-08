@@ -12,6 +12,10 @@
   --muted: #8a8f9d;
   --accent: #e9a33e;
   --slime: #72d07e;
+  --e-bat: #a07ad6;
+  --e-goblin: #a8b04a;
+  --e-skel: #ddd6c2;
+  --e-golem: #8c8f9a;
   --hp: #d95b4f;
   --heal: #7fc4e8;
   --floor: #2a2d36;
@@ -33,7 +37,7 @@ body {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   padding-block: 8px; box-sizing: border-box; max-width: 520px; margin: 0 auto;
 }
-.bar { display: flex; align-items: center; gap: 12px; font-size: 15px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 4px; font-size: 15px; }
 .floor { color: var(--accent); font-size: 20px; letter-spacing: 0.05em; }
 .stat { color: var(--muted); font-variant-numeric: tabular-nums; }
 .stat b { color: var(--fg); font-weight: normal; }
@@ -77,24 +81,45 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 }
 .over h2 { margin: 0; font-weight: normal; font-size: 26px; color: var(--hp); letter-spacing: 0.08em; }
 .over p { margin: 0; color: var(--muted); }
-.over button { font-size: 16px; padding: 10px 24px; }
+.over button { font-size: 16px; padding: 10px 20px; width: min(100%, 260px); }
+.over .primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.over .seedline b { color: var(--fg); font-weight: normal; letter-spacing: 0.12em; }
+.over .record { color: var(--accent); }
+.seedform { display: flex; gap: 6px; width: min(100%, 260px); }
+.seedform input {
+  flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 6px;
+  background: var(--bg); color: var(--fg); border: 1px solid var(--line);
+  -webkit-user-select: text; user-select: text; text-transform: uppercase; letter-spacing: 0.08em;
+}
+.seedform input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.seedform button { width: auto; padding: 8px 12px; font-size: 14px; }
 </style>
 
 <div class="app">
   <div class="bar">
     <span class="floor" id="floor">B1F</span>
+    <span class="stat">Lv<b id="lv">1</b></span>
     <span class="hp">HP <b id="hp">30/30</b><span class="hpbar"><i id="hpbar" style="width:100%"></i></span></span>
+    <span class="stat">最高 <b id="best">B1F</b></span>
+    <button id="menuBtn" type="button" aria-label="メニュー">≡</button>
     <span class="stat" id="turnStat">T <b id="turn">0</b></span>
     <span class="stat" id="ecountStat">敵 <b id="ecount">0</b></span>
-    <button id="regen" type="button">最初から</button>
+    <span class="stat" id="seedStat">シード <b id="seedTxt"></b></span>
   </div>
   <div class="stage" id="stage">
     <canvas id="cv"></canvas>
     <button id="descend" class="stairs-btn" type="button" hidden>階段を降りる</button>
     <div class="over" id="over" hidden>
-      <h2>力尽きた…</h2>
+      <h2 id="overTitle">力尽きた…</h2>
       <p id="overText"></p>
-      <button id="retry" type="button">もう一度潜る</button>
+      <p class="seedline">シード <b id="overSeed"></b></p>
+      <button id="retryNew" class="primary" type="button">新しいダンジョンに潜る</button>
+      <button id="retrySame" type="button">同じシードでもう一度</button>
+      <form class="seedform" id="seedForm">
+        <input id="seedInput" type="text" placeholder="シードを入力" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="シード">
+        <button type="submit">潜る</button>
+      </form>
+      <button id="closeOver" type="button">閉じる</button>
     </div>
   </div>
   <div class="log" id="log" aria-live="polite"></div>
@@ -119,20 +144,53 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   // ===== 定数 =====
   const W = 48, H = 36, WALL = 0, FLOOR = 1;
   const VIEW_TILES = 11;      // 画面の横に表示するマス数
-  const ENEMY_COUNT = 4;
+  const ENEMY_BASE = 4;       // 1階の敵の数（3階ごとに+1、最大9）
   const CORRIDOR_VIEW = 2;    // 通路での視界（周囲何マス見えるか）
   const WALK_MS = 90;         // 自動移動の1歩の間隔
   const DEBUG = true;         // 本番では false（敵の数などを隠す）
   const PLAYER = { maxHp: 30, atk: 5, def: 0 };
   const REGEN_TURNS = 4;      // 何ターンごとにHPが1回復するか
-  const SLIME = { name: 'スライム', hp: 8, atk: 3, def: 0, hit: 0.85 };
+  // 敵の種類。from＝出現し始める階。深い階では新しい3種から選ばれる
+  const ENEMY_TYPES = [
+    { id: 'slime',  name: 'スライム', from: 1, hp: 8,  atk: 3, def: 0, hit: 0.85 },
+    { id: 'bat',    name: 'コウモリ', from: 2, hp: 6,  atk: 3, def: 0, hit: 0.80, erratic: true }, // ふらふら動く
+    { id: 'goblin', name: 'ゴブリン', from: 3, hp: 14, atk: 5, def: 1, hit: 0.85 },
+    { id: 'skel',   name: '骸骨兵',   from: 5, hp: 20, atk: 6, def: 2, hit: 0.85 },
+    { id: 'golem',  name: 'ゴーレム', from: 8, hp: 34, atk: 9, def: 3, hit: 0.90, slow: true }, // 2ターンに1回行動
+  ];
+  // 階数による強化：HP +15%/階、攻撃 +10%/階（1階が基準）
+  const HP_SCALE = 0.15, ATK_SCALE = 0.10;
   const PLAYER_HIT = 0.95;
+  // 仮のレベルアップ（手順5で本格的な成長システムに置き換える）
+  const LV_UP = { hp: 5, atk: 2 };
+  const expToNext = lv => Math.round(12 * Math.pow(lv, 1.6));
 
   // ===== 状態 =====
-  let map, roomOf, rooms, seen, vis, player, enemies, turn, logs, floor, stairs, dead;
+  let map, roomOf, rooms, seen, vis, player, enemies, turn, logs, floor, stairs, dead, seed, best, newRecord, paused = false;
   let fx = []; // ダメージ表示
 
-  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1)); // プレイ中の乱数（戦闘・徘徊）
+
+  // ===== シード付き乱数：マップ・階段・敵の初期配置はシード＋階数で決まる =====
+  function hashStr(str) {
+    let h = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+    h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return (h ^ (h >>> 16)) >>> 0;
+  }
+  function mulberry32(a) {
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  let genRand = Math.random;
+  const grnd = (a, b) => a + Math.floor(genRand() * (b - a + 1));
+  const gshuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = grnd(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+  const normSeed = str => String(str).trim().toUpperCase().slice(0, 24);
+  const newSeed = () => { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r = ''; for (let i = 0; i < 6; i++) r += c[Math.floor(Math.random() * c.length)]; return r; };
   const idx = (x, y) => y * W + x;
   const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
   const walkable = (x, y) => inb(x, y) && map[y][x] === FLOOR;
@@ -152,8 +210,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     rooms = [];
     const SC = 3, SR = 3, sw = Math.floor(W / SC), sh = Math.floor(H / SR);
     for (let r = 0; r < SR; r++) for (let c = 0; c < SC; c++) {
-      const w = rnd(4, sw - 4), h = rnd(3, sh - 4);
-      const x = c * sw + rnd(2, sw - w - 2), y = r * sh + rnd(2, sh - h - 2);
+      const w = grnd(4, sw - 4), h = grnd(3, sh - 4);
+      const x = c * sw + grnd(2, sw - w - 2), y = r * sh + grnd(2, sh - h - 2);
       const id = rooms.length;
       rooms.push({ x, y, w, h, c, r });
       for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
@@ -167,15 +225,15 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       if (r < SR - 1) edges.push([r * SC + c, (r + 1) * SC + c]);
     }
     // ランダムDFSで全域木
-    const visited = new Set([rnd(0, rooms.length - 1)]);
+    const visited = new Set([grnd(0, rooms.length - 1)]);
     const used = new Set();
     while (visited.size < rooms.length) {
       const cand = edges.filter(([a, b]) => visited.has(a) !== visited.has(b));
-      const e = cand[rnd(0, cand.length - 1)];
+      const e = cand[grnd(0, cand.length - 1)];
       used.add(e); visited.add(e[0]); visited.add(e[1]);
     }
     // 追加で2本（ループを作る）
-    const rest = edges.filter(e => !used.has(e)).sort(() => Math.random() - 0.5);
+    const rest = gshuffle(edges.filter(e => !used.has(e)));
     rest.slice(0, 2).forEach(e => used.add(e));
     used.forEach(([a, b]) => corridor(rooms[a], rooms[b]));
   }
@@ -184,14 +242,14 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 
   function corridor(a, b) {
     if (a.r === b.r) { // 横につなぐ（a が左）
-      const ay = rnd(a.y, a.y + a.h - 1), by = rnd(b.y, b.y + b.h - 1);
-      const sx = a.x + a.w, ex = b.x - 1, mx = rnd(sx, ex);
+      const ay = grnd(a.y, a.y + a.h - 1), by = grnd(b.y, b.y + b.h - 1);
+      const sx = a.x + a.w, ex = b.x - 1, mx = grnd(sx, ex);
       for (let x = sx; x <= mx; x++) carve(x, ay);
       for (let y = Math.min(ay, by); y <= Math.max(ay, by); y++) carve(mx, y);
       for (let x = mx; x <= ex; x++) carve(x, by);
     } else { // 縦につなぐ（a が上）
-      const ax = rnd(a.x, a.x + a.w - 1), bx = rnd(b.x, b.x + b.w - 1);
-      const sy = a.y + a.h, ey = b.y - 1, my = rnd(sy, ey);
+      const ax = grnd(a.x, a.x + a.w - 1), bx = grnd(b.x, b.x + b.w - 1);
+      const sy = a.y + a.h, ey = b.y - 1, my = grnd(sy, ey);
       for (let y = sy; y <= my; y++) carve(ax, y);
       for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x++) carve(x, my);
       for (let y = my; y <= ey; y++) carve(bx, y);
@@ -201,7 +259,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   function randomInRoom(i) {
     const r = rooms[i];
     for (let t = 0; t < 50; t++) {
-      const x = rnd(r.x, r.x + r.w - 1), y = rnd(r.y, r.y + r.h - 1);
+      const x = grnd(r.x, r.x + r.w - 1), y = grnd(r.y, r.y + r.h - 1);
       if (!occupied(x, y) && !(stairs && stairs.x === x && stairs.y === y)) return { x, y };
     }
     return null;
@@ -246,6 +304,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 
   function enemiesAct() {
     for (const e of enemies) {
+      if (e.slow && (e.rest = !e.rest)) continue;                   // 鈍足：1ターンおきに休む
+      if (e.erratic && Math.random() < 0.4) { wander(e); continue; } // ふらふら移動
       const dx = Math.sign(player.x - e.x), dy = Math.sign(player.y - e.y);
       const adjacent = cheb(e.x, e.y, player.x, player.y) === 1 && canStep(e.x, e.y, dx, dy);
       if (adjacent) {
@@ -275,8 +335,19 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     if (e.hp <= 0) {
       enemies.splice(enemies.indexOf(e), 1);
       addLog(`${e.name}に${d}のダメージ。${e.name}を倒した！`);
+      gainExp(Math.round(e.maxHp * 0.8));
     } else {
       addLog(`${e.name}に${d}のダメージ。`);
+    }
+  }
+
+  function gainExp(n) {
+    player.exp += n;
+    while (player.exp >= expToNext(player.lv)) {
+      player.exp -= expToNext(player.lv);
+      player.lv++; player.maxHp += LV_UP.hp; player.hp += LV_UP.hp; player.atk += LV_UP.atk;
+      addLog(`レベルが上がった！ Lv${player.lv}`);
+      popup(player.x, player.y, 'LV UP', COL.accent);
     }
   }
 
@@ -292,7 +363,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   let interrupt = false;
   function act(dx, dy) {
     interrupt = false;
-    if (dead) return;
+    if (dead || paused) return;
     if (dx || dy) {
       player.dir = [dx, dy];           // 壁に向かって押しても向きは変わる
       if (!canStep(player.x, player.y, dx, dy)) { interrupt = true; draw(); return; }
@@ -306,7 +377,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   // 攻撃ボタン：指定方向に攻撃。敵がいなければ空振り（1ターン消費）
   function attack(dx, dy) {
     interrupt = false;
-    if (dead) return;
+    if (dead || paused) return;
     cancelWalk();
     player.dir = [dx, dy];
     const e = enemyAt(player.x + dx, player.y + dy);
@@ -334,9 +405,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   function gameOver() {
     dead = true; cancelWalk(); stopRepeat();
     addLog(`B${floor}F で力尽きた…`);
-    document.getElementById('overText').textContent = `B${floor}F・${turn}ターン`;
     document.getElementById('descend').hidden = true;
-    document.getElementById('over').hidden = false;
+    showOverlay('over');
     draw();
   }
 
@@ -362,7 +432,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
   const css = getComputedStyle(document.documentElement);
   const C = k => css.getPropertyValue(k).trim();
-  const COL = { floor: C('--floor'), cor: C('--floor-cor'), wall: C('--wall'), edge: C('--wall-edge'), accent: C('--accent'), slime: C('--slime'), fg: C('--fg'), hp: C('--hp'), muted: C('--muted') };
+  const COL = { floor: C('--floor'), cor: C('--floor-cor'), wall: C('--wall'), edge: C('--wall-edge'), accent: C('--accent'), slime: C('--slime'), bat: C('--e-bat'), goblin: C('--e-goblin'), skel: C('--e-skel'), golem: C('--e-golem'), fg: C('--fg'), hp: C('--hp'), muted: C('--muted') };
 
   function resize() {
     const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
@@ -403,12 +473,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     // 敵（見えているものだけ）
     for (const e of enemies) {
       if (!vis.has(idx(e.x, e.y))) continue;
-      const cx = ox + (e.x + 0.5) * ts, by = oy + (e.y + 0.85) * ts, r = ts * 0.36;
-      ctx.fillStyle = COL.slime;
-      ctx.beginPath(); ctx.moveTo(cx - r, by); ctx.quadraticCurveTo(cx - r, by - r * 1.7, cx, by - r * 1.7);
-      ctx.quadraticCurveTo(cx + r, by - r * 1.7, cx + r, by); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = COL.wall;
-      ctx.fillRect(cx - r * 0.45, by - r * 0.95, g * 2, g * 3); ctx.fillRect(cx + r * 0.3, by - r * 0.95, g * 2, g * 3);
+      drawEnemy(e, ox + e.x * ts, oy + e.y * ts, ts, g);
       if (e.hp < e.maxHp) { // 傷ついた敵だけHPバー
         const bw = ts * 0.7, bx = ox + e.x * ts + (ts - bw) / 2, bby = oy + e.y * ts + g * 2;
         ctx.fillStyle = COL.wall; ctx.fillRect(bx, bby, bw, g * 3);
@@ -462,6 +527,42 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     drawMinimap(cw);
   }
 
+  function drawEnemy(e, px, py, ts, g) {
+    const cx = px + ts / 2, cy = py + ts / 2;
+    const eyes = (y, sp, col) => { ctx.fillStyle = col || COL.wall; ctx.fillRect(cx - sp - g, y, g * 2, g * 3); ctx.fillRect(cx + sp - g, y, g * 2, g * 3); };
+    ctx.fillStyle = COL[e.id];
+    if (e.id === 'slime') {
+      const by = py + ts * 0.85, r = ts * 0.36;
+      ctx.beginPath(); ctx.moveTo(cx - r, by); ctx.quadraticCurveTo(cx - r, by - r * 1.7, cx, by - r * 1.7);
+      ctx.quadraticCurveTo(cx + r, by - r * 1.7, cx + r, by); ctx.closePath(); ctx.fill();
+      eyes(by - r * 0.95, r * 0.38);
+    } else if (e.id === 'bat') {
+      ctx.beginPath();
+      ctx.moveTo(px + ts * 0.08, py + ts * 0.35); ctx.lineTo(cx, py + ts * 0.62); ctx.lineTo(px + ts * 0.92, py + ts * 0.35);
+      ctx.lineTo(cx + ts * 0.12, py + ts * 0.48); ctx.lineTo(cx, py + ts * 0.3); ctx.lineTo(cx - ts * 0.12, py + ts * 0.48);
+      ctx.closePath(); ctx.fill();
+      eyes(py + ts * 0.4, ts * 0.05, COL.hp);
+    } else if (e.id === 'goblin') {
+      ctx.fillRect(px + ts * 0.26, py + ts * 0.22, ts * 0.48, ts * 0.42);           // 頭
+      ctx.beginPath(); ctx.moveTo(px + ts * 0.26, py + ts * 0.3); ctx.lineTo(px + ts * 0.1, py + ts * 0.22); ctx.lineTo(px + ts * 0.26, py + ts * 0.42); ctx.fill(); // 耳
+      ctx.beginPath(); ctx.moveTo(px + ts * 0.74, py + ts * 0.3); ctx.lineTo(px + ts * 0.9, py + ts * 0.22); ctx.lineTo(px + ts * 0.74, py + ts * 0.42); ctx.fill();
+      ctx.fillRect(px + ts * 0.32, py + ts * 0.64, ts * 0.36, ts * 0.22);           // 体
+      eyes(py + ts * 0.36, ts * 0.1);
+    } else if (e.id === 'skel') {
+      ctx.beginPath(); ctx.arc(cx, py + ts * 0.36, ts * 0.22, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(px + ts * 0.36, py + ts * 0.5, ts * 0.28, ts * 0.14);            // あご
+      ctx.fillRect(cx - g, py + ts * 0.64, g * 2, ts * 0.24);                        // 背骨
+      ctx.fillRect(px + ts * 0.32, py + ts * 0.7, ts * 0.36, g * 2);                 // 肋骨
+      ctx.fillStyle = COL.wall;
+      ctx.fillRect(cx - ts * 0.13, py + ts * 0.3, ts * 0.09, ts * 0.09); ctx.fillRect(cx + ts * 0.04, py + ts * 0.3, ts * 0.09, ts * 0.09);
+    } else if (e.id === 'golem') {
+      ctx.fillRect(px + ts * 0.14, py + ts * 0.3, ts * 0.72, ts * 0.58);            // 胴
+      ctx.fillRect(px + ts * 0.3, py + ts * 0.1, ts * 0.4, ts * 0.24);              // 頭
+      ctx.fillStyle = COL.wall; ctx.fillRect(px + ts * 0.14, py + ts * 0.56, ts * 0.72, g);  // 石の継ぎ目
+      eyes(py + ts * 0.18, ts * 0.08, COL.accent);
+    }
+  }
+
   function drawStairs(px, py, ts, g) {
     ctx.fillStyle = COL.wall; ctx.fillRect(px + ts * 0.18, py + ts * 0.18, ts * 0.64, ts * 0.64);
     ctx.fillStyle = COL.muted;
@@ -479,7 +580,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       ctx.fillStyle = 'rgba(160,170,190,0.35)'; ctx.fillRect(mx + x * s, my + y * s, s, s);
     }
     if (seen.has(idx(stairs.x, stairs.y))) { ctx.fillStyle = COL.fg; ctx.fillRect(mx + stairs.x * s - s / 2, my + stairs.y * s - s / 2, s * 2, s * 2); }
-    for (const e of visibleEnemies()) { ctx.fillStyle = COL.slime; ctx.fillRect(mx + e.x * s, my + e.y * s, s, s); }
+    for (const e of visibleEnemies()) { ctx.fillStyle = COL[e.id]; ctx.fillRect(mx + e.x * s, my + e.y * s, s, s); }
     ctx.fillStyle = COL.accent; ctx.fillRect(mx + player.x * s - s / 2, my + player.y * s - s / 2, s * 2, s * 2);
   }
 
@@ -487,6 +588,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   function updateBar() {
     document.getElementById('atkDir').textContent = ARROWS[(aimDir || player.dir).join(',')];
     document.getElementById('floor').textContent = `B${floor}F`;
+    document.getElementById('best').textContent = `B${best}F`;
+    document.getElementById('lv').textContent = player.lv;
+    document.getElementById('seedTxt').textContent = seed;
     document.getElementById('turn').textContent = turn;
     document.getElementById('ecount').textContent = enemies.length;
     document.getElementById('hp').textContent = `${player.hp}/${player.maxHp}`;
@@ -496,34 +600,68 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   }
   document.getElementById('ecountStat').hidden = !DEBUG;
   document.getElementById('turnStat').hidden = !DEBUG;
+  document.getElementById('seedStat').hidden = !DEBUG;
   const _draw = draw; draw = function () { _draw(); updateBar(); };
 
   // ===== 新規ゲーム／次の階 =====
-  function newGame() {
-    cancelWalk(); stopRepeat();
-    floor = 1; turn = 0; logs = []; dead = false; fx = [];
-    player = { x: -1, y: -1, hp: PLAYER.maxHp, dir: [0, 1], ...PLAYER };
-    document.getElementById('over').hidden = true;
+  // ===== 最高到達階（端末に保存） =====
+  const BEST_KEY = 'erd.bestFloor';
+  function loadBest() { try { return Math.max(1, parseInt(localStorage.getItem(BEST_KEY), 10) || 1); } catch (_) { return 1; } }
+  function saveBest() { try { localStorage.setItem(BEST_KEY, String(best)); } catch (_) {} }
+
+  // ===== メニュー／ゲームオーバー画面 =====
+  function showOverlay(mode) {
+    paused = true; cancelWalk(); stopRepeat();
+    const over = mode === 'over';
+    document.getElementById('overTitle').textContent = over ? '力尽きた…' : 'ダンジョン';
+    document.getElementById('overText').innerHTML = over
+      ? `B${floor}F・Lv${player.lv}・${turn}ターン　` + (newRecord ? '<span class="record">最高記録更新！</span>' : `最高 B${best}F`)
+      : `いま B${floor}F／最高 B${best}F`;
+    document.getElementById('overSeed').textContent = seed;
+    document.getElementById('retrySame').textContent = over ? '同じシードでもう一度' : '同じシードで最初から';
+    document.getElementById('closeOver').hidden = over;
+    document.getElementById('seedInput').value = '';
+    document.getElementById('over').hidden = false;
+  }
+  function hideOverlay() { document.getElementById('over').hidden = true; paused = false; }
+
+  function newGame(s) {
+    cancelWalk(); stopRepeat(); hideOverlay();
+    seed = s ? normSeed(s) : newSeed();
+    floor = 1; turn = 0; logs = []; dead = false; fx = []; newRecord = false;
+    player = { x: -1, y: -1, hp: PLAYER.maxHp, dir: [0, 1], lv: 1, exp: 0, ...PLAYER };
+    addLog(`シード ${seed} のダンジョン。`);
     enterFloor();
   }
 
   function enterFloor() {
+    genRand = mulberry32(hashStr(seed + '#' + floor)); // この階の形はシードと階数だけで決まる
+    if (floor > best) { best = floor; newRecord = true; saveBest(); }
     generate();
     seen = new Set(); enemies = [];
     player.x = player.y = -1; stairs = { x: -1, y: -1 };
-    const order = rooms.map((_, i) => i).sort(() => Math.random() - 0.5);
+    const order = gshuffle(rooms.map((_, i) => i));
     const pr = order[0];
     Object.assign(player, randomInRoom(pr));
     stairs = randomInRoom(order[1]); // 階段はスタートと別の部屋
     const others = order.slice(1);
-    for (let i = 0; i < ENEMY_COUNT; i++) {
+    const count = Math.min(9, ENEMY_BASE + Math.floor((floor - 1) / 3));
+    for (let i = 0; i < count; i++) {
       const p = randomInRoom(others[i % others.length]);
-      if (p) enemies.push({ ...p, ...SLIME, maxHp: SLIME.hp, tx: null, ty: null });
+      if (p) enemies.push(spawnEnemy(p));
     }
     computeVis();
     document.getElementById('descend').hidden = true;
     addLog(`B${floor}F に降り立った。`);
     draw();
+  }
+
+  function spawnEnemy(pos) {
+    const pool = ENEMY_TYPES.filter(t => t.from <= floor).slice(-3);
+    const t = pool[grnd(0, pool.length - 1)];
+    const hp = Math.round(t.hp * (1 + HP_SCALE * (floor - 1)));
+    const atk = Math.round(t.atk * (1 + ATK_SCALE * (floor - 1)));
+    return { ...t, ...pos, hp, maxHp: hp, atk, tx: null, ty: null };
   }
 
   function descend() {
@@ -637,14 +775,27 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     k: [0,-1], j: [0,1], h: [-1,0], l: [1,0], y: [-1,-1], u: [1,-1], b: [-1,1], n: [1,1], '.': [0,0],
     '8': [0,-1], '2': [0,1], '4': [-1,0], '6': [1,0], '7': [-1,-1], '9': [1,-1], '1': [-1,1], '3': [1,1], '5': [0,0]
   };
-  window.addEventListener('keydown', e => { if (e.key === '>' || e.key === 'Enter') { descend(); return; } if (e.key === 'f' || e.key === ' ') { e.preventDefault(); attack(...player.dir); return; } const d = KEYS[e.key]; if (d) { e.preventDefault(); cancelWalk(); act(d[0], d[1]); } });
+  window.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || paused) return; if (e.key === '>' || e.key === 'Enter') { descend(); return; } if (e.key === 'f' || e.key === ' ') { e.preventDefault(); attack(...player.dir); return; } const d = KEYS[e.key]; if (d) { e.preventDefault(); cancelWalk(); act(d[0], d[1]); } });
 
-  document.getElementById('regen').addEventListener('click', newGame);
-  document.getElementById('regen').hidden = !DEBUG;
-  document.getElementById('retry').addEventListener('click', newGame);
+  document.getElementById('menuBtn').addEventListener('click', () => { if (!dead) showOverlay('menu'); });
+  document.getElementById('closeOver').addEventListener('click', hideOverlay);
+  document.getElementById('retryNew').addEventListener('click', () => newGame());
+  document.getElementById('retrySame').addEventListener('click', () => newGame(seed));
+  document.getElementById('seedForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = document.getElementById('seedInput').value;
+    if (normSeed(v)) newGame(v); else document.getElementById('seedInput').focus();
+  });
   document.getElementById('descend').addEventListener('click', descend);
   new ResizeObserver(resize).observe(document.getElementById('stage'));
+  best = loadBest();
   newGame();
+  // デバッグ・自動テスト用の窓口（DEBUG時のみ）
+  if (DEBUG) window.__erd = {
+    snap: () => JSON.stringify({ map: map.map(r => Array.from(r).join('')), stairs, enemies: enemies.map(e => [e.id, e.x, e.y, e.hp, e.atk]), start: [player.x, player.y] }),
+    newGame, warp: () => { player.x = stairs.x; player.y = stairs.y; descend(); },
+    info: () => ({ floor, seed, best, hp: player.hp }),
+  };
   if (document.fonts) document.fonts.ready.then(() => draw());
 })();
 </script>
