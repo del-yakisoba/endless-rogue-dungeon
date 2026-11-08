@@ -79,6 +79,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
   background: var(--accent); color: var(--bg); border-color: var(--accent); padding: 10px 22px; font-size: 16px;
 }
+.aim-cancel { position: absolute; left: 10px; top: 10px; }
 .over {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
   background: rgba(8, 9, 13, 0.82); text-align: center; padding: 16px;
@@ -134,6 +135,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   <div class="stage" id="stage">
     <canvas id="cv"></canvas>
     <button id="descend" class="stairs-btn" type="button" hidden>階段を降りる</button>
+    <button id="aimCancel" class="aim-cancel" type="button" hidden>やめる</button>
     <div class="over" id="over" hidden>
       <h2 id="overTitle">力尽きた…</h2>
       <p id="overText"></p>
@@ -208,7 +210,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     { id: 'potion',  icon: 'potion', name: '回復の薬',     w: 10, desc: 'HPを全回復し、最大HPが2上がる。' },
     { id: 'blast',   icon: 'scroll', name: '爆発の巻物',   w: 12, desc: '見えている敵すべてに、最大HPの半分のダメージを与える。' },
     { id: 'warp',    icon: 'scroll', name: 'ワープの巻物', w: 12, desc: 'このフロアのどこかへ瞬間移動する。' },
-    { id: 'thunder', icon: 'staff',  name: '雷の杖',       w: 10, desc: '向いている方向にいちばん近い敵へ、雷を落とす。使える回数に限りがある。' },
+    { id: 'thunder', icon: 'staff',  name: '雷の杖',       w: 10, aim: true, desc: '選んだ方向にいちばん近い敵へ、雷を落とす。使える回数に限りがある。' },
   ];
   const itemsPerFloor = f => Math.min(7, 3 + Math.floor(f / 4));
   const PLAYER_HIT = 0.95;
@@ -517,6 +519,24 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     return true;
   }
 
+  // ===== 方向指定アイテム：使う → 方向を選ぶ → 発動 =====
+  // 十字キー／マップのタップ／攻撃ボタン（フリック可）で方向を決める。中央・自分・攻撃ボタンのタップは今の向き
+  let pendingAim = null;
+  function startAim(i) {
+    pendingAim = { i };
+    aimDir = player.dir;
+    addLog(`${itemLabel(player.inv[i])}：方向を選んでください。`);
+    document.getElementById('aimCancel').hidden = false;
+    draw();
+  }
+  function finishAim() { pendingAim = null; aimDir = null; document.getElementById('aimCancel').hidden = true; }
+  function resolveAim(dx, dy) {
+    const i = pendingAim.i; finishAim();
+    if (dx || dy) player.dir = [dx, dy];
+    useItem(i); endTurn(false);
+  }
+  function cancelAim() { if (!pendingAim) return; finishAim(); addLog('使うのをやめた。'); draw(); }
+
   // ===== 持ち物画面 =====
   let invSel = -1;
   function openInv() {
@@ -812,7 +832,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   function hideOverlay() { document.getElementById('over').hidden = true; paused = false; }
 
   function newGame(s) {
-    cancelWalk(); stopRepeat(); hideOverlay(); closeInv();
+    cancelWalk(); stopRepeat(); hideOverlay(); closeInv(); if (pendingAim) finishAim();
     seed = s ? normSeed(s) : newSeed();
     floor = 1; turn = 0; logs = []; dead = false; fx = []; newRecord = false;
     player = { x: -1, y: -1, hp: PLAYER.maxHp, dir: [0, 1], lv: 1, exp: 0, inv: [], ...PLAYER };
@@ -829,7 +849,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     const order = gshuffle(rooms.map((_, i) => i));
     const pr = order[0];
     Object.assign(player, randomInRoom(pr));
-    stairs = randomInRoom(order[1]); // 階段はスタートと別の部屋
+    stairs = stairsSpot(order[1]); // 階段はスタートと別の部屋、通路の出入口の前は避ける
     const others = order.slice(1);
     const count = Math.min(9, ENEMY_BASE + Math.floor((floor - 1) / 3));
     for (let i = 0; i < count; i++) {
@@ -850,6 +870,17 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     document.getElementById('descend').hidden = true;
     addLog(`B${floor}F に降り立った。`);
     draw();
+  }
+
+  // 8方向のどこかに通路（部屋に属さない床）が接しているか
+  function nearCorridor(x, y) {
+    for (const [dx, dy] of DIRS) { const nx = x + dx, ny = y + dy; if (walkable(nx, ny) && roomOf[ny][nx] < 0) return true; }
+    return false;
+  }
+  function stairsSpot(i) {
+    const r = rooms[i], cand = [];
+    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (!nearCorridor(x, y) && !occupied(x, y)) cand.push({ x, y });
+    return cand.length ? cand[grnd(0, cand.length - 1)] : randomInRoom(i);
   }
 
   function spawnEnemy(pos) {
@@ -873,7 +904,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   document.querySelectorAll('#pad button').forEach(b => {
     const [dx, dy] = b.dataset.d.split(',').map(Number);
     b.addEventListener('pointerdown', ev => {
-      ev.preventDefault(); stopRepeat(); cancelWalk(); act(dx, dy);
+      ev.preventDefault(); stopRepeat(); cancelWalk();
+      if (pendingAim) { resolveAim(dx, dy); return; }
+      act(dx, dy);
       if (interrupt) return;
       repeatT = setTimeout(() => {
         repeatT = setInterval(() => { act(dx, dy); if (interrupt) stopRepeat(); }, 120);
@@ -888,7 +921,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   let aimDir = null, atkStart = null, atkHoldT = null, atkMoved = false;
   const atkBtn = document.getElementById('atk');
   const FLICK_PX = 18, HOLD_MS = 220;
-  function endAim() { clearTimeout(atkHoldT); atkStart = null; aimDir = null; atkMoved = false; atkBtn.classList.remove('aiming'); draw(); }
+  function endAim() { clearTimeout(atkHoldT); atkStart = null; aimDir = pendingAim ? player.dir : null; atkMoved = false; atkBtn.classList.remove('aiming'); draw(); }
   atkBtn.addEventListener('pointerdown', e => {
     e.preventDefault();
     if (dead) return;
@@ -907,8 +940,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   atkBtn.addEventListener('pointerup', () => {
     if (!atkStart) return;
     const dir = atkMoved ? aimDir : player.dir; // 指を動かさずに離したら向いている方向
+    const aiming = !!pendingAim;
     endAim();
-    attack(dir[0], dir[1]);
+    if (aiming) resolveAim(dir[0], dir[1]); else attack(dir[0], dir[1]);
   });
   atkBtn.addEventListener('pointercancel', endAim);
   atkBtn.addEventListener('contextmenu', e => e.preventDefault());
@@ -959,6 +993,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     const px = (e.clientX - r.left) * s, py = (e.clientY - r.top) * s;
     const tx = Math.floor((px - view.ox) / view.ts), ty = Math.floor((py - view.oy) / view.ts);
     const d = cheb(tx, ty, player.x, player.y);
+    if (pendingAim) { if (d === 0) resolveAim(0, 0); else { const [a, b] = dirFromVec(tx - player.x, ty - player.y); resolveAim(a, b); } return; }
     if (d === 0) { act(0, 0); return; }
     if (d === 1) { act(tx - player.x, ty - player.y); return; }
     if (inb(tx, ty) && seen.has(idx(tx, ty)) && map[ty][tx] === FLOOR) { startWalk(tx, ty); return; }
@@ -971,10 +1006,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     k: [0,-1], j: [0,1], h: [-1,0], l: [1,0], y: [-1,-1], u: [1,-1], b: [-1,1], n: [1,1], '.': [0,0],
     '8': [0,-1], '2': [0,1], '4': [-1,0], '6': [1,0], '7': [-1,-1], '9': [1,-1], '1': [-1,1], '3': [1,1], '5': [0,0]
   };
-  window.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || paused) return; if (e.key === '>' || e.key === 'Enter') { descend(); return; } if (e.key === 'f' || e.key === ' ') { e.preventDefault(); attack(...player.dir); return; } const d = KEYS[e.key]; if (d) { e.preventDefault(); cancelWalk(); act(d[0], d[1]); } });
+  window.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || paused) return; if (pendingAim) { const d = KEYS[e.key]; if (e.key === 'Escape') cancelAim(); else if (d) { e.preventDefault(); resolveAim(d[0], d[1]); } return; } if (e.key === '>' || e.key === 'Enter') { descend(); return; } if (e.key === 'f' || e.key === ' ') { e.preventDefault(); attack(...player.dir); return; } const d = KEYS[e.key]; if (d) { e.preventDefault(); cancelWalk(); act(d[0], d[1]); } });
 
   document.getElementById('menuBtn').addEventListener('click', () => { if (!dead) { closeInv(); showOverlay('menu'); } });
-  document.getElementById('bagBtn').addEventListener('click', () => { if (document.getElementById('inv').hidden) openInv(); else closeInv(); });
+  document.getElementById('bagBtn').addEventListener('click', () => { if (pendingAim) { cancelAim(); return; } if (document.getElementById('inv').hidden) openInv(); else closeInv(); });
   document.getElementById('invClose').addEventListener('click', closeInv);
   document.getElementById('invList').addEventListener('click', e => {
     const b = e.target.closest('button[data-i]'); if (!b) return;
@@ -983,8 +1018,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   document.getElementById('invUse').addEventListener('click', () => {
     if (invSel < 0) return;
     const i = invSel; closeInv();
+    if (player.inv[i].aim) { startAim(i); return; } // 方向指定アイテムは、使ったあとに方向を選ぶ
     useItem(i); endTurn(false); // 使うと1ターン経過
   });
+  document.getElementById('aimCancel').addEventListener('click', cancelAim);
   document.getElementById('invDrop').addEventListener('click', () => {
     if (invSel < 0) return;
     const i = invSel; closeInv();
