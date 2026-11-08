@@ -111,6 +111,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .side .atk { width: 100%; }
 .bagrow { display: flex; gap: 6px; width: 100%; }
 .bag { flex: 1; min-width: 0; font-size: 13px; padding: 8px 0; }
+.skillbtn { width: 100%; flex: none; }
+.skillbtn.has-sp { border-color: var(--accent); color: var(--accent); }
 .eqbar { display: flex; flex-direction: column; gap: 3px; }
 .eqrow { display: grid; gap: 3px; }
 .eqrow.gear { grid-template-columns: repeat(6, 1fr); }
@@ -278,6 +280,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   <div class="side">
     <button type="button" class="atk" id="atk" aria-label="攻撃（長押しで方向を選ぶ）">攻撃<small id="atkDir">↓</small></button>
     <div class="bagrow"><button type="button" class="bag" id="bagBtn">持ち物</button><button type="button" class="bag" id="eqBtn">装備</button></div>
+    <button type="button" class="bag skillbtn" id="skillBtn">スキル</button>
   </div>
   </div>
 </div>
@@ -1386,6 +1389,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     document.getElementById('best').textContent = `B${best}F`;
     document.getElementById('lv').textContent = player.lv;
     const spb = document.getElementById('spBtn'); spb.hidden = !player.sp; spb.textContent = `SP ${player.sp}`;
+    const skb = document.getElementById('skillBtn'); skb.classList.toggle('has-sp', player.sp > 0); skb.textContent = player.sp > 0 ? `スキル（SP${player.sp}）` : 'スキル';
     document.getElementById('seedTxt').textContent = seed;
     document.getElementById('turn').textContent = turn;
     document.getElementById('ecount').textContent = enemies.length;
@@ -1643,6 +1647,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     learnSkill(b.dataset.learn);
   });
   document.getElementById('spBtn').addEventListener('click', () => { focusLearnable(); toggleSheet('skill'); });
+  document.getElementById('skillBtn').addEventListener('click', () => { focusLearnable(); toggleSheet('skill'); });
   // キャラ選択（次に始めるダンジョンから反映）
   function renderCharSel() {
     document.querySelectorAll('#charSel [data-char]').forEach(b => b.setAttribute('aria-pressed', b.dataset.char === charSel));
