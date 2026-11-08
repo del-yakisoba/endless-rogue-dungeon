@@ -1,0 +1,430 @@
+<title>Endless Rogue Dungeon</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style>
+/* Layout: 縦持ち片手操作。上=状態バー / 中=マップ(カメラ追従) / 下=ログ+十字パッド */
+:root {
+  --bg: #0e1016;
+  --panel: #161922;
+  --line: #292e3a;
+  --fg: #e7e2d4;
+  --muted: #8a8f9d;
+  --accent: #e9a33e;
+  --slime: #72d07e;
+  --floor: #2a2d36;
+  --floor-cor: #24262e;
+  --wall: #13151c;
+  --wall-edge: #3a3f4d;
+  --font: "DotGothic16", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
+  color-scheme: dark;
+}
+html { height: 100%; box-sizing: border-box; }
+body {
+  height: 100%; margin: 0; overflow: hidden;
+  background: var(--bg); color: var(--fg); font-family: var(--font);
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.app {
+  height: 100%; display: flex; flex-direction: column; gap: 8px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 8px; box-sizing: border-box; max-width: 520px; margin: 0 auto;
+}
+.bar { display: flex; align-items: center; gap: 12px; font-size: 15px; }
+.floor { color: var(--accent); font-size: 20px; letter-spacing: 0.05em; }
+.stat { color: var(--muted); font-variant-numeric: tabular-nums; }
+.stat b { color: var(--fg); font-weight: normal; }
+.bar button { margin-left: auto; }
+button {
+  font: inherit; color: var(--fg); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px;
+  touch-action: manipulation; cursor: pointer;
+}
+button:active { background: var(--line); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stage { flex: 1; min-height: 0; position: relative; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--wall); }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+.log { min-height: 3.9em; font-size: 14px; line-height: 1.3; display: flex; flex-direction: column; justify-content: flex-end; }
+.log div { color: var(--muted); }
+.log div:last-child { color: var(--fg); }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(100%, 240px); margin: 0 auto; }
+.pad button { aspect-ratio: 1.35; font-size: 20px; padding: 0; max-width: 100%; }
+.pad .wait { font-size: 13px; color: var(--accent); }
+</style>
+
+<div class="app">
+  <div class="bar">
+    <span class="floor" id="floor">B1F</span>
+    <span class="stat">ターン <b id="turn">0</b></span>
+    <span class="stat">敵 <b id="ecount">0</b></span>
+    <button id="regen" type="button">再生成</button>
+  </div>
+  <div class="stage" id="stage"><canvas id="cv"></canvas></div>
+  <div class="log" id="log" aria-live="polite"></div>
+  <div class="pad" id="pad">
+    <button type="button" data-d="-1,-1" aria-label="左上">↖</button>
+    <button type="button" data-d="0,-1" aria-label="上">↑</button>
+    <button type="button" data-d="1,-1" aria-label="右上">↗</button>
+    <button type="button" data-d="-1,0" aria-label="左">←</button>
+    <button type="button" data-d="0,0" class="wait" aria-label="足踏み">足踏み</button>
+    <button type="button" data-d="1,0" aria-label="右">→</button>
+    <button type="button" data-d="-1,1" aria-label="左下">↙</button>
+    <button type="button" data-d="0,1" aria-label="下">↓</button>
+    <button type="button" data-d="1,1" aria-label="右下">↘</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ===== 定数 =====
+  const W = 48, H = 36, WALL = 0, FLOOR = 1;
+  const VIEW_TILES = 11;      // 画面の横に表示するマス数
+  const ENEMY_COUNT = 4;
+  const CORRIDOR_VIEW = 2;    // 通路での視界（周囲何マス見えるか）
+  const WALK_MS = 90;         // 自動移動の1歩の間隔
+  const DEBUG = true;         // 本番では false（敵の数などを隠す）
+
+  // ===== 状態 =====
+  let map, roomOf, rooms, seen, vis, player, enemies, turn, logs;
+
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const idx = (x, y) => y * W + x;
+  const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+  const walkable = (x, y) => inb(x, y) && map[y][x] === FLOOR;
+  // 斜め移動は、角の両側が床のときだけ可能（シレン式の角抜け禁止）
+  const canStep = (x, y, dx, dy) =>
+    walkable(x + dx, y + dy) && (dx === 0 || dy === 0 || (walkable(x + dx, y) && walkable(x, y + dy)));
+  const enemyAt = (x, y) => enemies.find(e => e.x === x && e.y === y);
+  const occupied = (x, y) => (player.x === x && player.y === y) || !!enemyAt(x, y);
+  const cheb = (ax, ay, bx, by) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
+  const DIRS = [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+
+  // ===== マップ生成：3×3区画に部屋、全域木＋α本の通路 =====
+  function generate() {
+    map = Array.from({ length: H }, () => new Uint8Array(W));
+    roomOf = Array.from({ length: H }, () => new Int8Array(W).fill(-1));
+    rooms = [];
+    const SC = 3, SR = 3, sw = Math.floor(W / SC), sh = Math.floor(H / SR);
+    for (let r = 0; r < SR; r++) for (let c = 0; c < SC; c++) {
+      const w = rnd(4, sw - 4), h = rnd(3, sh - 4);
+      const x = c * sw + rnd(2, sw - w - 2), y = r * sh + rnd(2, sh - h - 2);
+      const id = rooms.length;
+      rooms.push({ x, y, w, h, c, r });
+      for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
+        map[yy][xx] = FLOOR; roomOf[yy][xx] = id;
+      }
+    }
+    // 隣接区画のペア
+    const edges = [];
+    for (let r = 0; r < SR; r++) for (let c = 0; c < SC; c++) {
+      if (c < SC - 1) edges.push([r * SC + c, r * SC + c + 1]);
+      if (r < SR - 1) edges.push([r * SC + c, (r + 1) * SC + c]);
+    }
+    // ランダムDFSで全域木
+    const visited = new Set([rnd(0, rooms.length - 1)]);
+    const used = new Set();
+    while (visited.size < rooms.length) {
+      const cand = edges.filter(([a, b]) => visited.has(a) !== visited.has(b));
+      const e = cand[rnd(0, cand.length - 1)];
+      used.add(e); visited.add(e[0]); visited.add(e[1]);
+    }
+    // 追加で2本（ループを作る）
+    const rest = edges.filter(e => !used.has(e)).sort(() => Math.random() - 0.5);
+    rest.slice(0, 2).forEach(e => used.add(e));
+    used.forEach(([a, b]) => corridor(rooms[a], rooms[b]));
+  }
+
+  function carve(x, y) { if (map[y][x] === WALL) map[y][x] = FLOOR; }
+
+  function corridor(a, b) {
+    if (a.r === b.r) { // 横につなぐ（a が左）
+      const ay = rnd(a.y, a.y + a.h - 1), by = rnd(b.y, b.y + b.h - 1);
+      const sx = a.x + a.w, ex = b.x - 1, mx = rnd(sx, ex);
+      for (let x = sx; x <= mx; x++) carve(x, ay);
+      for (let y = Math.min(ay, by); y <= Math.max(ay, by); y++) carve(mx, y);
+      for (let x = mx; x <= ex; x++) carve(x, by);
+    } else { // 縦につなぐ（a が上）
+      const ax = rnd(a.x, a.x + a.w - 1), bx = rnd(b.x, b.x + b.w - 1);
+      const sy = a.y + a.h, ey = b.y - 1, my = rnd(sy, ey);
+      for (let y = sy; y <= my; y++) carve(ax, y);
+      for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x++) carve(x, my);
+      for (let y = my; y <= ey; y++) carve(bx, y);
+    }
+  }
+
+  function randomInRoom(i) {
+    const r = rooms[i];
+    for (let t = 0; t < 50; t++) {
+      const x = rnd(r.x, r.x + r.w - 1), y = rnd(r.y, r.y + r.h - 1);
+      if (!occupied(x, y)) return { x, y };
+    }
+    return null;
+  }
+
+  // ===== 視界：部屋にいれば部屋全体、通路なら周囲1マス =====
+  function computeVis() {
+    vis = new Set();
+    const rid = roomOf[player.y][player.x];
+    if (rid >= 0) {
+      const r = rooms[rid];
+      for (let y = r.y - 1; y <= r.y + r.h; y++) for (let x = r.x - 1; x <= r.x + r.w; x++) if (inb(x, y)) vis.add(idx(x, y));
+    } else {
+      for (let dy = -CORRIDOR_VIEW; dy <= CORRIDOR_VIEW; dy++) for (let dx = -CORRIDOR_VIEW; dx <= CORRIDOR_VIEW; dx++) {
+        const x = player.x + dx, y = player.y + dy; if (inb(x, y)) vis.add(idx(x, y));
+      }
+    }
+    vis.forEach(k => seen.add(k));
+  }
+
+  // ===== 敵の行動 =====
+  function stepToward(e, tx, ty) {
+    let best = null, bestScore = cheb(e.x, e.y, tx, ty) + 0.01 * Math.hypot(e.x - tx, e.y - ty);
+    for (const [dx, dy] of DIRS) {
+      const nx = e.x + dx, ny = e.y + dy;
+      if (!canStep(e.x, e.y, dx, dy) || occupied(nx, ny)) continue;
+      const s = cheb(nx, ny, tx, ty) + 0.01 * Math.hypot(nx - tx, ny - ty);
+      if (s < bestScore) { bestScore = s; best = [nx, ny]; }
+    }
+    if (best) { e.x = best[0]; e.y = best[1]; return true; }
+    return false;
+  }
+
+  function wander(e) {
+    if (!e.dir || Math.random() < 0.15) e.dir = DIRS[rnd(0, 7)];
+    for (let t = 0; t < 8; t++) {
+      const [dx, dy] = e.dir;
+      if (canStep(e.x, e.y, dx, dy) && !occupied(e.x + dx, e.y + dy)) { e.x += dx; e.y += dy; return; }
+      e.dir = DIRS[rnd(0, 7)];
+    }
+  }
+
+  function enemiesAct() {
+    for (const e of enemies) {
+      const dx = Math.sign(player.x - e.x), dy = Math.sign(player.y - e.y);
+      const adjacent = cheb(e.x, e.y, player.x, player.y) === 1 && canStep(e.x, e.y, dx, dy);
+      if (adjacent) {
+        if (!e.adj) addLog(`${e.name}がこちらをにらんでいる。`);
+        e.adj = true; e.tx = player.x; e.ty = player.y; continue;
+      }
+      e.adj = false;
+      if (vis.has(idx(e.x, e.y))) { e.tx = player.x; e.ty = player.y; } // 見えている＝相手からも見える
+      if (e.tx != null) {
+        const moved = stepToward(e, e.tx, e.ty);
+        if (!moved || (e.x === e.tx && e.y === e.ty)) e.tx = e.ty = null; // 見失った
+      } else {
+        wander(e);
+      }
+    }
+  }
+
+  // ===== プレイヤーの行動 =====
+  let interrupt = false;
+  function act(dx, dy) {
+    interrupt = false;
+    if (dx || dy) {
+      if (!canStep(player.x, player.y, dx, dy)) { interrupt = true; return; }
+      const e = enemyAt(player.x + dx, player.y + dy);
+      if (e) { addLog(`${e.name}がいる。（攻撃は次の段階で実装）`); interrupt = true; draw(); return; }
+      player.x += dx; player.y += dy;
+    }
+    const before = visibleEnemies();
+    turn++;
+    computeVis();
+    enemiesAct();
+    const after = visibleEnemies();
+    if (after.some(e => !before.includes(e))) { addLog(`${after.find(e => !before.includes(e)).name}が現れた！`); interrupt = true; }
+    draw();
+  }
+  const visibleEnemies = () => enemies.filter(e => vis.has(idx(e.x, e.y)));
+
+  // ===== ログ =====
+  function addLog(t) { logs.push(t); if (logs.length > 3) logs.shift(); renderLog(); }
+  function renderLog() { document.getElementById('log').innerHTML = logs.map(t => `<div>${t}</div>`).join(''); }
+
+  // ===== 描画 =====
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const css = getComputedStyle(document.documentElement);
+  const C = k => css.getPropertyValue(k).trim();
+  const COL = { floor: C('--floor'), cor: C('--floor-cor'), wall: C('--wall'), edge: C('--wall-edge'), accent: C('--accent'), slime: C('--slime'), fg: C('--fg') };
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    draw();
+  }
+
+  function draw() {
+    if (!map) return;
+    const cw = cv.width, ch = cv.height;
+    ctx.fillStyle = COL.wall; ctx.fillRect(0, 0, cw, ch);
+    const ts = Math.floor(cw / VIEW_TILES);
+    const ox = Math.round(cw / 2 - (player.x + 0.5) * ts), oy = Math.round(ch / 2 - (player.y + 0.5) * ts);
+    const x0 = Math.max(0, Math.floor(-ox / ts)), x1 = Math.min(W - 1, Math.ceil((cw - ox) / ts));
+    const y0 = Math.max(0, Math.floor(-oy / ts)), y1 = Math.min(H - 1, Math.ceil((ch - oy) / ts));
+    const g = Math.max(1, Math.round(ts / 24));
+    view = { ox, oy, ts };
+
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const k = idx(x, y); if (!seen.has(k)) continue;
+      const px = ox + x * ts, py = oy + y * ts;
+      if (map[y][x] === FLOOR) {
+        ctx.fillStyle = roomOf[y][x] >= 0 ? COL.floor : COL.cor;
+        ctx.fillRect(px + g, py + g, ts - g * 2, ts - g * 2);
+      } else {
+        ctx.fillStyle = COL.wall; ctx.fillRect(px, py, ts, ts);
+        // 床に面した側だけ縁を明るく
+        ctx.fillStyle = COL.edge;
+        if (walkable(x, y + 1)) ctx.fillRect(px, py + ts - g * 3, ts, g * 3);
+        if (walkable(x, y - 1)) ctx.fillRect(px, py, ts, g);
+        if (walkable(x - 1, y)) ctx.fillRect(px, py, g, ts);
+        if (walkable(x + 1, y)) ctx.fillRect(px + ts - g, py, g, ts);
+      }
+      if (!vis.has(k)) { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(px, py, ts, ts); }
+    }
+
+    // 敵（見えているものだけ）
+    for (const e of enemies) {
+      if (!vis.has(idx(e.x, e.y))) continue;
+      const cx = ox + (e.x + 0.5) * ts, by = oy + (e.y + 0.85) * ts, r = ts * 0.36;
+      ctx.fillStyle = COL.slime;
+      ctx.beginPath(); ctx.moveTo(cx - r, by); ctx.quadraticCurveTo(cx - r, by - r * 1.7, cx, by - r * 1.7);
+      ctx.quadraticCurveTo(cx + r, by - r * 1.7, cx + r, by); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = COL.wall;
+      ctx.fillRect(cx - r * 0.45, by - r * 0.95, g * 2, g * 3); ctx.fillRect(cx + r * 0.3, by - r * 0.95, g * 2, g * 3);
+    }
+
+    // 自動移動の目的地
+    if (walkTarget) {
+      ctx.strokeStyle = COL.accent; ctx.lineWidth = g * 2;
+      ctx.strokeRect(ox + walkTarget.x * ts + g * 2, oy + walkTarget.y * ts + g * 2, ts - g * 4, ts - g * 4);
+    }
+
+    // プレイヤー
+    const pcx = ox + (player.x + 0.5) * ts, pcy = oy + (player.y + 0.5) * ts;
+    ctx.fillStyle = COL.accent;
+    ctx.beginPath(); ctx.arc(pcx, pcy, ts * 0.34, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = COL.wall; ctx.font = `${Math.round(ts * 0.42)}px DotGothic16, monospace`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('@', pcx, pcy + g);
+
+    drawMinimap(cw);
+  }
+
+  function drawMinimap(cw) {
+    const s = Math.max(2, Math.floor(cw / 160)), mw = W * s, mx = cw - mw - s * 3, my = s * 3;
+    for (const k of seen) {
+      const x = k % W, y = (k / W) | 0;
+      if (map[y][x] !== FLOOR) continue;
+      ctx.fillStyle = 'rgba(160,170,190,0.35)'; ctx.fillRect(mx + x * s, my + y * s, s, s);
+    }
+    for (const e of visibleEnemies()) { ctx.fillStyle = COL.slime; ctx.fillRect(mx + e.x * s, my + e.y * s, s, s); }
+    ctx.fillStyle = COL.accent; ctx.fillRect(mx + player.x * s - s / 2, my + player.y * s - s / 2, s * 2, s * 2);
+  }
+
+  function updateBar() {
+    document.getElementById('turn').textContent = turn;
+    document.getElementById('ecount').textContent = enemies.length;
+  }
+  document.getElementById('ecount').parentElement.hidden = !DEBUG;
+  const _draw = draw; draw = function () { _draw(); updateBar(); };
+
+  // ===== 新規ゲーム =====
+  function newGame() {
+    generate();
+    seen = new Set(); turn = 0; logs = []; enemies = [];
+    player = { x: -1, y: -1 };
+    const pr = rnd(0, rooms.length - 1);
+    Object.assign(player, randomInRoom(pr));
+    const others = rooms.map((_, i) => i).filter(i => i !== pr).sort(() => Math.random() - 0.5);
+    for (let i = 0; i < ENEMY_COUNT; i++) {
+      const p = randomInRoom(others[i % others.length]);
+      if (p) enemies.push({ ...p, name: 'スライム', tx: null, ty: null });
+    }
+    computeVis();
+    addLog('B1F に降り立った。');
+    draw();
+  }
+
+  // ===== 入力：十字パッド（長押しで連続移動） =====
+  let repeatT = null;
+  const stopRepeat = () => { clearTimeout(repeatT); clearInterval(repeatT); repeatT = null; };
+  document.querySelectorAll('#pad button').forEach(b => {
+    const [dx, dy] = b.dataset.d.split(',').map(Number);
+    b.addEventListener('pointerdown', ev => {
+      ev.preventDefault(); stopRepeat(); cancelWalk(); act(dx, dy);
+      if (interrupt) return;
+      repeatT = setTimeout(() => {
+        repeatT = setInterval(() => { act(dx, dy); if (interrupt) stopRepeat(); }, 120);
+      }, 320);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, stopRepeat));
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  });
+
+  // ===== 自動移動：既知の床だけを通る最短経路（BFS） =====
+  function findPath(tx, ty) {
+    const prev = new Int32Array(W * H).fill(-1), start = idx(player.x, player.y);
+    prev[start] = start;
+    const q = [start];
+    const blocked = new Set(visibleEnemies().map(e => idx(e.x, e.y)));
+    while (q.length) {
+      const k = q.shift(), x = k % W, y = (k / W) | 0;
+      if (x === tx && y === ty) break;
+      for (const [dx, dy] of DIRS) {
+        const nx = x + dx, ny = y + dy, nk = idx(nx, ny);
+        if (!canStep(x, y, dx, dy) || prev[nk] !== -1 || !seen.has(nk) || blocked.has(nk)) continue;
+        prev[nk] = k; q.push(nk);
+      }
+    }
+    const end = idx(tx, ty);
+    if (prev[end] === -1) return null;
+    const path = [];
+    for (let k = end; k !== start; k = prev[k]) path.push(k);
+    return path.reverse();
+  }
+
+  let walkT = null, walkTarget = null, view = null;
+  function cancelWalk() { clearInterval(walkT); walkT = null; if (walkTarget) { walkTarget = null; draw(); } }
+  function startWalk(tx, ty) {
+    const path = findPath(tx, ty);
+    if (!path) { addLog('そこへは行けない。'); return; }
+    walkTarget = { x: tx, y: ty };
+    const stepOnce = () => {
+      const k = path.shift();
+      const dx = (k % W) - player.x, dy = ((k / W) | 0) - player.y;
+      act(dx, dy);
+      if (interrupt || !path.length) cancelWalk();
+    };
+    stepOnce();
+    if (walkTarget) walkT = setInterval(stepOnce, WALK_MS);
+  }
+
+  // ===== 入力：マップをタップ =====
+  // 自分＝足踏み / 隣＝1歩 / 見たことのある床＝そこまで自動移動 / それ以外＝その方向へ1歩
+  const dirFromVec = (dx, dy) => DIRS[((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8];
+  cv.addEventListener('pointerup', e => {
+    if (walkT) { cancelWalk(); return; } // 移動中のタップは停止
+    const r = cv.getBoundingClientRect(), s = cv.width / r.width;
+    const px = (e.clientX - r.left) * s, py = (e.clientY - r.top) * s;
+    const tx = Math.floor((px - view.ox) / view.ts), ty = Math.floor((py - view.oy) / view.ts);
+    const d = cheb(tx, ty, player.x, player.y);
+    if (d === 0) { act(0, 0); return; }
+    if (d === 1) { act(tx - player.x, ty - player.y); return; }
+    if (inb(tx, ty) && seen.has(idx(tx, ty)) && map[ty][tx] === FLOOR) { startWalk(tx, ty); return; }
+    const [a, b] = dirFromVec(tx - player.x, ty - player.y); act(a, b);
+  });
+
+  // ===== 入力：キーボード（PC確認用） =====
+  const KEYS = {
+    ArrowUp: [0,-1], ArrowDown: [0,1], ArrowLeft: [-1,0], ArrowRight: [1,0],
+    k: [0,-1], j: [0,1], h: [-1,0], l: [1,0], y: [-1,-1], u: [1,-1], b: [-1,1], n: [1,1], '.': [0,0],
+    '8': [0,-1], '2': [0,1], '4': [-1,0], '6': [1,0], '7': [-1,-1], '9': [1,-1], '1': [-1,1], '3': [1,1], '5': [0,0]
+  };
+  window.addEventListener('keydown', e => { const d = KEYS[e.key]; if (d) { e.preventDefault(); cancelWalk(); act(d[0], d[1]); } });
+
+  document.getElementById('regen').addEventListener('click', () => { cancelWalk(); newGame(); });
+  new ResizeObserver(resize).observe(document.getElementById('stage'));
+  newGame();
+  if (document.fonts) document.fonts.ready.then(() => draw());
+})();
+</script>
