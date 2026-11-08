@@ -12,6 +12,8 @@
   --muted: #8a8f9d;
   --accent: #e9a33e;
   --slime: #72d07e;
+  --hp: #d95b4f;
+  --heal: #7fc4e8;
   --floor: #2a2d36;
   --floor-cor: #24262e;
   --wall: #13151c;
@@ -51,16 +53,41 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(100%, 240px); margin: 0 auto; }
 .pad button { aspect-ratio: 1.35; font-size: 20px; padding: 0; max-width: 100%; }
 .pad .wait { font-size: 13px; color: var(--accent); }
+.hp { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.hp b { color: var(--fg); font-weight: normal; min-width: 4.2em; }
+.hpbar { width: 56px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.hpbar i { display: block; height: 100%; background: var(--slime); transition: width .15s; }
+.hpbar i.low { background: var(--hp); }
+.stairs-btn {
+  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+  background: var(--accent); color: var(--bg); border-color: var(--accent); padding: 10px 22px; font-size: 16px;
+}
+.over {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  background: rgba(8, 9, 13, 0.82); text-align: center; padding: 16px;
+}
+.over h2 { margin: 0; font-weight: normal; font-size: 26px; color: var(--hp); letter-spacing: 0.08em; }
+.over p { margin: 0; color: var(--muted); }
+.over button { font-size: 16px; padding: 10px 24px; }
 </style>
 
 <div class="app">
   <div class="bar">
     <span class="floor" id="floor">B1F</span>
-    <span class="stat">ターン <b id="turn">0</b></span>
-    <span class="stat">敵 <b id="ecount">0</b></span>
-    <button id="regen" type="button">再生成</button>
+    <span class="hp">HP <b id="hp">30/30</b><span class="hpbar"><i id="hpbar" style="width:100%"></i></span></span>
+    <span class="stat" id="turnStat">T <b id="turn">0</b></span>
+    <span class="stat" id="ecountStat">敵 <b id="ecount">0</b></span>
+    <button id="regen" type="button">最初から</button>
   </div>
-  <div class="stage" id="stage"><canvas id="cv"></canvas></div>
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <button id="descend" class="stairs-btn" type="button" hidden>階段を降りる</button>
+    <div class="over" id="over" hidden>
+      <h2>力尽きた…</h2>
+      <p id="overText"></p>
+      <button id="retry" type="button">もう一度潜る</button>
+    </div>
+  </div>
   <div class="log" id="log" aria-live="polite"></div>
   <div class="pad" id="pad">
     <button type="button" data-d="-1,-1" aria-label="左上">↖</button>
@@ -84,9 +111,14 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   const CORRIDOR_VIEW = 2;    // 通路での視界（周囲何マス見えるか）
   const WALK_MS = 90;         // 自動移動の1歩の間隔
   const DEBUG = true;         // 本番では false（敵の数などを隠す）
+  const PLAYER = { maxHp: 30, atk: 5, def: 0 };
+  const REGEN_TURNS = 4;      // 何ターンごとにHPが1回復するか
+  const SLIME = { name: 'スライム', hp: 8, atk: 3, def: 0, hit: 0.85 };
+  const PLAYER_HIT = 0.95;
 
   // ===== 状態 =====
-  let map, roomOf, rooms, seen, vis, player, enemies, turn, logs;
+  let map, roomOf, rooms, seen, vis, player, enemies, turn, logs, floor, stairs, dead;
+  let fx = []; // ダメージ表示
 
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const idx = (x, y) => y * W + x;
@@ -157,7 +189,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     const r = rooms[i];
     for (let t = 0; t < 50; t++) {
       const x = rnd(r.x, r.x + r.w - 1), y = rnd(r.y, r.y + r.h - 1);
-      if (!occupied(x, y)) return { x, y };
+      if (!occupied(x, y) && !(stairs && stairs.x === x && stairs.y === y)) return { x, y };
     }
     return null;
   }
@@ -204,10 +236,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       const dx = Math.sign(player.x - e.x), dy = Math.sign(player.y - e.y);
       const adjacent = cheb(e.x, e.y, player.x, player.y) === 1 && canStep(e.x, e.y, dx, dy);
       if (adjacent) {
-        if (!e.adj) addLog(`${e.name}がこちらをにらんでいる。`);
-        e.adj = true; e.tx = player.x; e.ty = player.y; continue;
+        e.tx = player.x; e.ty = player.y;
+        enemyAttack(e);
+        if (player.hp <= 0) return;
+        continue;
       }
-      e.adj = false;
       if (vis.has(idx(e.x, e.y))) { e.tx = player.x; e.ty = player.y; } // 見えている＝相手からも見える
       if (e.tx != null) {
         const moved = stepToward(e, e.tx, e.ty);
@@ -218,23 +251,76 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     }
   }
 
+  // ===== 戦闘 =====
+  // ダメージ = 攻撃力 × 0.85〜1.15 − 防御力（最低1）
+  const calcDamage = (atk, def) => Math.max(1, Math.round(atk * (0.85 + Math.random() * 0.3) - def));
+
+  function playerAttack(e) {
+    if (Math.random() > PLAYER_HIT) { addLog(`${e.name}に攻撃したが外れた。`); popup(e.x, e.y, 'MISS', COL.fg); return; }
+    const d = calcDamage(player.atk, e.def);
+    e.hp -= d; popup(e.x, e.y, d, COL.fg);
+    if (e.hp <= 0) {
+      enemies.splice(enemies.indexOf(e), 1);
+      addLog(`${e.name}に${d}のダメージ。${e.name}を倒した！`);
+    } else {
+      addLog(`${e.name}に${d}のダメージ。`);
+    }
+  }
+
+  function enemyAttack(e) {
+    if (Math.random() > e.hit) { addLog(`${e.name}の攻撃。しかし外れた。`); return; }
+    const d = calcDamage(e.atk, player.def);
+    player.hp = Math.max(0, player.hp - d); popup(player.x, player.y, d, COL.hp);
+    addLog(`${e.name}の攻撃。${d}のダメージを受けた。`);
+    interrupt = true; // ダメージを受けたら連続移動・自動移動を止める
+  }
+
   // ===== プレイヤーの行動 =====
   let interrupt = false;
   function act(dx, dy) {
     interrupt = false;
+    if (dead) return;
     if (dx || dy) {
       if (!canStep(player.x, player.y, dx, dy)) { interrupt = true; return; }
       const e = enemyAt(player.x + dx, player.y + dy);
-      if (e) { addLog(`${e.name}がいる。（攻撃は次の段階で実装）`); interrupt = true; draw(); return; }
-      player.x += dx; player.y += dy;
+      if (e) playerAttack(e);          // 敵がいれば攻撃（1ターン消費）
+      else { player.x += dx; player.y += dy; }
     }
     const before = visibleEnemies();
     turn++;
+    if (turn % REGEN_TURNS === 0 && player.hp < player.maxHp) player.hp++;
     computeVis();
     enemiesAct();
+    if (player.hp <= 0) { gameOver(); return; }
     const after = visibleEnemies();
-    if (after.some(e => !before.includes(e))) { addLog(`${after.find(e => !before.includes(e)).name}が現れた！`); interrupt = true; }
+    const newcomer = after.find(e => !before.includes(e));
+    if (newcomer) { addLog(`${newcomer.name}が現れた！`); interrupt = true; }
+    const onStairs = player.x === stairs.x && player.y === stairs.y;
+    if (onStairs && (dx || dy)) { addLog('階段がある。'); interrupt = true; }
+    document.getElementById('descend').hidden = !onStairs;
     draw();
+  }
+
+  function gameOver() {
+    dead = true; cancelWalk(); stopRepeat();
+    addLog(`B${floor}F で力尽きた…`);
+    document.getElementById('overText').textContent = `B${floor}F・${turn}ターン`;
+    document.getElementById('descend').hidden = true;
+    document.getElementById('over').hidden = false;
+    draw();
+  }
+
+  // ===== ダメージ表示 =====
+  let fxRaf = null;
+  function popup(x, y, text, color) {
+    fx.push({ x, y, text: String(text), color, t0: performance.now() });
+    if (!fxRaf) fxRaf = requestAnimationFrame(fxLoop);
+  }
+  function fxLoop() {
+    const now = performance.now();
+    fx = fx.filter(f => now - f.t0 < 700);
+    draw();
+    fxRaf = fx.length ? requestAnimationFrame(fxLoop) : null;
   }
   const visibleEnemies = () => enemies.filter(e => vis.has(idx(e.x, e.y)));
 
@@ -246,7 +332,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
   const css = getComputedStyle(document.documentElement);
   const C = k => css.getPropertyValue(k).trim();
-  const COL = { floor: C('--floor'), cor: C('--floor-cor'), wall: C('--wall'), edge: C('--wall-edge'), accent: C('--accent'), slime: C('--slime'), fg: C('--fg') };
+  const COL = { floor: C('--floor'), cor: C('--floor-cor'), wall: C('--wall'), edge: C('--wall-edge'), accent: C('--accent'), slime: C('--slime'), fg: C('--fg'), hp: C('--hp'), muted: C('--muted') };
 
   function resize() {
     const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
@@ -280,6 +366,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
         if (walkable(x - 1, y)) ctx.fillRect(px, py, g, ts);
         if (walkable(x + 1, y)) ctx.fillRect(px + ts - g, py, g, ts);
       }
+      if (x === stairs.x && y === stairs.y) drawStairs(px, py, ts, g);
       if (!vis.has(k)) { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(px, py, ts, ts); }
     }
 
@@ -292,6 +379,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       ctx.quadraticCurveTo(cx + r, by - r * 1.7, cx + r, by); ctx.closePath(); ctx.fill();
       ctx.fillStyle = COL.wall;
       ctx.fillRect(cx - r * 0.45, by - r * 0.95, g * 2, g * 3); ctx.fillRect(cx + r * 0.3, by - r * 0.95, g * 2, g * 3);
+      if (e.hp < e.maxHp) { // 傷ついた敵だけHPバー
+        const bw = ts * 0.7, bx = ox + e.x * ts + (ts - bw) / 2, bby = oy + e.y * ts + g * 2;
+        ctx.fillStyle = COL.wall; ctx.fillRect(bx, bby, bw, g * 3);
+        ctx.fillStyle = COL.hp; ctx.fillRect(bx, bby, bw * e.hp / e.maxHp, g * 3);
+      }
     }
 
     // 自動移動の目的地
@@ -307,7 +399,27 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     ctx.fillStyle = COL.wall; ctx.font = `${Math.round(ts * 0.42)}px DotGothic16, monospace`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('@', pcx, pcy + g);
 
+    // ダメージの数字（上に浮かんで消える）
+    const now = performance.now();
+    ctx.font = `${Math.round(ts * 0.4)}px DotGothic16, monospace`;
+    for (const f of fx) {
+      const p = Math.min(1, (now - f.t0) / 700);
+      ctx.globalAlpha = 1 - p * p;
+      ctx.fillStyle = COL.wall; ctx.fillText(f.text, ox + (f.x + 0.5) * ts + g, oy + (f.y + 0.1 - p * 0.4) * ts + g);
+      ctx.fillStyle = f.color; ctx.fillText(f.text, ox + (f.x + 0.5) * ts, oy + (f.y + 0.1 - p * 0.4) * ts);
+    }
+    ctx.globalAlpha = 1;
+
     drawMinimap(cw);
+  }
+
+  function drawStairs(px, py, ts, g) {
+    ctx.fillStyle = COL.wall; ctx.fillRect(px + ts * 0.18, py + ts * 0.18, ts * 0.64, ts * 0.64);
+    ctx.fillStyle = COL.muted;
+    for (let i = 0; i < 3; i++) {
+      const w = ts * (0.56 - i * 0.14);
+      ctx.fillRect(px + ts * 0.22, py + ts * (0.26 + i * 0.18), w, g * 2);
+    }
   }
 
   function drawMinimap(cw) {
@@ -317,32 +429,57 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       if (map[y][x] !== FLOOR) continue;
       ctx.fillStyle = 'rgba(160,170,190,0.35)'; ctx.fillRect(mx + x * s, my + y * s, s, s);
     }
+    if (seen.has(idx(stairs.x, stairs.y))) { ctx.fillStyle = COL.fg; ctx.fillRect(mx + stairs.x * s - s / 2, my + stairs.y * s - s / 2, s * 2, s * 2); }
     for (const e of visibleEnemies()) { ctx.fillStyle = COL.slime; ctx.fillRect(mx + e.x * s, my + e.y * s, s, s); }
     ctx.fillStyle = COL.accent; ctx.fillRect(mx + player.x * s - s / 2, my + player.y * s - s / 2, s * 2, s * 2);
   }
 
   function updateBar() {
+    document.getElementById('floor').textContent = `B${floor}F`;
     document.getElementById('turn').textContent = turn;
     document.getElementById('ecount').textContent = enemies.length;
+    document.getElementById('hp').textContent = `${player.hp}/${player.maxHp}`;
+    const bar = document.getElementById('hpbar');
+    bar.style.width = `${(player.hp / player.maxHp) * 100}%`;
+    bar.classList.toggle('low', player.hp <= player.maxHp / 3);
   }
-  document.getElementById('ecount').parentElement.hidden = !DEBUG;
+  document.getElementById('ecountStat').hidden = !DEBUG;
+  document.getElementById('turnStat').hidden = !DEBUG;
   const _draw = draw; draw = function () { _draw(); updateBar(); };
 
-  // ===== 新規ゲーム =====
+  // ===== 新規ゲーム／次の階 =====
   function newGame() {
+    cancelWalk(); stopRepeat();
+    floor = 1; turn = 0; logs = []; dead = false; fx = [];
+    player = { x: -1, y: -1, hp: PLAYER.maxHp, ...PLAYER };
+    document.getElementById('over').hidden = true;
+    enterFloor();
+  }
+
+  function enterFloor() {
     generate();
-    seen = new Set(); turn = 0; logs = []; enemies = [];
-    player = { x: -1, y: -1 };
-    const pr = rnd(0, rooms.length - 1);
+    seen = new Set(); enemies = [];
+    player.x = player.y = -1; stairs = { x: -1, y: -1 };
+    const order = rooms.map((_, i) => i).sort(() => Math.random() - 0.5);
+    const pr = order[0];
     Object.assign(player, randomInRoom(pr));
-    const others = rooms.map((_, i) => i).filter(i => i !== pr).sort(() => Math.random() - 0.5);
+    stairs = randomInRoom(order[1]); // 階段はスタートと別の部屋
+    const others = order.slice(1);
     for (let i = 0; i < ENEMY_COUNT; i++) {
       const p = randomInRoom(others[i % others.length]);
-      if (p) enemies.push({ ...p, name: 'スライム', tx: null, ty: null });
+      if (p) enemies.push({ ...p, ...SLIME, maxHp: SLIME.hp, tx: null, ty: null });
     }
     computeVis();
-    addLog('B1F に降り立った。');
+    document.getElementById('descend').hidden = true;
+    addLog(`B${floor}F に降り立った。`);
     draw();
+  }
+
+  function descend() {
+    if (dead || player.x !== stairs.x || player.y !== stairs.y) return;
+    cancelWalk(); stopRepeat();
+    floor++;
+    enterFloor();
   }
 
   // ===== 入力：十字パッド（長押しで連続移動） =====
@@ -420,9 +557,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     k: [0,-1], j: [0,1], h: [-1,0], l: [1,0], y: [-1,-1], u: [1,-1], b: [-1,1], n: [1,1], '.': [0,0],
     '8': [0,-1], '2': [0,1], '4': [-1,0], '6': [1,0], '7': [-1,-1], '9': [1,-1], '1': [-1,1], '3': [1,1], '5': [0,0]
   };
-  window.addEventListener('keydown', e => { const d = KEYS[e.key]; if (d) { e.preventDefault(); cancelWalk(); act(d[0], d[1]); } });
+  window.addEventListener('keydown', e => { if (e.key === '>' || e.key === 'Enter') { descend(); return; } const d = KEYS[e.key]; if (d) { e.preventDefault(); cancelWalk(); act(d[0], d[1]); } });
 
-  document.getElementById('regen').addEventListener('click', () => { cancelWalk(); newGame(); });
+  document.getElementById('regen').addEventListener('click', newGame);
+  document.getElementById('regen').hidden = !DEBUG;
+  document.getElementById('retry').addEventListener('click', newGame);
+  document.getElementById('descend').addEventListener('click', descend);
   new ResizeObserver(resize).observe(document.getElementById('stage'));
   newGame();
   if (document.fonts) document.fonts.ready.then(() => draw());
