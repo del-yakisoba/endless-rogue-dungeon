@@ -35,6 +35,7 @@
   --font: "DotGothic16", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
   color-scheme: dark;
 }
+[hidden] { display: none !important; }
 html { height: 100%; box-sizing: border-box; }
 body {
   height: 100%; margin: 0; overflow: hidden;
@@ -86,13 +87,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   background: var(--accent); color: var(--bg); border-color: var(--accent); padding: 10px 22px; font-size: 16px;
 }
 .aim-cancel { position: absolute; left: 10px; top: 10px; }
-.over {
-  position: absolute; inset: 0; display: flex; flex-direction: column;
-  background: rgba(8, 9, 13, 0.9); text-align: center; padding: 16px; overflow-y: auto; overscroll-behavior: contain;
-}
+.over { display: flex; flex-direction: column; background: rgba(8, 9, 13, 0.96); text-align: center; overflow-y: auto; overscroll-behavior: contain; }
 /* 収まるときは中央、はみ出すときは上から並べてスクロール */
 .over-inner { margin-block: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
 .over h2 { margin: 0; font-weight: normal; font-size: 26px; color: var(--hp); letter-spacing: 0.08em; }
+.over.menu h2 { color: var(--fg); }
+/* メニュー表示中も≡ボタンは押せるように、メニューより手前に出す */
+#menuBtn { position: relative; z-index: 40; }
 .over p { margin: 0; color: var(--muted); }
 .over button { font-size: 16px; padding: 10px 20px; width: min(100%, 260px); }
 .over .primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
@@ -131,16 +132,29 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .charinfo { font-size: 13px; line-height: 1.5; max-width: 260px; }
 .sp { padding: 3px 8px; font-size: 13px; background: var(--accent); color: var(--bg); border-color: var(--accent); }
 .skill-view { display: flex; flex-direction: column; gap: 10px; }
-.skill-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.skill-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.skill-col h4 { margin: 0; font-weight: normal; font-size: 13px; color: var(--muted); text-align: center; }
-.skill-node { padding: 8px 4px; font-size: 13px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
-.skill-node.learned { background: var(--accent); color: var(--bg); border-color: var(--accent); }
-.skill-node.ready { color: var(--fg); border-color: var(--accent); }
-.skill-node[aria-pressed="true"] { outline: 2px solid var(--fg); outline-offset: 1px; }
-.skill-detail { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
-.skill-detail h3 { margin: 0; font-weight: normal; font-size: 16px; }
-.skill-detail p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.skill-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.skill-head .sp-left { font-size: 16px; }
+.skill-head .sp-left b { color: var(--accent); font-weight: normal; font-size: 20px; }
+.skill-head small { color: var(--muted); font-size: 12px; text-align: right; }
+.skill-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.skill-tabs button { position: relative; padding: 7px 2px; font-size: 14px; }
+.skill-tabs button small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+.skill-tabs button[aria-pressed="true"] { border-color: var(--accent); background: var(--line); }
+.skill-tabs button.can::after { content: ""; position: absolute; top: 5px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.skill-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.skill-step { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; padding: 10px 0; position: relative; }
+.skill-step + .skill-step::before { content: ""; position: absolute; left: 13px; top: -10px; height: 20px; width: 2px; background: var(--line); }
+.skill-step .tier { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; border: 2px solid var(--line); color: var(--muted); }
+.skill-step.learned .tier { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.skill-step.ready .tier { border-color: var(--accent); color: var(--accent); }
+.skill-step .txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.skill-step .txt b { font-weight: normal; font-size: 15px; }
+.skill-step .txt small { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.skill-step.locked .txt b { color: var(--muted); }
+.skill-step .state { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.skill-step.learned .state { color: var(--accent); }
+.skill-step button { padding: 8px 12px; font-size: 14px; background: var(--accent); color: var(--bg); border-color: var(--accent); white-space: nowrap; }
+.skill-step button:disabled { background: var(--panel); color: var(--muted); border-color: var(--line); }
 .tabs button { padding: 6px 12px; font-size: 15px; }
 .tabs button[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
 .sheet-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
@@ -158,10 +172,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .eq-pick { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
 .eq-pick h3 { margin: 0; font-weight: normal; font-size: 15px; color: var(--muted); }
 .eq-pick p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
-.sheet {
-  position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px;
-  background: rgba(14, 16, 22, 0.94);
+/* 持ち物・装備・スキルのシートとメニューは画面全体に広げる（スマホで見切れないように） */
+.sheet, .over {
+  position: fixed; inset: 0; z-index: 30; max-width: 520px; margin: 0 auto; box-sizing: border-box;
+  padding-top: max(14px, env(safe-area-inset-top, 0px)); padding-bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
+.sheet { display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sheet-head .tabs { margin-right: auto; }
 .sheet-head span { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -222,13 +239,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       <div class="sheet-body">
         <ul class="inv-list" id="invList"></ul>
         <div class="skill-view" id="skillView" hidden>
-          <div class="stat" id="skillSp"></div>
-          <div class="skill-cols" id="skillCols"></div>
-          <div class="skill-detail" id="skillDetail" hidden>
-            <h3 id="skillName"></h3>
-            <p id="skillDesc"></p>
-            <div class="inv-actions"><button id="skillLearn" class="primary" type="button">習得する</button></div>
-          </div>
+          <div class="skill-head"><span class="sp-left">残りSP <b id="skillSp">0</b></span><small id="skillPassive"></small></div>
+          <div class="skill-tabs" id="skillTabs"></div>
+          <ol class="skill-steps" id="skillSteps"></ol>
         </div>
         <div class="eq-grid" id="eqGrid" hidden></div>
         <div class="eq-pick" id="eqPick" hidden>
@@ -1011,25 +1024,29 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     }
   }
 
-  // スキルタブ：3系統×3段。習得済み＝塗り、次に取れる＝枠、それ以外＝薄く
-  let skillSel = null;
+  // スキルタブ：系統を上のタブで選び、1段目→3段目を縦に並べる。各段に効果と「習得」ボタンを直接表示
+  let skillBranch = 0;
   const skillTree = () => SKILLS[player.char];
   const findSkill = id => { for (const b of skillTree()) { const i = b.nodes.findIndex(n => n.id === id); if (i >= 0) return { b, i, n: b.nodes[i] }; } return null; };
   const skillReady = id => { const f = findSkill(id); return !has(id) && (f.i === 0 || has(f.b.nodes[f.i - 1].id)); };
+  const branchCan = b => player.sp > 0 && b.nodes.some(n => skillReady(n.id));
   function renderSkills() {
-    document.getElementById('skillSp').textContent = `スキルポイント ${player.sp}　（固有：${CHARS[player.char].passive}）`;
-    document.getElementById('skillCols').innerHTML = skillTree().map(b => `<div class="skill-col"><h4>${b.name}</h4>${
-      b.nodes.map(n => `<button type="button" class="skill-node ${has(n.id) ? 'learned' : skillReady(n.id) ? 'ready' : ''}" data-skill="${n.id}" aria-pressed="${skillSel === n.id}">${n.name}</button>`).join('')
-    }</div>`).join('');
-    const det = document.getElementById('skillDetail');
-    det.hidden = !skillSel;
-    if (!skillSel) return;
-    const { n, i, b } = findSkill(skillSel);
-    document.getElementById('skillName').textContent = `${b.name} ${i + 1}段目：${n.name}`;
-    document.getElementById('skillDesc').textContent = n.desc + (skillReady(n.id) || has(n.id) ? '' : `（先に「${b.nodes[i - 1].name}」が必要）`);
-    const btn = document.getElementById('skillLearn');
-    btn.textContent = has(n.id) ? '習得済み' : !skillReady(n.id) ? 'まだ習得できない' : player.sp > 0 ? '習得する（SP1）' : 'スキルポイントが足りない';
-    btn.disabled = has(n.id) || !skillReady(n.id) || player.sp <= 0;
+    const tree = skillTree();
+    document.getElementById('skillSp').textContent = player.sp;
+    document.getElementById('skillPassive').textContent = `${CHARS[player.char].name}の固有：${CHARS[player.char].passive}`;
+    document.getElementById('skillTabs').innerHTML = tree.map((b, k) => {
+      const got = b.nodes.filter(n => has(n.id)).length;
+      return `<button type="button" data-branch="${k}" class="${branchCan(b) ? 'can' : ''}" aria-pressed="${k === skillBranch}">${b.name}<small>${got}/3</small></button>`;
+    }).join('');
+    const b = tree[skillBranch];
+    document.getElementById('skillSteps').innerHTML = b.nodes.map((n, i) => {
+      const learned = has(n.id), ready = skillReady(n.id);
+      const st = learned ? 'learned' : ready ? 'ready' : 'locked';
+      const right = learned ? '<span class="state">習得済み</span>'
+        : ready ? `<button type="button" data-learn="${n.id}" ${player.sp > 0 ? '' : 'disabled'}>${player.sp > 0 ? '習得' : 'SP不足'}</button>`
+        : `<span class="state">${b.nodes[i - 1].name}が先</span>`;
+      return `<li class="skill-step ${st}"><span class="tier">${i + 1}</span><div class="txt"><b>${n.name}</b><small>${n.desc}</small></div>${right}</li>`;
+    }).join('');
   }
   // 習得はターンを使わない
   function learnSkill(id) {
@@ -1403,12 +1420,14 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     document.getElementById('retrySame').textContent = over ? '同じシードでもう一度' : '同じシードで最初から';
     document.getElementById('retryNew').classList.toggle('primary', over);
     document.getElementById('closeOver').hidden = over;
+    document.getElementById('over').classList.toggle('menu', !over);
     document.getElementById('seedInput').value = '';
     document.getElementById('over').hidden = false;
   }
   function hideOverlay() { document.getElementById('over').hidden = true; paused = false; }
 
   function newGame(s) {
+    skillBranch = 0;
     cancelWalk(); stopRepeat(); hideOverlay(); closeInv(); if (pendingAim) finishAim();
     seed = s ? normSeed(s) : newSeed();
     floor = 1; turn = 0; logs = []; dead = false; fx = []; newRecord = false;
@@ -1600,7 +1619,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     if (!document.getElementById('over').hidden) { hideOverlay(); return; }
     closeInv(); showOverlay('menu');
   });
-  const toggleSheet = mode => { if (pendingAim) { cancelAim(); return; } if (document.getElementById('inv').hidden) openInv(mode); else if (invMode === mode) closeInv(); else { invMode = mode; invSel = -1; eqSel = null; skillSel = null; if (mode === 'equip') brokenSlots.clear(); renderInv(); renderEqBar(); } };
+  const toggleSheet = mode => { if (pendingAim) { cancelAim(); return; } if (document.getElementById('inv').hidden) openInv(mode); else if (invMode === mode) closeInv(); else { invMode = mode; invSel = -1; eqSel = null; if (mode === 'equip') brokenSlots.clear(); renderInv(); renderEqBar(); } };
   document.getElementById('bagBtn').addEventListener('click', () => toggleSheet('items'));
   document.getElementById('eqBtn').addEventListener('click', () => toggleSheet('equip'));
   document.getElementById('eqbar').addEventListener('click', e => {
@@ -1612,13 +1631,18 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   });
   document.getElementById('tabItems').addEventListener('click', () => { invMode = 'items'; invSel = -1; renderInv(); });
   document.getElementById('tabEquip').addEventListener('click', () => { invMode = 'equip'; eqSel = null; brokenSlots.clear(); renderInv(); renderEqBar(); });
-  document.getElementById('tabSkill').addEventListener('click', () => { invMode = 'skill'; skillSel = null; renderInv(); });
-  document.getElementById('skillCols').addEventListener('click', e => {
-    const b = e.target.closest('[data-skill]'); if (!b) return;
-    skillSel = b.dataset.skill; renderInv();
+  // スキルタブを開くときは、習得できる段がある系統を先に表示
+  const focusLearnable = () => { const k = skillTree().findIndex(branchCan); if (k >= 0) skillBranch = k; };
+  document.getElementById('tabSkill').addEventListener('click', () => { invMode = 'skill'; focusLearnable(); renderInv(); });
+  document.getElementById('skillTabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-branch]'); if (!b) return;
+    skillBranch = Number(b.dataset.branch); renderInv();
   });
-  document.getElementById('skillLearn').addEventListener('click', () => { if (skillSel) learnSkill(skillSel); });
-  document.getElementById('spBtn').addEventListener('click', () => { skillSel = null; toggleSheet('skill'); });
+  document.getElementById('skillSteps').addEventListener('click', e => {
+    const b = e.target.closest('[data-learn]'); if (!b || b.disabled) return;
+    learnSkill(b.dataset.learn);
+  });
+  document.getElementById('spBtn').addEventListener('click', () => { focusLearnable(); toggleSheet('skill'); });
   // キャラ選択（次に始めるダンジョンから反映）
   function renderCharSel() {
     document.querySelectorAll('#charSel [data-char]').forEach(b => b.setAttribute('aria-pressed', b.dataset.char === charSel));
