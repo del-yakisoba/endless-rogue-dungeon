@@ -93,7 +93,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .over h2 { margin: 0; font-weight: normal; font-size: 26px; color: var(--hp); letter-spacing: 0.08em; }
 .over.menu h2 { color: var(--fg); }
 /* メニュー表示中も≡ボタンは押せるように、メニューより手前に出す */
-#menuBtn { position: relative; z-index: 40; }
+#menuBtn.front { position: relative; z-index: 40; }
 .over p { margin: 0; color: var(--muted); }
 .over button { font-size: 16px; padding: 10px 20px; width: min(100%, 260px); }
 .over .primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
@@ -138,17 +138,28 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .skill-head .sp-left { font-size: 16px; }
 .skill-head .sp-left b { color: var(--accent); font-weight: normal; font-size: 20px; }
 .skill-head small { color: var(--muted); font-size: 12px; text-align: right; }
-.skill-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-.skill-tabs button { position: relative; padding: 7px 2px; font-size: 14px; }
-.skill-tabs button small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+.skill-tabs { display: flex; flex-direction: column; gap: 4px; }
+.skill-tabrow { display: grid; gap: 4px; align-items: stretch; }
+.skill-tabrow.own { grid-template-columns: 2.6em repeat(5, 1fr); }
+.skill-tabrow.common { grid-template-columns: 2.6em repeat(3, 1fr) 2fr; }
+.skill-tabrow > span { font-size: 11px; color: var(--muted); align-self: center; }
+.skill-tabs button { position: relative; padding: 6px 1px; font-size: 13px; min-width: 0; }
+.skill-tabs button small { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .skill-tabs button[aria-pressed="true"] { border-color: var(--accent); background: var(--line); }
-.skill-tabs button.can::after { content: ""; position: absolute; top: 5px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.skill-tabs button.can::after { content: ""; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .skill-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.skill-step { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; padding: 10px 0; position: relative; }
-.skill-step + .skill-step::before { content: ""; position: absolute; left: 13px; top: -10px; height: 20px; width: 2px; background: var(--line); }
+.skill-step { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; padding: 8px 0; position: relative; }
+.skill-tier { display: flex; align-items: center; gap: 8px; padding: 10px 0 2px; border-top: 1px solid var(--line); }
+.skill-tier:first-child { border-top: 0; padding-top: 2px; }
+.skill-tier .tier { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: var(--line); color: var(--fg); }
+.skill-tier.closed .tier { color: var(--muted); }
+.skill-tier .tier-note { font-size: 12px; color: var(--muted); }
+.skill-step b em { font-style: normal; font-size: 12px; color: var(--accent); margin-left: 4px; font-variant-numeric: tabular-nums; }
+.skill-step .tag { font-style: normal; font-size: 11px; color: var(--bg); background: var(--muted); border-radius: 3px; padding: 0 4px; }
+.skill-step.wip, .skill-step.blocked { opacity: 0.55; }
 .skill-step .tier { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; border: 2px solid var(--line); color: var(--muted); }
 .skill-step.learned .tier { background: var(--accent); border-color: var(--accent); color: var(--bg); }
-.skill-step.ready .tier { border-color: var(--accent); color: var(--accent); }
+.skill-step.ready:not(.learned) .tier { border-color: var(--accent); color: var(--accent); }
 .skill-step .txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .skill-step .txt b { font-weight: normal; font-size: 15px; }
 .skill-step .txt small { color: var(--muted); font-size: 12px; line-height: 1.4; }
@@ -243,6 +254,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
         <div class="skill-view" id="skillView" hidden>
           <div class="skill-head"><span class="sp-left">残りSP <b id="skillSp">0</b></span><small id="skillPassive"></small></div>
           <div class="skill-tabs" id="skillTabs"></div>
+          <div class="stat" id="skillBranchInfo"></div>
           <ol class="skill-steps" id="skillSteps"></ol>
         </div>
         <div class="eq-grid" id="eqGrid" hidden></div>
@@ -300,35 +312,123 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     warrior: { name: '戦士',     maxHp: 40, atk: 6, def: 0, passive: '最大HP+10、攻撃+1', start: [] },
     mage:    { name: '魔法使い', maxHp: 25, atk: 5, def: 0, passive: '拾った杖の回数+1、杖のダメージ1.5倍、最大HP-5。雷の杖を持って始まる', start: ['thunder'] },
   };
-  // スキルツリー：キャラごとに3系統×3段。各系統は上から順に習得する
+  // ===== スキルツリー =====
+  // 各系統は5段。3段目と5段目は二択（opt: 'A'/'B'、片方を取るともう片方は取れない）
+  // max＝ランク上限（Infinity は上限なし）。wip＝状態異常など未実装の仕組みが必要（準備中）。active＝手動発動
+  // 次のランクに必要なSP＝今のランク＋1。段は「その系統に使ったSPの合計」がTIER_SPに達し、上の段を1つ以上取ると開く
+  const TIER_SP = [0, 3, 6, 10, 15];
+  const INF = Infinity;
+  const N = (id, tier, name, desc, max, extra = {}) => ({ id, tier, name, desc, max, ...extra });
   const SKILLS = {
     warrior: [
       { name: '剛力', nodes: [
-        { id: 'w_str1', name: '剛力',     desc: '攻撃+2' },
-        { id: 'w_str2', name: '会心',     desc: '10%の確率でダメージ1.5倍' },
-        { id: 'w_str3', name: '薙ぎ払い', desc: '攻撃すると、正面の左右にいる敵にも半分のダメージ' } ] },
+        N('w_str1', 1, '剛力', '攻撃+2', INF),
+        N('w_str2', 2, '会心', '5%でダメージ1.5倍', 5),
+        N('w_str3a', 3, '薙ぎ払い', '正面の左右の敵にも30%のダメージ（ランクごと+10%）', 5, { opt: 'A' }),
+        N('w_str3b', 3, '一点突破', '攻撃のダメージ+10%', 5, { opt: 'B' }),
+        N('w_str4', 4, '武器の達人', '装備中の武器の攻撃+1', INF),
+        N('w_str5a', 5, '連撃', '10%で2回攻撃', 5, { opt: 'A' }),
+        N('w_str5b', 5, '破壊者', '敵の防御を15%無視', 6, { opt: 'B' }) ] },
       { name: '鉄壁', nodes: [
-        { id: 'w_def1', name: '鉄壁',     desc: '防御+2' },
-        { id: 'w_def2', name: '頑丈',     desc: '防具の耐久が50%の確率で減らない' },
-        { id: 'w_def3', name: '不屈',     desc: '各階1回だけ、倒れるダメージを受けてもHP1で踏みとどまる' } ] },
+        N('w_def1', 1, '鉄壁', '防御+2', INF),
+        N('w_def2', 2, '頑丈', '防具の耐久が10%で減らない', 5),
+        N('w_def3a', 3, '盾の心得', '盾を装備中、敵の攻撃を5%で完全に防ぐ', 5, { opt: 'A' }),
+        N('w_def3b', 3, '重装', '装備中の防具1部位ごとに防御+1', 3, { opt: 'B' }),
+        N('w_def4', 4, '不屈', '各階1回、HP1で踏みとどまる（ランクごとに回数+1）', 3),
+        N('w_def5a', 5, '反撃', '攻撃を受けるたび10%で、攻撃力の半分でやり返す', 5, { opt: 'A' }),
+        N('w_def5b', 5, '要塞', '足踏みすると、次に受けるダメージ-20%', 3, { opt: 'B' }) ] },
       { name: '闘気', nodes: [
-        { id: 'w_fur1', name: '闘気',     desc: 'HPの自然回復が2倍の速さになる' },
-        { id: 'w_fur2', name: '血の渇き', desc: '敵を倒すとHPが5回復する' },
-        { id: 'w_fur3', name: '背水',     desc: 'HPが30%以下のとき、与えるダメージが1.5倍' } ] },
+        N('w_fur1', 1, '血の渇き', '敵を倒すとHP+3', 5),
+        N('w_fur2', 2, '背水', 'HP30%以下のとき与えるダメージ+15%', 5),
+        N('w_fur3a', 3, '狂化', '失ったHP10%ごとに攻撃+2%', 5, { opt: 'A' }),
+        N('w_fur3b', 3, '闘魂', '攻撃を受けると、次の攻撃+10%（重ならない）', 5, { opt: 'B' }),
+        N('w_fur4', 4, '捨て身', '防御が半分になる代わりに攻撃+10%', 3),
+        N('w_fur5a', 5, '鬼神', 'HP50%以下のとき、10%で2回行動', 5, { opt: 'A' }),
+        N('w_fur5b', 5, '不死鳥', '1回の挑戦で1度だけ、倒れてもHP50%で復活', 1, { opt: 'B' }) ] },
+      { name: '戦技', nodes: [
+        N('w_tec1', 1, '手入れ', '武器の耐久が10%で減らない', 5),
+        N('w_tec2', 2, '修理術', '階を降りるたび、装備中の全部位の耐久+2', 5),
+        N('w_tec3a', 3, '盾殴り', '盾の防御の25%を攻撃に加える', 4, { opt: 'A' }),
+        N('w_tec3b', 3, '両手持ち', '盾なしのとき、武器の攻撃+20%', 5, { opt: 'B' }),
+        N('w_tec4', 4, '剥ぎ取り', '敵が落とす装備の耐久+20%', 5),
+        N('w_tec5a', 5, '武器破壊', '攻撃した敵の装備の耐久をさらに-1', 3, { opt: 'A' }),
+        N('w_tec5b', 5, '戦利品', '装備している敵を倒すと、10%で装備をもう1つ落とす', 5, { opt: 'B' }) ] },
+      { name: '威圧', nodes: [
+        N('w_int1', 1, '威圧', '隣の敵の命中率-5%', 5),
+        N('w_int2', 2, '圧倒', 'HP30%以下の敵へのダメージ+15%', 5),
+        N('w_int3a', 3, '雄叫び', '階に降りたとき、見えている敵が1ターン動けない（ランクごと+1ターン）', 3, { opt: 'A', wip: true }),
+        N('w_int3b', 3, '挑発', '敵を倒したときの経験値+10%', 5, { opt: 'B' }),
+        N('w_int4', 4, '王者の風格', '見えている敵の攻撃-4%', 5),
+        N('w_int5a', 5, '一喝', '手動で発動。隣の敵全員を1マス押し返し、1ターン動けなくする（クールタイム20ターン、ランクごと-3）', 3, { opt: 'A', wip: true, active: true }),
+        N('w_int5b', 5, '恐怖', '攻撃した敵が10%で3ターン逃げる', 5, { opt: 'B', wip: true }) ] },
     ],
     mage: [
       { name: '雷術', nodes: [
-        { id: 'm_th1', name: '雷術',     desc: '杖のダメージ+25%' },
-        { id: 'm_th2', name: '充填',     desc: '拾った杖の回数+1（習得時に持っている杖も+1）' },
-        { id: 'm_th3', name: '貫く雷',   desc: '雷が敵を貫通し、直線上の全員に当たる' } ] },
+        N('m_th1', 1, '雷術', '杖のダメージ+10%', INF),
+        N('m_th2', 2, '充填', '拾った杖の回数+1（習得時に持っている杖も）', 3),
+        N('m_th3a', 3, '貫く雷', '雷が敵を貫通し、2体目以降に70%（ランクごと+10%）', 3, { opt: 'A' }),
+        N('m_th3b', 3, '連鎖雷', '当たった敵の隣の敵にも30%（ランクごと+10%）', 5, { opt: 'B' }),
+        N('m_th4', 4, '射程', '杖の届く距離+2マス', 3),
+        N('m_th5a', 5, '落雷', '杖を振るたび10%で、見えている別の敵にも雷が落ちる', 5, { opt: 'A' }),
+        N('m_th5b', 5, '極大雷', '回数が2以上なら2回分使い、ダメージ2倍（ランクごと+20%）', 3, { opt: 'B' }) ] },
       { name: '魔力', nodes: [
-        { id: 'm_mp1', name: '節約',     desc: '杖を振るたび、10%の確率で回数が減らない' },
-        { id: 'm_mp2', name: '増幅',     desc: '巻物の効果1.5倍（いまは爆発の巻物のダメージ）' },
-        { id: 'm_mp3', name: '命を削る', desc: '杖の回数が0でも、HPを5使って振れる' } ] },
+        N('m_mp1', 1, '節約', '杖を振っても5%で回数が減らない', 8),
+        N('m_mp2', 2, '増幅', '巻物の効果+20%（いまは爆発の巻物のダメージ）', 5),
+        N('m_mp3a', 3, '命を削る', '回数が0でもHPを使って振れる（消費HP5、ランクごと-1）', 3, { opt: 'A' }),
+        N('m_mp3b', 3, '魔力の泉', '階を降りるたび、持っている杖の回数+1（ランクの数だけ）', 3, { opt: 'B' }),
+        N('m_mp4', 4, '巻物の達人', '巻物を10%で読んでも消えない', 4),
+        N('m_mp5a', 5, '魔力暴走', '杖や巻物の効果が10%でもう一度発動', 5, { opt: 'A' }),
+        N('m_mp5b', 5, '秘術', '回数が0の杖は、15ターンごとに回数が1戻る（ランクごと-2ターン）', 5, { opt: 'B' }) ] },
       { name: '護身', nodes: [
-        { id: 'm_gd1', name: '護身',     desc: '最大HP+8' },
-        { id: 'm_gd2', name: '見切り',   desc: '敵の攻撃と雷を10%の確率でかわす' },
-        { id: 'm_gd3', name: '反発',     desc: '隣の敵に攻撃されると、その敵を1マス押し返す' } ] },
+        N('m_gd1', 1, '護身', '受けるダメージ-3%', 5),
+        N('m_gd2', 2, '見切り', '敵の攻撃と雷を3%でかわす', 8),
+        N('m_gd3a', 3, '反発', '攻撃してきた隣の敵を20%で1マス押し返す', 5, { opt: 'A' }),
+        N('m_gd3b', 3, '障壁', '各階の最初の1回、受けるダメージが0（ランクごと+1回）', 3, { opt: 'B' }),
+        N('m_gd4', 4, '緊急転移', 'HP25%以下で攻撃を受けると、10%で部屋のどこかへワープ', 5),
+        N('m_gd5a', 5, '鏡の守り', '敵の雷を10%で跳ね返す', 5, { opt: 'A' }),
+        N('m_gd5b', 5, '生命変換', '杖を振るとHP+3', 5, { opt: 'B' }) ] },
+      { name: '呪術', nodes: [
+        N('m_cu1', 1, '弱体', '杖が当たった敵の攻撃-5%（その階の間）', 5),
+        N('m_cu2', 2, '鈍化', '杖が当たった敵が10%で3ターン鈍足になる', 5, { wip: true }),
+        N('m_cu3a', 3, '混乱', '杖が当たった敵が10%で3ターン混乱する', 5, { opt: 'A', wip: true }),
+        N('m_cu3b', 3, '吸収', '杖で与えたダメージの5%分HPを回復', 5, { opt: 'B' }),
+        N('m_cu4', 4, '呪いの目', '見えている敵の防御-1', 5),
+        N('m_cu5a', 5, '石化', '杖が当たった敵が2%で石になる', 5, { opt: 'A', wip: true }),
+        N('m_cu5b', 5, '死の宣告', 'HP20%以下の敵に杖が当たると倒す', 1, { opt: 'B' }) ] },
+      { name: '時空', nodes: [
+        N('m_tm1', 1, '時の砂', '杖を振っても5%でターンが進まない', 5),
+        N('m_tm2', 2, '予知', '雷を振ってきそうな敵が、オレンジの枠で分かる', 1),
+        N('m_tm3a', 3, '加速', '階に降りて最初の3ターンは2回行動（ランクごと+2ターン）', 3, { opt: 'A', wip: true }),
+        N('m_tm3b', 3, '停滞', '足踏みするたび5%で、見えている敵が1ターン止まる', 5, { opt: 'B', wip: true }),
+        N('m_tm4', 4, '延命', '各階1回、HP1で踏みとどまる', 1),
+        N('m_tm5a', 5, '時間停止', '手動で発動。敵が3ターン止まる（クールタイム60ターン、ランクごと+1ターン）', 3, { opt: 'A', wip: true, active: true }),
+        N('m_tm5b', 5, '巻き戻し', '倒れたとき、その階に降りた直後まで戻る（1回の挑戦で1度）', 1, { opt: 'B', wip: true }) ] },
+    ],
+    common: [
+      { name: '探索', common: true, nodes: [
+        N('c_ex1', 1, '地図読み', 'アイテムの位置がミニマップに表示される', 1),
+        N('c_ex2', 2, '宝探し', 'その階のアイテム数+1', 3),
+        N('c_ex3a', 3, '収納上手', '持ち物の上限+2', 4, { opt: 'A' }),
+        N('c_ex3b', 3, '目利き', '拾う装備の補正値+1', 3, { opt: 'B' }),
+        N('c_ex4', 4, '気配察知', '視界の外の敵が、周囲3マス分ミニマップに表示される', 5),
+        N('c_ex5a', 5, '掘り出し物', '補正値+2以上の装備が出る確率+10%', 5, { opt: 'A' }),
+        N('c_ex5b', 5, '近道', '階段の位置がミニマップに表示される', 1, { opt: 'B' }) ] },
+      { name: '生存', common: true, nodes: [
+        N('c_sv1', 1, '頑健', '最大HP+4', INF),
+        N('c_sv2', 2, '自然治癒', '自然回復の量+1', 5),
+        N('c_sv3a', 3, '薬師', '薬草・回復の薬の回復量+20%', 5, { opt: 'A' }),
+        N('c_sv3b', 3, '粘り', 'HP10%以下のとき、受けるダメージ-10%', 5, { opt: 'B' }),
+        N('c_sv4', 4, '鍛冶の心得', '装備の耐久が残り5になると、一度だけ10回復する（ランクの数だけ）', 3),
+        N('c_sv5a', 5, '経験豊富', '得られる経験値+10%', 5, { opt: 'A' }),
+        N('c_sv5b', 5, '再起', '1回の挑戦で1度だけ、倒れてもHP30%で立ち上がる', 1, { opt: 'B' }) ] },
+      { name: '耐性', common: true, nodes: [
+        N('c_rs1', 1, '心頭滅却', '状態異常にかかる確率-3%', 5, { wip: true }),
+        N('c_rs2', 2, '早期回復', '状態異常の続くターン-1', 3, { wip: true }),
+        N('c_rs3a', 3, '不動', '足止め・鈍足にかかる確率-15%', 4, { opt: 'A', wip: true }),
+        N('c_rs3b', 3, '明鏡止水', '混乱にかかる確率-15%', 4, { opt: 'B', wip: true }),
+        N('c_rs4', 4, '浄化', '状態異常になっても、5%ですぐ治る', 5, { wip: true }),
+        N('c_rs5a', 5, '石の心', '石化にかかる確率-15%。石化しても1回だけ3ターンで治る', 4, { opt: 'A', wip: true }),
+        N('c_rs5b', 5, '反射', '状態異常をかけてきた敵に、20%で同じ状態異常を返す', 5, { opt: 'B', wip: true }) ] },
     ],
   };
   const CHAR_KEY = 'erd.char';
@@ -559,8 +659,17 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   const wantsGear = (e, it) => canWear(e, it) && (!e.eq[it.slot] || eqPow(it) > eqPow(e.eq[it.slot]));
   const wantsBag = (e, it) => !!e.uses && e.uses.includes(it.id) && e.bag.length < e.bagMax && !(it.charges === 0);
   const wantsItem = (e, it) => wantsGear(e, it) || wantsBag(e, it);
-  const eAtk = e => e.atk + eqPow(e.eq.weapon);
-  const eDef = e => e.def + ARMOR_SLOTS.reduce((a, k) => a + eqPow(e.eq[k]), 0);
+  function eAtk(e) {
+    let m = 1 - 0.05 * (e.weak || 0);                                   // 弱体（杖が当たった敵、その階の間）
+    if (seenBy(e)) m -= 0.04 * R('w_int4');                             // 王者の風格
+    return Math.max(1, Math.round((e.atk + eqPow(e.eq.weapon)) * Math.max(0.2, m)));
+  }
+  function eDef(e) {
+    let d = e.def + ARMOR_SLOTS.reduce((a, k) => a + eqPow(e.eq[k]), 0);
+    if (seenBy(e)) d -= R('m_cu4');                                     // 呪いの目
+    return Math.max(0, d);
+  }
+  const eDefVsPlayer = e => Math.max(0, Math.round(eDef(e) * (1 - 0.15 * R('w_str5b')))); // 破壊者
   const eAcc = (e, k) => e.eq[k] ? Math.max(1, eqPow(e.eq[k])) : 0;
   const seenBy = e => vis.has(idx(e.x, e.y));
   function eWear(e, slot) {
@@ -603,6 +712,22 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     if (seenBy(e)) { addLog(`${e.name}は${it.name}を使った。HPが${h}回復した。`); popup(e.x, e.y, '+HP', COL.heal); interrupt = true; }
     return true;
   }
+  // 敵が今、雷をプレイヤーに当てられる位置にいるか（予知の表示にも使う）
+  function canZapPlayer(e) {
+    const st = (e.bag || []).find(it => it.id === 'thunder' && it.charges > 0);
+    if (!st || !seenBy(e)) return false;
+    const ddx = player.x - e.x, ddy = player.y - e.y, dist = cheb(e.x, e.y, player.x, player.y);
+    if (dist < 2 || dist > 10 || !(ddx === 0 || ddy === 0 || Math.abs(ddx) === Math.abs(ddy))) return false;
+    const sx = Math.sign(ddx), sy = Math.sign(ddy);
+    let x = e.x, y = e.y;
+    for (let n = 0; n < dist; n++) {
+      if (!canStep(x, y, sx, sy)) return false;
+      x += sx; y += sy;
+      if (x === player.x && y === player.y) return true;
+      if (enemyAt(x, y)) return false;
+    }
+    return false;
+  }
   // 雷の杖：プレイヤーと一直線（縦・横・斜め）に並び、間に障害物がなく、2〜10マス離れていれば振る
   function enemyZap(e) {
     const st = e.bag.find(it => it.id === 'thunder' && it.charges > 0);
@@ -622,8 +747,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       addLog(`${e.name}は雷の杖を振った！　ひらりとかわした。`); popup(player.x, player.y, 'MISS', COL.heal); wear('anklet');
     } else if (dodgeBySkill()) {
       addLog(`${e.name}は雷の杖を振った！　見切った。`); popup(player.x, player.y, 'MISS', COL.heal);
-    } else {
+    } else if (chance(0.1 * R('m_gd5a'))) {                                       // 鏡の守り
       const d = Math.floor((18 + floor * 2) / 2);
+      e.hp -= d; popup(e.x, e.y, d, COL.aim);
+      if (e.hp <= 0) killEnemy(e, `鏡の守り！ 雷を跳ね返し、${e.name}に${d}のダメージ。`); else addLog(`鏡の守り！ 雷を跳ね返し、${e.name}に${d}のダメージ。`);
+    } else {
+      const d = reduceDamage(Math.floor((18 + floor * 2) / 2));
       popup(player.x, player.y, d, COL.aim);
       addLog(`${e.name}は雷の杖を振った！　雷が落ちて${d}のダメージを受けた。`);
       hurtPlayer(d);
@@ -686,24 +815,33 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   // ダメージ = 攻撃力 × 0.85〜1.15 − 防御力（最低1）
   const calcDamage = (atk, def) => Math.max(1, Math.round(atk * (0.85 + Math.random() * 0.3) - def));
 
-  function playerAttack(e) {
-    wear('weapon'); // 武器は敵を攻撃するたびに耐久が減る（外れても）
+  function playerAttack(e, extra = false) {
+    if (!(has('w_tec1') && chance(0.1 * R('w_tec1')))) wear('weapon'); // 武器は攻撃するたびに耐久が減る（手入れで減らないことも）
     if (Math.random() > PLAYER_HIT) { addLog(`${e.name}に攻撃したが外れた。`); popup(e.x, e.y, 'MISS', COL.fg); return; }
     if (e.eq.anklet && Math.random() < eAcc(e, 'anklet') * 0.05) { addLog(`${e.name}はひらりとかわした。`); popup(e.x, e.y, 'MISS', COL.fg); eWear(e, 'anklet'); return; }
-    let d = calcDamage(effAtk(), eDef(e));
-    let crit = false;
-    if (has('w_str2') && Math.random() < 0.1) { d = Math.round(d * 1.5); crit = true; }          // 会心
-    if (has('w_fur3') && player.hp <= player.maxHp * 0.3) d = Math.round(d * 1.5);              // 背水
+    let d = calcDamage(effAtk(), eDefVsPlayer(e));
+    let mult = 1;
+    const crit = chance(0.05 * R('w_str2'));                                        // 会心
+    if (crit) mult *= 1.5;
+    if (player.hp <= player.maxHp * 0.3) mult += 0.15 * R('w_fur2');                // 背水
+    if (e.hp <= e.maxHp * 0.3) mult += 0.15 * R('w_int2');                          // 圧倒
+    mult += 0.1 * R('w_str3b');                                                     // 一点突破
+    if (player.fury) { mult += 0.1 * R('w_fur3b'); player.fury = false; }           // 闘魂
+    d = Math.round(d * mult);
     if (player.eq.bracelet) { d += accVal('bracelet'); wear('bracelet'); } // 力のブレスレット
     if (e.eq.belt) { d = Math.max(1, d - eAcc(e, 'belt')); eWear(e, 'belt'); }
     e.hp -= d; popup(e.x, e.y, d, crit ? COL.accent : COL.fg);
     ARMOR_SLOTS.forEach(k => eWear(e, k));
-    const pre = crit ? '会心の一撃！ ' : '';
+    for (let i = 0; i < R('w_tec5a'); i++) {                                        // 武器破壊
+      const slots = Object.keys(e.eq).filter(k => e.eq[k]); if (slots.length) eWear(e, slots[rnd(0, slots.length - 1)]);
+    }
+    const pre = (extra ? '連撃！ ' : '') + (crit ? '会心の一撃！ ' : '');
     if (e.hp <= 0) killEnemy(e, `${pre}${e.name}に${d}のダメージ。`);
     else addLog(`${pre}${e.name}に${d}のダメージ。`);
-    if (has('w_str3')) cleave(e, Math.max(1, Math.round(d / 2)));
+    if (has('w_str3a')) cleave(e, Math.max(1, Math.round(d * (0.3 + 0.1 * (R('w_str3a') - 1)))));
+    if (!extra && e.hp > 0 && enemies.includes(e) && chance(0.1 * R('w_str5a'))) playerAttack(e, true); // 連撃
   }
-  // 薙ぎ払い：攻撃した方向の左右45°のマスにいる敵にも半分のダメージ
+  // 薙ぎ払い：攻撃した方向の左右45°のマスにいる敵にもダメージ
   function cleave(target, d) {
     const di = DIRS.findIndex(([x, y]) => x === player.dir[0] && y === player.dir[1]);
     for (const off of [-1, 1]) {
@@ -720,14 +858,21 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     enemies.splice(enemies.indexOf(e), 1);
     addLog(`${prefix}${e.name}を倒した！`);
     dropLoot(e);
-    if (has('w_fur2')) { player.hp = Math.min(player.maxHp, player.hp + 5); popup(player.x, player.y, '+5', COL.heal); } // 血の渇き
-    gainExp(Math.round(e.maxHp * 0.8));
+    if (has('w_fur1')) { const h = 3 * R('w_fur1'); player.hp = Math.min(player.maxHp, player.hp + h); popup(player.x, player.y, '+' + h, COL.heal); } // 血の渇き
+    const expMul = 1 + 0.1 * R('w_int3b') + 0.1 * R('c_sv5a');                    // 挑発・経験豊富
+    gainExp(Math.round(e.maxHp * 0.8 * expMul));
   }
   function dropLoot(e) {
     e.bag = e.bag || []; e.eq = e.eq || {};
     const gear = Object.values(e.eq).filter(Boolean);
     let it = null;
-    if (gear.length) it = gear[rnd(0, gear.length - 1)];
+    if (gear.length) {
+      it = gear[rnd(0, gear.length - 1)];
+      if (gear.length > 1 && chance(0.1 * R('w_tec5b'))) {                         // 戦利品：もう1つ
+        const second = gear.filter(g => g !== it)[rnd(0, gear.length - 2)];
+        placeDrop(e, second);
+      }
+    }
     else if (e.bag.length) it = e.bag[rnd(0, e.bag.length - 1)];   // 装備はないが持ち物があれば、それを落とす
     else if (Math.random() < DROP_RATE) {
       const pool = ITEM_TYPES.filter(t => (t.from || 1) <= floor);
@@ -736,6 +881,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       it = makeItem(t.id, rnd);
     }
     if (!it) return;
+    placeDrop(e, it);
+  }
+  function placeDrop(e, it) {
+    if (it.slot && has('w_tec4')) it.durNow = Math.min(it.durMax, it.durNow + Math.round(it.durMax * 0.2 * R('w_tec4'))); // 剥ぎ取り
     // 倒した場所、空いていなければ周囲8マスの空いている床に落とす
     const free = (x, y) => walkable(x, y) && !itemAt(x, y) && !(x === stairs.x && y === stairs.y) && !(x === player.x && y === player.y);
     let spot = free(e.x, e.y) ? [e.x, e.y] : null;
@@ -758,7 +907,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       popup(player.x, player.y, 'BREAK', COL.hp);
       interrupt = true;
     } else if (it.durNow === 5) {
-      addLog(`${itemName(it)}が壊れそうだ。（耐久5）`);
+      if ((it.smith || 0) < R('c_sv4')) { it.smith = (it.smith || 0) + 1; it.durNow = Math.min(it.durMax, it.durNow + 10); addLog(`鍛冶の心得！ ${itemName(it)}の耐久が回復した。`); } // 鍛冶の心得
+      else addLog(`${itemName(it)}が壊れそうだ。（耐久5）`);
     }
   }
 
@@ -773,23 +923,41 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   }
 
   // プレイヤーにダメージ。不屈なら各階1回だけHP1で踏みとどまる
+  // 受けるダメージの軽減（護身・粘り・要塞・障壁）。0もありうる
+  function reduceDamage(d) {
+    if (player.barrier > 0) { player.barrier--; addLog('障壁がダメージを防いだ。'); return 0; }  // 障壁
+    let m = 1 - 0.03 * R('m_gd1');                                                  // 護身
+    if (player.hp <= player.maxHp * 0.1) m -= 0.1 * R('c_sv3b');                   // 粘り
+    if (player.fortify) { m -= 0.2 * R('w_def5b'); player.fortify = false; }        // 要塞
+    return Math.max(1, Math.round(d * Math.max(0.1, m)));
+  }
+  // HPを減らす。倒れるときは 不屈・延命（各階）→ 不死鳥・再起（1回の挑戦で1度）の順に踏みとどまる
   function hurtPlayer(d) {
     player.hp = Math.max(0, player.hp - d);
-    if (player.hp <= 0 && has('w_def3') && !player.gutsUsed) {
-      player.hp = 1; player.gutsUsed = true;
-      addLog('不屈！　HP1で踏みとどまった。'); popup(player.x, player.y, '不屈', COL.accent);
-    }
+    if (player.hp > 0) return;
+    if (player.guts > 0) { player.guts--; player.hp = 1; addLog('不屈！　HP1で踏みとどまった。'); popup(player.x, player.y, '不屈', COL.accent); return; }
+    if (has('w_fur5b') && !player.phoenixUsed) { player.phoenixUsed = true; player.hp = Math.ceil(player.maxHp * 0.5); addLog('不死鳥！　炎の中からよみがえった。'); popup(player.x, player.y, '復活', COL.accent); return; }
+    if (has('c_sv5b') && !player.reviveUsed) { player.reviveUsed = true; player.hp = Math.ceil(player.maxHp * 0.3); addLog('再起！　なんとか立ち上がった。'); popup(player.x, player.y, '再起', COL.accent); return; }
   }
-  const dodgeBySkill = () => has('m_gd2') && Math.random() < 0.1;
+  const dodgeBySkill = () => chance(0.03 * R('m_gd2'));                            // 見切り
   // 反発：攻撃してきた敵を、プレイヤーから離れる向きに1マス押す
   function knockBack(e) {
     const dx = Math.sign(e.x - player.x), dy = Math.sign(e.y - player.y);
     if (canStep(e.x, e.y, dx, dy) && !occupied(e.x + dx, e.y + dy)) { e.x += dx; e.y += dy; addLog(`反発！ ${e.name}を押し返した。`); }
   }
+  // 緊急転移：部屋のどこかへワープ
+  function emergencyWarp() {
+    const r = rooms[rnd(0, rooms.length - 1)];
+    for (let t = 0; t < 50; t++) {
+      const x = rnd(r.x, r.x + r.w - 1), y = rnd(r.y, r.y + r.h - 1);
+      if (!occupied(x, y)) { player.x = x; player.y = y; addLog('緊急転移！　どこかへ飛んだ。'); computeVis(); return; }
+    }
+  }
 
   function enemyAttack(e) {
     eWear(e, 'weapon');
-    if (Math.random() > e.hit) { addLog(`${e.name}の攻撃。しかし外れた。`); return; }
+    if (Math.random() > e.hit - 0.05 * R('w_int1')) { addLog(`${e.name}の攻撃。しかし外れた。`); return; } // 威圧：隣の敵の命中率-5%
+    if (player.eq.shield && chance(0.05 * R('w_def3a'))) { addLog(`${e.name}の攻撃。盾で完全に防いだ！`); popup(player.x, player.y, 'GUARD', COL.heal); return; } // 盾の心得
     if (player.eq.anklet && Math.random() < accVal('anklet') * 0.05) { // 疾風のアンクレット：効果量×5%で回避
       addLog(`${e.name}の攻撃。ひらりとかわした！`); popup(player.x, player.y, 'MISS', COL.heal);
       wear('anklet'); return;
@@ -798,11 +966,20 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     let d = calcDamage(eAtk(e), effDef());
     if (e.eq.bracelet) { d += eAcc(e, 'bracelet'); eWear(e, 'bracelet'); }
     if (player.eq.belt) { d = Math.max(1, d - accVal('belt')); wear('belt'); } // 守りのベルト
+    d = reduceDamage(d);
     popup(player.x, player.y, d, COL.hp);
     addLog(`${e.name}の攻撃。${d}のダメージを受けた。`);
     hurtPlayer(d);
-    ARMOR_SLOTS.forEach(k => { if (!(has('w_def2') && Math.random() < 0.5)) wear(k); }); // 防具は被弾ごとに全部位の耐久が減る（頑丈なら50%で減らない）
-    if (has('m_gd3') && player.hp > 0) knockBack(e);
+    ARMOR_SLOTS.forEach(k => { if (!chance(0.1 * R('w_def2'))) wear(k); }); // 防具は被弾ごとに全部位の耐久が減る（頑丈で減らないことも）
+    if (player.hp <= 0) return;
+    if (has('w_fur3b')) player.fury = true;                                        // 闘魂
+    if (chance(0.1 * R('w_def5a')) && enemies.includes(e)) {                       // 反撃
+      const c = Math.max(1, Math.round(calcDamage(effAtk(), eDefVsPlayer(e)) * 0.5));
+      e.hp -= c; popup(e.x, e.y, c, COL.fg);
+      if (e.hp <= 0) killEnemy(e, `反撃！ ${e.name}に${c}のダメージ。`); else addLog(`反撃！ ${e.name}に${c}のダメージ。`);
+    }
+    if (enemies.includes(e) && chance(0.2 * R('m_gd3a'))) knockBack(e);           // 反発
+    if (player.hp <= player.maxHp * 0.25 && chance(0.1 * R('m_gd4'))) emergencyWarp(); // 緊急転移
     interrupt = true; // ダメージを受けたら連続移動・自動移動を止める
   }
 
@@ -818,6 +995,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       if (e) playerAttack(e);          // 敵がいれば攻撃（1ターン消費）
       else { player.x += dx; player.y += dy; pickUp(); }
     }
+    if (!dx && !dy && has('w_def5b')) player.fortify = true; // 要塞：足踏みで次のダメージを軽減
     endTurn(!!(dx || dy));
   }
 
@@ -841,10 +1019,29 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   const isEquipped = it => !!it.slot && player.eq[it.slot] === it;
   const eqPow = it => it ? it.pow + it.bonus : 0;
   const accVal = k => player.eq[k] ? Math.max(1, eqPow(player.eq[k])) : 0; // アクセサリーの効果量（最低1）
-  const has = id => player.skills.has(id);
+  const R = id => (player && player.skills && player.skills.get(id)) || 0; // スキルのランク（未習得は0）
+  const has = id => R(id) > 0;
+  const chance = p => p > 0 && Math.random() < p;
   const isMage = () => player.char === 'mage';
-  const effAtk = () => player.atk + eqPow(player.eq.weapon) + (has('w_str1') ? 2 : 0);
-  const effDef = () => player.def + ARMOR_SLOTS.reduce((a, k) => a + eqPow(player.eq[k]), 0) + (has('w_def1') ? 2 : 0);
+  const armorCount = () => ARMOR_SLOTS.filter(k => player.eq[k]).length;
+  function effAtk() {
+    const w = player.eq.weapon, sh = player.eq.shield;
+    let a = player.atk + 2 * R('w_str1');
+    if (w) {
+      a += eqPow(w) + R('w_str4');                                               // 武器の達人
+      if (!sh && has('w_tec3b')) a += Math.floor(eqPow(w) * 0.2 * R('w_tec3b'));   // 両手持ち
+    }
+    if (sh && has('w_tec3a')) a += Math.floor(eqPow(sh) * 0.25 * R('w_tec3a'));    // 盾殴り
+    let m = 1 + 0.1 * R('w_fur4');                                                 // 捨て身
+    if (has('w_fur3a')) m += Math.floor((1 - player.hp / player.maxHp) * 10) * 0.02 * R('w_fur3a'); // 狂化
+    return Math.round(a * m);
+  }
+  function effDef() {
+    let d = player.def + ARMOR_SLOTS.reduce((a, k) => a + eqPow(player.eq[k]), 0) + 2 * R('w_def1') + R('w_def3b') * armorCount();
+    if (has('w_fur4')) d = Math.floor(d / 2);                                      // 捨て身
+    return d;
+  }
+  const invMax = () => INV_MAX + 2 * R('c_ex3a');                                  // 収納上手
 
   function makeItem(typeId, rng) {
     const t = ITEM_TYPES.find(t => t.id === typeId);
@@ -859,17 +1056,20 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   }
 
   // 杖を手に入れたときの回数ボーナス（同じ杖には1回だけ）
+  // 手に入れたときのボーナス（同じアイテムには1回ずつ）。充填はランクが上がった分だけ追加で入る
   function boostStaff(it) {
+    if (it.slot && has('c_ex3b') && !it.appraised) { it.bonus += R('c_ex3b'); it.appraised = true; }   // 目利き
     if (it.charges == null) return;
     if (isMage() && !it.mageBoost) { it.charges++; it.mageBoost = true; }
-    if (has('m_th2') && !it.chargeBoost) { it.charges++; it.chargeBoost = true; }
+    const add = R('m_th2') - (it.chargeBoost || 0);                                                     // 充填
+    if (add > 0) { it.charges += add; it.chargeBoost = R('m_th2'); }
   }
 
   function pickUp() {
     const it = itemAt(player.x, player.y);
     if (!it) return;
     interrupt = true; // 連続移動・自動移動はアイテムの上で止まる
-    if (player.inv.length >= INV_MAX) { addLog(`${itemLabel(it)}がある。持ち物がいっぱいだ。`); return; }
+    if (player.inv.length >= invMax()) { addLog(`${itemLabel(it)}がある。持ち物がいっぱいだ。`); return; }
     items.splice(items.indexOf(it), 1);
     delete it.x; delete it.y;
     boostStaff(it);
@@ -890,19 +1090,23 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       }
     } else if (it.id === 'herb') {
       if (player.hp >= player.maxHp) { player.maxHp++; player.hp++; addLog('薬草を飲んだ。最大HPが1上がった。'); }
-      else { const h = Math.min(25, player.maxHp - player.hp); player.hp += h; addLog(`薬草を飲んだ。HPが${h}回復した。`); }
+      else { const h = Math.min(Math.round(25 * (1 + 0.2 * R('c_sv3a'))), player.maxHp - player.hp); player.hp += h; addLog(`薬草を飲んだ。HPが${h}回復した。`); } // 薬師
       popup(player.x, player.y, '+HP', COL.heal);
     } else if (it.id === 'potion') {
-      player.maxHp += 2; player.hp = player.maxHp;
+      player.maxHp += 2 + Math.floor(2 * 0.2 * R('c_sv3a')); player.hp = player.maxHp;      // 薬師で最大HPの伸びも少し増える
       addLog('回復の薬を飲んだ。HPが全回復し、最大HPが2上がった。'); popup(player.x, player.y, '+HP', COL.heal);
     } else if (it.id === 'blast') {
-      const targets = visibleEnemies();
-      addLog(targets.length ? '爆発の巻物を読んだ。部屋が爆発した！' : '爆発の巻物を読んだ。しかし何もいなかった。');
-      for (const e of targets) {
-        const d = Math.max(1, Math.ceil(e.maxHp / 2 * (has('m_mp2') ? 1.5 : 1)));
-        e.hp -= d; popup(e.x, e.y, d, COL.fg);
-        if (e.hp <= 0) killEnemy(e);
-      }
+      const boom = () => {
+        const targets = visibleEnemies();
+        addLog(targets.length ? '爆発の巻物を読んだ。部屋が爆発した！' : '爆発の巻物を読んだ。しかし何もいなかった。');
+        for (const e of targets) {
+          const d = Math.max(1, Math.ceil(e.maxHp / 2 * (1 + 0.2 * R('m_mp2'))));   // 増幅
+          e.hp -= d; popup(e.x, e.y, d, COL.fg);
+          if (e.hp <= 0) killEnemy(e);
+        }
+      };
+      boom();
+      if (chance(0.1 * R('m_mp5a')) && visibleEnemies().length) { addLog('魔力暴走！'); boom(); } // 魔力暴走
     } else if (it.id === 'warp') {
       const r = rooms[rnd(0, rooms.length - 1)];
       for (let t = 0; t < 50; t++) {
@@ -914,22 +1118,20 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     } else if (it.id === 'thunder') {
       consumed = false;
       let canZap = it.charges > 0;
-      if (!canZap && has('m_mp3') && player.hp > 5) { player.hp -= 5; canZap = true; addLog('命を削って杖を振った。（HP-5）'); } // 命を削る
+      const hpCost = Math.max(1, 5 - (R('m_mp3a') - 1));
+      if (!canZap && has('m_mp3a') && player.hp > hpCost) { player.hp -= hpCost; canZap = true; addLog(`命を削って杖を振った。（HP-${hpCost}）`); } // 命を削る
       if (!canZap) { addLog('雷の杖を振った。しかし何も起きなかった。'); }
       else {
-        if (it.charges > 0 && !(has('m_mp1') && Math.random() < 0.1)) it.charges--;               // 節約：10%で減らない
-        const [dx, dy] = player.dir;
-        const ray = rayTiles(dx, dy, 10, has('m_th3'));
-        const hits = ray.map(([x, y]) => enemyAt(x, y)).filter(Boolean);
-        if (!hits.length) addLog('雷の杖を振った。雷は何にも当たらなかった。');
-        const d = staffDamage();
-        for (const hit of hits) {
-          hit.hp -= d; popup(hit.x, hit.y, d, COL.accent);
-          if (hit.hp <= 0) killEnemy(hit, `雷が${hit.name}に落ちた。${d}のダメージ。`);
-          else addLog(`雷が${hit.name}に落ちた。${d}のダメージ。`);
-        }
+        let power = 1;
+        if (has('m_th5b') && it.charges >= 2) { it.charges--; power = 2 + 0.2 * (R('m_th5b') - 1); addLog('極大雷！'); } // 極大雷：回数をもう1使う
+        if (it.charges > 0 && !chance(0.05 * R('m_mp1'))) it.charges--;              // 節約
+        zap(player.dir, power);
+        if (chance(0.1 * R('m_mp5a'))) { addLog('魔力暴走！'); zap(player.dir, power); } // 魔力暴走
+        if (has('m_gd5b')) { const h = 3 * R('m_gd5b'); player.hp = Math.min(player.maxHp, player.hp + h); popup(player.x, player.y, '+' + h, COL.heal); } // 生命変換
+        if (chance(0.05 * R('m_tm1'))) { skipEnemyTurn = true; addLog('時の砂！　時間が止まった。'); } // 時の砂
       }
     }
+    if (consumed && it.icon === 'scroll' && chance(0.1 * R('m_mp4'))) { consumed = false; addLog(`巻物の達人！ ${it.name}は消えなかった。`); } // 巻物の達人
     if (consumed) player.inv.splice(i, 1);
   }
 
@@ -944,9 +1146,40 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     }
     return out;
   }
-  const staffDamage = () => Math.round((18 + floor * 2) * (isMage() ? 1.5 : 1) * (has('m_th1') ? 1.25 : 1));
+  const staffDamage = () => Math.round((18 + floor * 2) * (isMage() ? 1.5 : 1) * (1 + 0.1 * R('m_th1')));
+  const staffRange = () => 10 + 2 * R('m_th4');                                    // 射程
   // アイテムの効果範囲（方向を選ぶ間だけ表示）
-  const itemRange = (it, dx, dy) => it.id === 'thunder' ? rayTiles(dx, dy, 10, has('m_th3')) : [[player.x + dx, player.y + dy]];
+  const itemRange = (it, dx, dy) => it.id === 'thunder' ? rayTiles(dx, dy, staffRange(), has('m_th3a')) : [[player.x + dx, player.y + dy]];
+
+  // 雷を1回落とす：貫く雷・連鎖雷・落雷・弱体・吸収・死の宣告を含む
+  function zap(dir, power) {
+    const [dx, dy] = dir;
+    const ray = rayTiles(dx, dy, staffRange(), has('m_th3a'));
+    const hits = ray.map(([x, y]) => enemyAt(x, y)).filter(Boolean);
+    if (!hits.length) addLog('雷の杖を振った。雷は何にも当たらなかった。');
+    const base = Math.round(staffDamage() * power);
+    hits.forEach((hit, k) => {
+      const d = k === 0 ? base : Math.round(base * (0.7 + 0.1 * (R('m_th3a') - 1))); // 貫く雷：2体目以降
+      boltHit(hit, d, '雷');
+    });
+    if (hits[0] && has('m_th3b')) {                                                 // 連鎖雷
+      const c = Math.max(1, Math.round(base * (0.3 + 0.1 * (R('m_th3b') - 1))));
+      for (const [ox, oy] of DIRS) { const n = enemyAt(hits[0].x + ox, hits[0].y + oy); if (n && !hits.includes(n)) boltHit(n, c, '連鎖雷'); }
+    }
+    if (chance(0.1 * R('m_th5a'))) {                                                // 落雷
+      const others = visibleEnemies().filter(e => !hits.includes(e));
+      if (others.length) boltHit(others[rnd(0, others.length - 1)], base, '落雷');
+    }
+  }
+  function boltHit(e, d, label) {
+    if (!enemies.includes(e)) return;
+    e.hp -= d; popup(e.x, e.y, d, COL.accent);
+    if (has('m_cu1')) e.weak = Math.max(e.weak || 0, R('m_cu1'));                  // 弱体
+    if (has('m_cu3b')) { const h = Math.max(1, Math.round(d * 0.05 * R('m_cu3b'))); player.hp = Math.min(player.maxHp, player.hp + h); } // 吸収
+    if (e.hp > 0 && has('m_cu5b') && e.hp <= e.maxHp * 0.2) { e.hp = 0; addLog(`死の宣告！ ${e.name}は倒れた。`); } // 死の宣告
+    if (e.hp <= 0) killEnemy(e, `${label}が${e.name}に落ちた。${d}のダメージ。`);
+    else addLog(`${label}が${e.name}に落ちた。${d}のダメージ。`);
+  }
 
   function dropItem(i) {
     if (itemAt(player.x, player.y) || (player.x === stairs.x && player.y === stairs.y)) { addLog('ここには置けない。'); return false; }
@@ -1001,7 +1234,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     document.getElementById('tabItems').setAttribute('aria-pressed', items);
     document.getElementById('tabEquip').setAttribute('aria-pressed', equip);
     document.getElementById('tabSkill').setAttribute('aria-pressed', skill);
-    document.getElementById('invCount').textContent = items ? `${player.inv.length}/${INV_MAX}` : '';
+    document.getElementById('invCount').textContent = items ? `${player.inv.length}/${invMax()}` : '';
     document.getElementById('invStats').textContent = `${CHARS[player.char].name}　攻撃 ${effAtk()}　防御 ${effDef()}　Lv${player.lv}`;
     const list = document.getElementById('invList');
     list.hidden = !items;
@@ -1027,37 +1260,71 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     }
   }
 
-  // スキルタブ：系統を上のタブで選び、1段目→3段目を縦に並べる。各段に効果と「習得」ボタンを直接表示
+  // ===== スキルツリーのルール =====
   let skillBranch = 0;
-  const skillTree = () => SKILLS[player.char];
-  const findSkill = id => { for (const b of skillTree()) { const i = b.nodes.findIndex(n => n.id === id); if (i >= 0) return { b, i, n: b.nodes[i] }; } return null; };
-  const skillReady = id => { const f = findSkill(id); return !has(id) && (f.i === 0 || has(f.b.nodes[f.i - 1].id)); };
-  const branchCan = b => player.sp > 0 && b.nodes.some(n => skillReady(n.id));
+  const branches = () => [...SKILLS[player.char], ...SKILLS.common];
+  const findNode = id => { for (const b of branches()) { const n = b.nodes.find(n => n.id === id); if (n) return { b, n }; } return null; };
+  const spentIn = b => b.nodes.reduce((a, n) => a + R(n.id) * (R(n.id) + 1) / 2, 0);        // 系統に使ったSP（ランクkまでの合計＝1+2+…+k）
+  const tierOpen = (b, tier) => spentIn(b) >= TIER_SP[tier - 1] && (tier === 1 || b.nodes.some(n => n.tier === tier - 1 && has(n.id)));
+  const sibling = (b, n) => n.opt ? b.nodes.find(m => m.tier === n.tier && m.opt && m.id !== n.id) : null;
+  const nextCost = n => R(n.id) + 1;                                                          // 次のランクに必要なSP
+  function nodeState(b, n) {
+    if (n.wip) return 'wip';
+    const sib = sibling(b, n);
+    if (sib && has(sib.id)) return 'blocked';
+    if (R(n.id) >= n.max) return 'max';
+    if (!tierOpen(b, n.tier)) return 'locked';
+    return 'ready';
+  }
+  const canLearn = (b, n) => nodeState(b, n) === 'ready' && player.sp >= nextCost(n);
+  const branchCan = b => b.nodes.some(n => canLearn(b, n));
+
+  // ===== スキル画面：系統タブ（キャラ専用の段・共通の段）と、選んだ系統の段の一覧 =====
   function renderSkills() {
-    const tree = skillTree();
+    const bs = branches(), nOwn = SKILLS[player.char].length;
+    if (skillBranch >= bs.length) skillBranch = 0;
     document.getElementById('skillSp').textContent = player.sp;
     document.getElementById('skillPassive').textContent = `${CHARS[player.char].name}の固有：${CHARS[player.char].passive}`;
-    document.getElementById('skillTabs').innerHTML = tree.map((b, k) => {
-      const got = b.nodes.filter(n => has(n.id)).length;
-      return `<button type="button" data-branch="${k}" class="${branchCan(b) ? 'can' : ''}" aria-pressed="${k === skillBranch}">${b.name}<small>${got}/3</small></button>`;
-    }).join('');
-    const b = tree[skillBranch];
-    document.getElementById('skillSteps').innerHTML = b.nodes.map((n, i) => {
-      const learned = has(n.id), ready = skillReady(n.id);
-      const st = learned ? 'learned' : ready ? 'ready' : 'locked';
-      const right = learned ? '<span class="state">習得済み</span>'
-        : ready ? `<button type="button" data-learn="${n.id}" ${player.sp > 0 ? '' : 'disabled'}>${player.sp > 0 ? '習得' : 'SP不足'}</button>`
-        : `<span class="state">${b.nodes[i - 1].name}が先</span>`;
-      return `<li class="skill-step ${st}"><span class="tier">${i + 1}</span><div class="txt"><b>${n.name}</b><small>${n.desc}</small></div>${right}</li>`;
-    }).join('');
+    const tab = (b, k) => `<button type="button" data-branch="${k}" class="${branchCan(b) ? 'can' : ''}" aria-pressed="${k === skillBranch}">${b.name}<small>${spentIn(b)}SP</small></button>`;
+    document.getElementById('skillTabs').innerHTML =
+      `<div class="skill-tabrow own"><span>${CHARS[player.char].name}</span>${bs.slice(0, nOwn).map((b, k) => tab(b, k)).join('')}</div>` +
+      `<div class="skill-tabrow common"><span>共通</span>${bs.slice(nOwn).map((b, k) => tab(b, k + nOwn)).join('')}</div>`;
+    const b = bs[skillBranch], spent = spentIn(b);
+    const nextTier = [2, 3, 4, 5].find(t => spent < TIER_SP[t - 1]);
+    document.getElementById('skillBranchInfo').textContent =
+      `${b.name}に使ったSP ${spent}` + (nextTier ? `　次は${nextTier}段目：${TIER_SP[nextTier - 1]}SPで解放` : '　全段の条件を満たしている');
+    let html = '';
+    for (let t = 1; t <= 5; t++) {
+      const ns = b.nodes.filter(n => n.tier === t);
+      const open = tierOpen(b, t);
+      html += `<li class="skill-tier ${open ? '' : 'closed'}"><span class="tier">${t}</span><span class="tier-note">${
+        ns.length > 1 ? 'どちらか1つ' : ''}${open ? '' : (ns.length > 1 ? '・' : '') + `${TIER_SP[t - 1]}SPで解放`}</span></li>`;
+      for (const n of ns) {
+        const st = nodeState(b, n), r = R(n.id), cost = nextCost(n);
+        const lv = `<em>${r}/${n.max === INF ? '∞' : n.max}</em>`;
+        let right;
+        if (st === 'wip') right = '<span class="state">準備中</span>';
+        else if (st === 'blocked') right = `<span class="state">${sibling(b, n).name}を選択</span>`;
+        else if (st === 'max') right = '<span class="state">最大</span>';
+        else if (st === 'locked') right = '<span class="state">未解放</span>';
+        else right = `<button type="button" data-learn="${n.id}" ${player.sp >= cost ? '' : 'disabled'}>${r ? '強化' : '習得'} ${cost}SP</button>`;
+        const cls = r ? 'learned' : st === 'ready' ? 'ready' : 'locked';
+        html += `<li class="skill-step ${cls} ${st}"><span class="tier">${r ? '✓' : (n.opt || '・')}</span><div class="txt"><b>${n.name} ${lv}${n.active ? ' <i class="tag">手動</i>' : ''}</b><small>${n.desc}${n.max > 1 && !n.desc.includes('ランク') ? '（ランクごと）' : ''}</small></div>${right}</li>`;
+      }
+    }
+    document.getElementById('skillSteps').innerHTML = html;
   }
-  // 習得はターンを使わない
+  // 習得・強化はターンを使わない
   function learnSkill(id) {
-    if (!skillReady(id) || player.sp <= 0) return;
-    player.sp--; player.skills.add(id);
-    if (id === 'm_gd1') { player.maxHp += 8; player.hp += 8; }
-    if (id === 'm_th2') player.inv.forEach(boostStaff);
-    addLog(`スキル「${findSkill(id).n.name}」を習得した。`);
+    const { b, n } = findNode(id);
+    if (!canLearn(b, n)) return;
+    const cost = nextCost(n);
+    player.sp -= cost; player.skills.set(id, R(id) + 1);
+    if (id === 'c_sv1') { player.maxHp += 4; player.hp += 4; }                // 頑健
+    if (id === 'm_th2') player.inv.forEach(boostStaff);                       // 充填：持っている杖にも
+    if (id === 'w_def4' || id === 'm_tm4') player.guts++;                    // 不屈・延命：今の階から使える
+    if (id === 'm_gd3b') player.barrier++;                                   // 障壁
+    addLog(R(id) === 1 ? `スキル「${n.name}」を習得した。` : `スキル「${n.name}」をランク${R(id)}に強化した。`);
     renderInv(); draw();
   }
 
@@ -1096,15 +1363,21 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       `<div class="eqrow gear">${gear.map(chip).join('')}</div><div class="eqrow acc">${acc.map(chip).join('')}</div>`;
   }
 
+  let skipEnemyTurn = false; // 時の砂・鬼神で、敵のターンを飛ばす
   function endTurn(moved) {
     const before = visibleEnemies();
     turn++;
-    if (turn % (has('w_fur1') ? REGEN_TURNS / 2 : REGEN_TURNS) === 0 && player.hp < player.maxHp) {
-      player.hp++;
+    if (turn % REGEN_TURNS === 0 && player.hp < player.maxHp) {
+      player.hp = Math.min(player.maxHp, player.hp + 1 + R('c_sv2'));               // 自然治癒
       if (player.eq.pendant) { player.hp = Math.min(player.maxHp, player.hp + accVal('pendant')); wear('pendant'); } // 癒しのペンダント
     }
+    if (has('m_mp5b')) {                                                            // 秘術：回数0の杖が少しずつ戻る
+      const every = Math.max(3, 15 - 2 * (R('m_mp5b') - 1));
+      for (const st of player.inv) if (st.charges === 0) { st.arcane = (st.arcane || 0) + 1; if (st.arcane >= every) { st.charges = 1; st.arcane = 0; addLog(`秘術！ ${st.name}の回数が1戻った。`); } }
+    }
+    if (!skipEnemyTurn && player.hp <= player.maxHp * 0.5 && chance(0.1 * R('w_fur5a'))) { skipEnemyTurn = true; addLog('鬼神！　もう一度動ける。'); } // 鬼神
     computeVis();
-    enemiesAct();
+    if (skipEnemyTurn) skipEnemyTurn = false; else enemiesAct();
     if (player.hp <= 0) { gameOver(); return; }
     const after = visibleEnemies();
     const newcomer = after.find(e => !before.includes(e));
@@ -1194,6 +1467,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       if (!vis.has(idx(e.x, e.y))) continue;
       drawEnemy(e, ox + e.x * ts, oy + e.y * ts, ts, g);
       drawEnemyGear(e, ox + e.x * ts, oy + e.y * ts, ts, g);
+      if (has('m_tm2') && canZapPlayer(e)) { ctx.strokeStyle = COL.aim; ctx.lineWidth = g * 2; ctx.strokeRect(ox + e.x * ts + g, oy + e.y * ts + g, ts - g * 2, ts - g * 2); } // 予知
       if (e.hp < e.maxHp) { // 傷ついた敵だけHPバー
         const bw = ts * 0.7, bx = ox + e.x * ts + (ts - bw) / 2, bby = oy + e.y * ts + g * 2;
         ctx.fillStyle = COL.wall; ctx.fillRect(bx, bby, bw, g * 3);
@@ -1375,9 +1649,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       if (map[y][x] !== FLOOR) continue;
       ctx.fillStyle = 'rgba(160,170,190,0.35)'; ctx.fillRect(mx + x * s, my + y * s, s, s);
     }
-    if (seen.has(idx(stairs.x, stairs.y))) { ctx.fillStyle = COL.fg; ctx.fillRect(mx + stairs.x * s - s / 2, my + stairs.y * s - s / 2, s * 2, s * 2); }
-    for (const it of items) if (seen.has(idx(it.x, it.y))) { ctx.fillStyle = COL.heal; ctx.fillRect(mx + it.x * s, my + it.y * s, s, s); }
-    for (const e of visibleEnemies()) { ctx.fillStyle = COL[e.id]; ctx.fillRect(mx + e.x * s, my + e.y * s, s, s); }
+    if (seen.has(idx(stairs.x, stairs.y)) || has('c_ex5b')) { ctx.fillStyle = COL.fg; ctx.fillRect(mx + stairs.x * s - s / 2, my + stairs.y * s - s / 2, s * 2, s * 2); } // 近道
+    for (const it of items) if (seen.has(idx(it.x, it.y)) || has('c_ex1')) { ctx.fillStyle = COL.heal; ctx.fillRect(mx + it.x * s, my + it.y * s, s, s); } // 地図読み
+    const sense = 3 * R('c_ex4');                                                   // 気配察知
+    for (const e of enemies) if (seenBy(e) || (sense && cheb(e.x, e.y, player.x, player.y) <= sense)) { ctx.fillStyle = COL[e.id]; ctx.fillRect(mx + e.x * s, my + e.y * s, s, s); }
     ctx.fillStyle = COL.accent; ctx.fillRect(mx + player.x * s - s / 2, my + player.y * s - s / 2, s * 2, s * 2);
   }
 
@@ -1425,10 +1700,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     document.getElementById('retryNew').classList.toggle('primary', over);
     document.getElementById('closeOver').hidden = over;
     document.getElementById('over').classList.toggle('menu', !over);
+    document.getElementById('menuBtn').classList.add('front');
     document.getElementById('seedInput').value = '';
     document.getElementById('over').hidden = false;
   }
-  function hideOverlay() { document.getElementById('over').hidden = true; paused = false; }
+  function hideOverlay() { document.getElementById('over').hidden = true; paused = false; document.getElementById('menuBtn').classList.remove('front'); }
 
   function newGame(s) {
     skillBranch = 0;
@@ -1436,7 +1712,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     seed = s ? normSeed(s) : newSeed();
     floor = 1; turn = 0; logs = []; dead = false; fx = []; newRecord = false;
     const ch = CHARS[charSel];
-    player = { x: -1, y: -1, dir: [0, 1], lv: 1, exp: 0, inv: [], eq: {}, sp: 0, skills: new Set(), gutsUsed: false,
+    player = { x: -1, y: -1, dir: [0, 1], lv: 1, exp: 0, inv: [], eq: {}, sp: 0, skills: new Map(),
+               guts: 0, barrier: 0, phoenixUsed: false, reviveUsed: false, fury: false, fortify: false,
                char: charSel, maxHp: ch.maxHp, hp: ch.maxHp, atk: ch.atk, def: ch.def };
     for (const id of ch.start) { const it = makeItem(id, rnd); boostStaff(it); player.inv.push(it); }
     brokenSlots.clear();
@@ -1448,7 +1725,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     genRand = mulberry32(hashStr(seed + '#' + floor)); // この階の形はシードと階数だけで決まる
     bagRand = mulberry32(hashStr(seed + '#' + floor + '#bag')); // 敵の初期の持ち物
     if (floor > best) { best = floor; newRecord = true; saveBest(); }
-    player.gutsUsed = false; // 不屈は各階1回
+    player.guts = R('w_def4') + R('m_tm4');   // 不屈・延命：各階の回数
+    player.barrier = R('m_gd3b');             // 障壁：各階の回数
+    if (floor > 1) {
+      if (has('w_tec2')) for (const k in player.eq) { const it = player.eq[k]; if (it) it.durNow = Math.min(it.durMax, it.durNow + 2 * R('w_tec2')); } // 修理術
+      if (has('m_mp3b')) { const st = player.inv.filter(i => i.charges != null); for (let n = 0; n < R('m_mp3b') && st.length; n++) st[rnd(0, st.length - 1)].charges++; } // 魔力の泉
+    }
     generate();
     seen = new Set(); enemies = []; items = [];
     player.x = player.y = -1; stairs = { x: -1, y: -1 };
@@ -1473,6 +1755,16 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       const it = makeItem(t.id, grnd);
       if (!itemAt(x, y) && !(x === stairs.x && y === stairs.y) && !(x === player.x && y === player.y)) items.push({ ...it, x, y });
     }
+    // 宝探し：ランクの数だけアイテムを追加（シードの基本配置のあとに置くので、基本配置は変わらない）
+    for (let i = 0; i < R('c_ex2'); i++) {
+      const r = rooms[grnd(0, rooms.length - 1)];
+      const x = grnd(r.x, r.x + r.w - 1), y = grnd(r.y, r.y + r.h - 1);
+      let roll = grnd(0, totalW - 1), t = pool[0];
+      for (const tt of pool) { if (roll < tt.w) { t = tt; break; } roll -= tt.w; }
+      if (!itemAt(x, y) && !(x === stairs.x && y === stairs.y) && !(x === player.x && y === player.y)) items.push({ ...makeItem(t.id, grnd), x, y });
+    }
+    // 掘り出し物：装備の補正値が+2以上になることがある
+    if (has('c_ex5a')) for (const it of items) if (it.slot && it.bonus < 2 && chance(0.1 * R('c_ex5a'))) it.bonus = 2 + (chance(0.3) ? 1 : 0);
     computeVis();
     document.getElementById('descend').hidden = true;
     addLog(`B${floor}F に降り立った。`);
@@ -1636,7 +1928,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   document.getElementById('tabItems').addEventListener('click', () => { invMode = 'items'; invSel = -1; renderInv(); });
   document.getElementById('tabEquip').addEventListener('click', () => { invMode = 'equip'; eqSel = null; brokenSlots.clear(); renderInv(); renderEqBar(); });
   // スキルタブを開くときは、習得できる段がある系統を先に表示
-  const focusLearnable = () => { const k = skillTree().findIndex(branchCan); if (k >= 0) skillBranch = k; };
+  const focusLearnable = () => { if (branchCan(branches()[skillBranch] || {})) return; const k = branches().findIndex(branchCan); if (k >= 0) skillBranch = k; };
   document.getElementById('tabSkill').addEventListener('click', () => { invMode = 'skill'; focusLearnable(); renderInv(); });
   document.getElementById('skillTabs').addEventListener('click', e => {
     const b = e.target.closest('[data-branch]'); if (!b) return;
@@ -1704,7 +1996,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   // デバッグ・自動テスト用の窓口（DEBUG時のみ）
   if (DEBUG) window.__erd = {
     snap: () => JSON.stringify({ map: map.map(r => Array.from(r).join('')), stairs, enemies: enemies.map(e => [e.id, e.x, e.y, e.hp, e.atk]), items: items.map(it => [it.id, it.x, it.y, it.charges]), start: [player.x, player.y] }),
-    player: () => player, enemies: () => enemies, setChar: c => { charSel = c; }, gainExp: n => gainExp(n), items: () => items, makeItem: id => makeItem(id, rnd), give: id => { player.inv.push(makeItem(id, rnd)); }, useItem: i => { useItem(i); endTurn(false); }, pickUp,
+    player: () => player, enemies: () => enemies, setChar: c => { charSel = c; }, gainExp: n => gainExp(n), learn: id => learnSkill(id), R: id => R(id), setRank: (id, r) => player.skills.set(id, r), state: id => { const f = findNode(id); return nodeState(f.b, f.n); }, spent: name => spentIn(branches().find(b => b.name === name)), items: () => items, makeItem: id => makeItem(id, rnd), give: id => { player.inv.push(makeItem(id, rnd)); }, useItem: i => { useItem(i); endTurn(false); }, pickUp,
     newGame, warp: () => { player.x = stairs.x; player.y = stairs.y; descend(); },
     info: () => ({ floor, seed, best, hp: player.hp }),
   };
