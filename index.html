@@ -50,7 +50,16 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .log { min-height: 3.9em; font-size: 14px; line-height: 1.3; display: flex; flex-direction: column; justify-content: flex-end; }
 .log div { color: var(--muted); }
 .log div:last-child { color: var(--fg); }
-.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(100%, 240px); margin: 0 auto; }
+.controls { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(62%, 228px); }
+.atk {
+  width: min(30%, 104px); aspect-ratio: 1; border-radius: 50%; padding: 0; touch-action: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: var(--panel); border: 2px solid var(--accent); color: var(--accent); font-size: 17px;
+}
+.atk small { font-size: 18px; color: var(--fg); line-height: 1; }
+.atk.aiming { background: var(--accent); color: var(--bg); }
+.atk.aiming small { color: var(--bg); }
 .pad button { aspect-ratio: 1.35; font-size: 20px; padding: 0; max-width: 100%; }
 .pad .wait { font-size: 13px; color: var(--accent); }
 .hp { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; color: var(--muted); }
@@ -89,6 +98,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     </div>
   </div>
   <div class="log" id="log" aria-live="polite"></div>
+  <div class="controls">
   <div class="pad" id="pad">
     <button type="button" data-d="-1,-1" aria-label="左上">↖</button>
     <button type="button" data-d="0,-1" aria-label="上">↑</button>
@@ -99,6 +109,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     <button type="button" data-d="-1,1" aria-label="左下">↙</button>
     <button type="button" data-d="0,1" aria-label="下">↓</button>
     <button type="button" data-d="1,1" aria-label="右下">↘</button>
+  </div>
+  <button type="button" class="atk" id="atk" aria-label="攻撃（長押しで方向を選ぶ）">攻撃<small id="atkDir">↓</small></button>
   </div>
 </div>
 
@@ -131,6 +143,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   const occupied = (x, y) => (player.x === x && player.y === y) || !!enemyAt(x, y);
   const cheb = (ax, ay, bx, by) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
   const DIRS = [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+  const dirFromVec = (dx, dy) => DIRS[((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8];
 
   // ===== マップ生成：3×3区画に部屋、全域木＋α本の通路 =====
   function generate() {
@@ -281,11 +294,28 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     interrupt = false;
     if (dead) return;
     if (dx || dy) {
-      if (!canStep(player.x, player.y, dx, dy)) { interrupt = true; return; }
+      player.dir = [dx, dy];           // 壁に向かって押しても向きは変わる
+      if (!canStep(player.x, player.y, dx, dy)) { interrupt = true; draw(); return; }
       const e = enemyAt(player.x + dx, player.y + dy);
       if (e) playerAttack(e);          // 敵がいれば攻撃（1ターン消費）
       else { player.x += dx; player.y += dy; }
     }
+    endTurn(!!(dx || dy));
+  }
+
+  // 攻撃ボタン：指定方向に攻撃。敵がいなければ空振り（1ターン消費）
+  function attack(dx, dy) {
+    interrupt = false;
+    if (dead) return;
+    cancelWalk();
+    player.dir = [dx, dy];
+    const e = enemyAt(player.x + dx, player.y + dy);
+    if (e && canStep(player.x, player.y, dx, dy)) playerAttack(e);
+    else addLog('空振りした。');
+    endTurn(false);
+  }
+
+  function endTurn(moved) {
     const before = visibleEnemies();
     turn++;
     if (turn % REGEN_TURNS === 0 && player.hp < player.maxHp) player.hp++;
@@ -296,7 +326,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     const newcomer = after.find(e => !before.includes(e));
     if (newcomer) { addLog(`${newcomer.name}が現れた！`); interrupt = true; }
     const onStairs = player.x === stairs.x && player.y === stairs.y;
-    if (onStairs && (dx || dy)) { addLog('階段がある。'); interrupt = true; }
+    if (onStairs && moved) { addLog('階段がある。'); interrupt = true; }
     document.getElementById('descend').hidden = !onStairs;
     draw();
   }
@@ -392,12 +422,31 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       ctx.strokeRect(ox + walkTarget.x * ts + g * 2, oy + walkTarget.y * ts + g * 2, ts - g * 4, ts - g * 4);
     }
 
+    // 攻撃方向の選択中：周囲8マスを表示し、選んだマスを強調
+    if (aimDir) {
+      for (const [dx, dy] of DIRS) {
+        const sel = dx === aimDir[0] && dy === aimDir[1];
+        const px = ox + (player.x + dx) * ts, py = oy + (player.y + dy) * ts;
+        ctx.fillStyle = sel ? 'rgba(233,163,62,0.45)' : 'rgba(233,163,62,0.10)';
+        ctx.fillRect(px + g, py + g, ts - g * 2, ts - g * 2);
+        if (sel) { ctx.strokeStyle = COL.accent; ctx.lineWidth = g * 2; ctx.strokeRect(px + g, py + g, ts - g * 2, ts - g * 2); }
+      }
+    }
+
     // プレイヤー
     const pcx = ox + (player.x + 0.5) * ts, pcy = oy + (player.y + 0.5) * ts;
     ctx.fillStyle = COL.accent;
     ctx.beginPath(); ctx.arc(pcx, pcy, ts * 0.34, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = COL.wall; ctx.font = `${Math.round(ts * 0.42)}px DotGothic16, monospace`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('@', pcx, pcy + g);
+    // 向き（小さな三角）
+    {
+      const [fx_, fy_] = player.dir, len = Math.hypot(fx_, fy_), ux = fx_ / len, uy = fy_ / len;
+      const tipX = pcx + ux * ts * 0.48, tipY = pcy + uy * ts * 0.48, bx = pcx + ux * ts * 0.34, by2 = pcy + uy * ts * 0.34;
+      ctx.fillStyle = COL.accent; ctx.beginPath();
+      ctx.moveTo(tipX, tipY); ctx.lineTo(bx - uy * ts * 0.1, by2 + ux * ts * 0.1); ctx.lineTo(bx + uy * ts * 0.1, by2 - ux * ts * 0.1);
+      ctx.closePath(); ctx.fill();
+    }
 
     // ダメージの数字（上に浮かんで消える）
     const now = performance.now();
@@ -434,7 +483,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     ctx.fillStyle = COL.accent; ctx.fillRect(mx + player.x * s - s / 2, my + player.y * s - s / 2, s * 2, s * 2);
   }
 
+  const ARROWS = { '1,0': '→', '1,1': '↘', '0,1': '↓', '-1,1': '↙', '-1,0': '←', '-1,-1': '↖', '0,-1': '↑', '1,-1': '↗' };
   function updateBar() {
+    document.getElementById('atkDir').textContent = ARROWS[(aimDir || player.dir).join(',')];
     document.getElementById('floor').textContent = `B${floor}F`;
     document.getElementById('turn').textContent = turn;
     document.getElementById('ecount').textContent = enemies.length;
@@ -451,7 +502,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   function newGame() {
     cancelWalk(); stopRepeat();
     floor = 1; turn = 0; logs = []; dead = false; fx = [];
-    player = { x: -1, y: -1, hp: PLAYER.maxHp, ...PLAYER };
+    player = { x: -1, y: -1, hp: PLAYER.maxHp, dir: [0, 1], ...PLAYER };
     document.getElementById('over').hidden = true;
     enterFloor();
   }
@@ -498,6 +549,36 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     b.addEventListener('contextmenu', e => e.preventDefault());
   });
 
+  // ===== 入力：攻撃ボタン（フリック入力式） =====
+  // タップ＝向いている方向に攻撃 / 少し長押し＝周囲8マスを表示 / 指をずらして離す＝その方向に攻撃
+  let aimDir = null, atkStart = null, atkHoldT = null, atkMoved = false;
+  const atkBtn = document.getElementById('atk');
+  const FLICK_PX = 18, HOLD_MS = 220;
+  function endAim() { clearTimeout(atkHoldT); atkStart = null; aimDir = null; atkMoved = false; atkBtn.classList.remove('aiming'); draw(); }
+  atkBtn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (dead) return;
+    stopRepeat(); cancelWalk();
+    try { atkBtn.setPointerCapture(e.pointerId); } catch (_) {}
+    atkStart = { x: e.clientX, y: e.clientY }; atkMoved = false;
+    atkHoldT = setTimeout(() => { aimDir = player.dir; atkBtn.classList.add('aiming'); draw(); }, HOLD_MS);
+  });
+  atkBtn.addEventListener('pointermove', e => {
+    if (!atkStart) return;
+    const vx = e.clientX - atkStart.x, vy = e.clientY - atkStart.y;
+    if (Math.hypot(vx, vy) < FLICK_PX) return;
+    clearTimeout(atkHoldT);
+    atkMoved = true; aimDir = dirFromVec(vx, vy); atkBtn.classList.add('aiming'); draw();
+  });
+  atkBtn.addEventListener('pointerup', () => {
+    if (!atkStart) return;
+    const dir = atkMoved ? aimDir : player.dir; // 指を動かさずに離したら向いている方向
+    endAim();
+    attack(dir[0], dir[1]);
+  });
+  atkBtn.addEventListener('pointercancel', endAim);
+  atkBtn.addEventListener('contextmenu', e => e.preventDefault());
+
   // ===== 自動移動：既知の床だけを通る最短経路（BFS） =====
   function findPath(tx, ty) {
     const prev = new Int32Array(W * H).fill(-1), start = idx(player.x, player.y);
@@ -538,7 +619,6 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 
   // ===== 入力：マップをタップ =====
   // 自分＝足踏み / 隣＝1歩 / 見たことのある床＝そこまで自動移動 / それ以外＝その方向へ1歩
-  const dirFromVec = (dx, dy) => DIRS[((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8];
   cv.addEventListener('pointerup', e => {
     if (walkT) { cancelWalk(); return; } // 移動中のタップは停止
     const r = cv.getBoundingClientRect(), s = cv.width / r.width;
@@ -557,7 +637,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     k: [0,-1], j: [0,1], h: [-1,0], l: [1,0], y: [-1,-1], u: [1,-1], b: [-1,1], n: [1,1], '.': [0,0],
     '8': [0,-1], '2': [0,1], '4': [-1,0], '6': [1,0], '7': [-1,-1], '9': [1,-1], '1': [-1,1], '3': [1,1], '5': [0,0]
   };
-  window.addEventListener('keydown', e => { if (e.key === '>' || e.key === 'Enter') { descend(); return; } const d = KEYS[e.key]; if (d) { e.preventDefault(); cancelWalk(); act(d[0], d[1]); } });
+  window.addEventListener('keydown', e => { if (e.key === '>' || e.key === 'Enter') { descend(); return; } if (e.key === 'f' || e.key === ' ') { e.preventDefault(); attack(...player.dir); return; } const d = KEYS[e.key]; if (d) { e.preventDefault(); cancelWalk(); act(d[0], d[1]); } });
 
   document.getElementById('regen').addEventListener('click', newGame);
   document.getElementById('regen').hidden = !DEBUG;
