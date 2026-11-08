@@ -249,10 +249,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   const REGEN_TURNS = 4;      // 何ターンごとにHPが1回復するか
   // 敵の種類。from＝出現し始める階。深い階では新しい3種から選ばれる
   const ENEMY_TYPES = [
-    { id: 'slime',  name: 'スライム', from: 1, hp: 8,  atk: 3, def: 0, hit: 0.85 },
+    { id: 'slime',  name: 'スライム', from: 1, hp: 8,  atk: 3, def: 0, hit: 0.85, gear: 'acc' }, // アクセサリーだけ装備する
     { id: 'bat',    name: 'コウモリ', from: 2, hp: 6,  atk: 3, def: 0, hit: 0.80, erratic: true }, // ふらふら動く
-    { id: 'goblin', name: 'ゴブリン', from: 3, hp: 14, atk: 5, def: 1, hit: 0.85 },
-    { id: 'skel',   name: '骸骨兵',   from: 5, hp: 20, atk: 6, def: 2, hit: 0.85 },
+    { id: 'goblin', name: 'ゴブリン', from: 3, hp: 14, atk: 5, def: 1, hit: 0.85, gear: 'all' }, // 全部位を装備する
+    { id: 'skel',   name: '骸骨兵',   from: 5, hp: 20, atk: 6, def: 2, hit: 0.85, gear: 'all' },
     { id: 'golem',  name: 'ゴーレム', from: 8, hp: 34, atk: 9, def: 3, hit: 0.90, slow: true }, // 2ターンに1回行動
   ];
   // 階数による強化：HP +15%/階、攻撃 +10%/階（1階が基準）
@@ -462,9 +462,43 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     }
   }
 
+  // ===== 敵の装備 =====
+  const DROP_RATE = 0.12; // 装備していない敵がアイテムを落とす確率
+  const canWear = (e, it) => !!it.slot && (e.gear === 'all' || (e.gear === 'acc' && ACC_SLOTS.includes(it.slot)));
+  const wantsItem = (e, it) => canWear(e, it) && (!e.eq[it.slot] || eqPow(it) > eqPow(e.eq[it.slot]));
+  const eAtk = e => e.atk + eqPow(e.eq.weapon);
+  const eDef = e => e.def + ARMOR_SLOTS.reduce((a, k) => a + eqPow(e.eq[k]), 0);
+  const eAcc = (e, k) => e.eq[k] ? Math.max(1, eqPow(e.eq[k])) : 0;
+  const seenBy = e => vis.has(idx(e.x, e.y));
+  function eWear(e, slot) {
+    const it = e.eq[slot]; if (!it) return;
+    if (--it.durNow <= 0) { e.eq[slot] = null; if (seenBy(e)) addLog(`${e.name}の${itemName(it)}が壊れた。`); }
+  }
+  // 近く（6マス以内）にある、使えてより強い装備
+  function findGear(e) {
+    let best = null, bd = 7;
+    for (const it of items) {
+      const d = cheb(e.x, e.y, it.x, it.y);
+      if (d < bd && wantsItem(e, it)) { best = it; bd = d; }
+    }
+    return best;
+  }
+  // 足元の装備を拾って装備する。今の装備より弱ければ拾わない。付け替えたら古い装備はその場に置く
+  function enemyPickUp(e) {
+    if (!e.gear) return;
+    const it = itemAt(e.x, e.y);
+    if (!it || !wantsItem(e, it)) return;
+    items.splice(items.indexOf(it), 1);
+    const old = e.eq[it.slot];
+    e.eq[it.slot] = it;
+    if (old) { old.x = e.x; old.y = e.y; items.push(old); }
+    if (seenBy(e)) { addLog(`${e.name}は${itemName(it)}を拾って装備した！`); interrupt = true; }
+  }
+
   function enemiesAct() {
     for (const e of enemies) {
       if (e.slow && (e.rest = !e.rest)) continue;                   // 鈍足：1ターンおきに休む
+      if (e.eq.pendant && turn % REGEN_TURNS === 0 && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + 1 + eAcc(e, 'pendant')); eWear(e, 'pendant'); }
       const dx = Math.sign(player.x - e.x), dy = Math.sign(player.y - e.y);
       const adjacent = cheb(e.x, e.y, player.x, player.y) === 1 && canStep(e.x, e.y, dx, dy);
       if (adjacent) {
@@ -473,14 +507,16 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
         if (player.hp <= 0) return;
         continue;
       }
-      if (e.erratic && Math.random() < 0.4) { wander(e); continue; } // ふらふら移動（隣にいるときは必ず攻撃）
+      if (e.erratic && Math.random() < 0.4) { wander(e); enemyPickUp(e); continue; } // ふらふら移動（隣にいるときは必ず攻撃）
       if (vis.has(idx(e.x, e.y))) { e.tx = player.x; e.ty = player.y; } // 見えている＝相手からも見える
       if (e.tx != null) {
         const moved = stepToward(e, e.tx, e.ty);
         if (!moved || (e.x === e.tx && e.y === e.ty)) e.tx = e.ty = null; // 見失った
       } else {
-        wander(e);
+        const want = e.gear ? findGear(e) : null;   // プレイヤーを追っていないときは、近くの装備を拾いに行く
+        if (want) stepToward(e, want.x, want.y); else wander(e);
       }
+      enemyPickUp(e);
     }
   }
 
@@ -491,16 +527,41 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   function playerAttack(e) {
     wear('weapon'); // 武器は敵を攻撃するたびに耐久が減る（外れても）
     if (Math.random() > PLAYER_HIT) { addLog(`${e.name}に攻撃したが外れた。`); popup(e.x, e.y, 'MISS', COL.fg); return; }
-    let d = calcDamage(effAtk(), e.def);
+    if (e.eq.anklet && Math.random() < eAcc(e, 'anklet') * 0.05) { addLog(`${e.name}はひらりとかわした。`); popup(e.x, e.y, 'MISS', COL.fg); eWear(e, 'anklet'); return; }
+    let d = calcDamage(effAtk(), eDef(e));
     if (player.eq.bracelet) { d += accVal('bracelet'); wear('bracelet'); } // 力のブレスレット
+    if (e.eq.belt) { d = Math.max(1, d - eAcc(e, 'belt')); eWear(e, 'belt'); }
     e.hp -= d; popup(e.x, e.y, d, COL.fg);
-    if (e.hp <= 0) {
-      enemies.splice(enemies.indexOf(e), 1);
-      addLog(`${e.name}に${d}のダメージ。${e.name}を倒した！`);
-      gainExp(Math.round(e.maxHp * 0.8));
-    } else {
-      addLog(`${e.name}に${d}のダメージ。`);
+    ARMOR_SLOTS.forEach(k => eWear(e, k));
+    if (e.hp <= 0) killEnemy(e, `${e.name}に${d}のダメージ。`);
+    else addLog(`${e.name}に${d}のダメージ。`);
+  }
+
+  // 敵を倒す：経験値と、ドロップ（装備中なら装備の1つを確定、装備なしなら一定確率）
+  function killEnemy(e, prefix = '') {
+    enemies.splice(enemies.indexOf(e), 1);
+    addLog(`${prefix}${e.name}を倒した！`);
+    dropLoot(e);
+    gainExp(Math.round(e.maxHp * 0.8));
+  }
+  function dropLoot(e) {
+    const gear = Object.values(e.eq).filter(Boolean);
+    let it = null;
+    if (gear.length) it = gear[rnd(0, gear.length - 1)];
+    else if (Math.random() < DROP_RATE) {
+      const pool = ITEM_TYPES.filter(t => (t.from || 1) <= floor);
+      let roll = Math.random() * pool.reduce((a, t) => a + t.w, 0), t = pool[0];
+      for (const tt of pool) { if (roll < tt.w) { t = tt; break; } roll -= tt.w; }
+      it = makeItem(t.id, rnd);
     }
+    if (!it) return;
+    // 倒した場所、空いていなければ周囲8マスの空いている床に落とす
+    const free = (x, y) => walkable(x, y) && !itemAt(x, y) && !(x === stairs.x && y === stairs.y) && !(x === player.x && y === player.y);
+    let spot = free(e.x, e.y) ? [e.x, e.y] : null;
+    for (const [dx, dy] of DIRS) { if (spot) break; if (free(e.x + dx, e.y + dy)) spot = [e.x + dx, e.y + dy]; }
+    if (!spot) return;
+    it.x = spot[0]; it.y = spot[1]; items.push(it);
+    addLog(`${e.name}は${itemLabel(it)}を落とした。`);
   }
 
   const brokenSlots = new Set(); // 装備画面を開くまで、装備バーに×を出す
@@ -531,12 +592,14 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   }
 
   function enemyAttack(e) {
+    eWear(e, 'weapon');
     if (Math.random() > e.hit) { addLog(`${e.name}の攻撃。しかし外れた。`); return; }
     if (player.eq.anklet && Math.random() < accVal('anklet') * 0.05) { // 疾風のアンクレット：効果量×5%で回避
       addLog(`${e.name}の攻撃。ひらりとかわした！`); popup(player.x, player.y, 'MISS', COL.heal);
       wear('anklet'); return;
     }
-    let d = calcDamage(e.atk, effDef());
+    let d = calcDamage(eAtk(e), effDef());
+    if (e.eq.bracelet) { d += eAcc(e, 'bracelet'); eWear(e, 'bracelet'); }
     if (player.eq.belt) { d = Math.max(1, d - accVal('belt')); wear('belt'); } // 守りのベルト
     player.hp = Math.max(0, player.hp - d); popup(player.x, player.y, d, COL.hp);
     addLog(`${e.name}の攻撃。${d}のダメージを受けた。`);
@@ -629,7 +692,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       for (const e of targets) {
         const d = Math.max(1, Math.ceil(e.maxHp / 2));
         e.hp -= d; popup(e.x, e.y, d, COL.fg);
-        if (e.hp <= 0) { enemies.splice(enemies.indexOf(e), 1); addLog(`${e.name}を倒した！`); gainExp(Math.round(e.maxHp * 0.8)); }
+        if (e.hp <= 0) killEnemy(e);
       }
     } else if (it.id === 'warp') {
       const r = rooms[rnd(0, rooms.length - 1)];
@@ -651,7 +714,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
         else {
           const d = 18 + floor * 2;
           hit.hp -= d; popup(hit.x, hit.y, d, COL.accent);
-          if (hit.hp <= 0) { enemies.splice(enemies.indexOf(hit), 1); addLog(`雷が${hit.name}に落ちた。${d}のダメージ。${hit.name}を倒した！`); gainExp(Math.round(hit.maxHp * 0.8)); }
+          if (hit.hp <= 0) killEnemy(hit, `雷が${hit.name}に落ちた。${d}のダメージ。`);
           else addLog(`雷が${hit.name}に落ちた。${d}のダメージ。`);
         }
       }
@@ -879,6 +942,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     for (const e of enemies) {
       if (!vis.has(idx(e.x, e.y))) continue;
       drawEnemy(e, ox + e.x * ts, oy + e.y * ts, ts, g);
+      drawEnemyGear(e, ox + e.x * ts, oy + e.y * ts, ts, g);
       if (e.hp < e.maxHp) { // 傷ついた敵だけHPバー
         const bw = ts * 0.7, bx = ox + e.x * ts + (ts - bw) / 2, bby = oy + e.y * ts + g * 2;
         ctx.fillStyle = COL.wall; ctx.fillRect(bx, bby, bw, g * 3);
@@ -1033,6 +1097,16 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     ctx.globalAlpha = 1;
   }
 
+  // 装備している敵の印：武器＝右上の刃、防具＝左上の青い四角、アクセサリー＝右下の金の点
+  function drawEnemyGear(e, px, py, ts, g) {
+    if (e.eq.weapon) {
+      ctx.save(); ctx.translate(px + ts * 0.82, py + ts * 0.2); ctx.rotate(-0.8);
+      ctx.fillStyle = COL.weapon; ctx.fillRect(-ts * 0.12, -g, ts * 0.24, g * 2); ctx.restore();
+    }
+    if (ARMOR_SLOTS.some(k => e.eq[k])) { ctx.fillStyle = COL.shield; ctx.fillRect(px + ts * 0.08, py + ts * 0.1, ts * 0.13, ts * 0.13); }
+    if (ACC_SLOTS.some(k => e.eq[k])) { ctx.fillStyle = COL.acc; ctx.beginPath(); ctx.arc(px + ts * 0.84, py + ts * 0.84, ts * 0.07, 0, Math.PI * 2); ctx.fill(); }
+  }
+
   function drawStairs(px, py, ts, g) {
     ctx.fillStyle = COL.wall; ctx.fillRect(px + ts * 0.18, py + ts * 0.18, ts * 0.64, ts * 0.64);
     ctx.fillStyle = COL.muted;
@@ -1156,7 +1230,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     const t = pool[grnd(0, pool.length - 1)];
     const hp = Math.round(t.hp * (1 + HP_SCALE * (floor - 1)));
     const atk = Math.round(t.atk * (1 + ATK_SCALE * (floor - 1)));
-    return { ...t, ...pos, hp, maxHp: hp, atk, tx: null, ty: null };
+    return { ...t, ...pos, hp, maxHp: hp, atk, tx: null, ty: null, eq: {} };
   }
 
   function descend() {
@@ -1335,7 +1409,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   // デバッグ・自動テスト用の窓口（DEBUG時のみ）
   if (DEBUG) window.__erd = {
     snap: () => JSON.stringify({ map: map.map(r => Array.from(r).join('')), stairs, enemies: enemies.map(e => [e.id, e.x, e.y, e.hp, e.atk]), items: items.map(it => [it.id, it.x, it.y, it.charges]), start: [player.x, player.y] }),
-    player: () => player, enemies: () => enemies, give: id => { player.inv.push(makeItem(id, rnd)); }, useItem: i => { useItem(i); endTurn(false); }, pickUp,
+    player: () => player, enemies: () => enemies, items: () => items, makeItem: id => makeItem(id, rnd), give: id => { player.inv.push(makeItem(id, rnd)); }, useItem: i => { useItem(i); endTurn(false); }, pickUp,
     newGame, warp: () => { player.x = stairs.x; player.y = stairs.y; descend(); },
     info: () => ({ floor, seed, best, hp: player.hp }),
   };
