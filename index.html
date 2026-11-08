@@ -20,6 +20,8 @@
   --i-potion: #e0645a;
   --i-scroll: #e8dcb8;
   --i-staff: #b8875a;
+  --i-weapon: #c9ccd6;
+  --i-shield: #6f9fd8;
   --hp: #d95b4f;
   --heal: #7fc4e8;
   --aim: #ff9a2e;
@@ -114,6 +116,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .inv-list button[aria-pressed="true"] { border-color: var(--accent); background: var(--line); }
 .inv-list i { width: 10px; height: 10px; border-radius: 2px; flex: none; }
 .inv-empty { color: var(--muted); }
+.inv-list .eq { font-weight: normal; color: var(--bg); background: var(--accent); border-radius: 3px; padding: 0 4px; font-size: 12px; }
 .inv-detail { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
 .inv-detail h3 { margin: 0; font-weight: normal; font-size: 17px; }
 .inv-detail p { margin: 0; color: var(--muted); line-height: 1.5; }
@@ -150,7 +153,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       <button id="closeOver" type="button">閉じる</button>
     </div>
     <div class="sheet" id="inv" hidden>
-      <div class="sheet-head"><h2>持ち物</h2><span id="invCount">0/12</span><button id="invClose" type="button">閉じる</button></div>
+      <div class="sheet-head"><h2>持ち物</h2><span id="invStats"></span><span id="invCount">0/12</span><button id="invClose" type="button">閉じる</button></div>
       <ul class="inv-list" id="invList"></ul>
       <div class="inv-detail" id="invDetail" hidden>
         <h3 id="invName"></h3>
@@ -213,6 +216,22 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     { id: 'warp',    icon: 'scroll', name: 'ワープの巻物', w: 12, desc: 'このフロアのどこかへ瞬間移動する。' },
     { id: 'thunder', icon: 'staff',  name: '雷の杖',       w: 10, aim: true, desc: '選んだ方向にいちばん近い敵へ、雷を落とす。使える回数に限りがある。' },
   ];
+  // 装備。pow＝攻撃（武器）または防御（盾）の基本値、dur＝耐久の範囲、from＝出始める階
+  const EQUIP_TYPES = [
+    { id: 'stick',   icon: 'weapon', slot: 'weapon', name: '木の棒', w: 10, from: 1, pow: 2, dur: [30, 40] },
+    { id: 'sword',   icon: 'weapon', slot: 'weapon', name: '銅の剣', w: 8,  from: 1, pow: 4, dur: [25, 35] },
+    { id: 'axe',     icon: 'weapon', slot: 'weapon', name: '鉄の斧', w: 5,  from: 4, pow: 7, dur: [20, 28] },
+    { id: 'wshield', icon: 'shield', slot: 'shield', name: '木の盾', w: 9,  from: 1, pow: 2, dur: [30, 40] },
+    { id: 'ishield', icon: 'shield', slot: 'shield', name: '鉄の盾', w: 5,  from: 4, pow: 5, dur: [25, 35] },
+  ];
+  EQUIP_TYPES.forEach(t => {
+    t.desc = t.slot === 'weapon'
+      ? `攻撃力が上がる武器。敵を攻撃するたびに耐久が1減り、0になると壊れる。`
+      : `防御力が上がる盾。攻撃を受けるたびに耐久が1減り、0になると壊れる。`;
+    ITEM_TYPES.push(t);
+  });
+  // 補正値：-1〜+1。6階ごとに上限が1上がる（最大+3）
+  const bonusRange = f => [-1, 1 + Math.min(2, Math.floor(f / 6))];
   const itemsPerFloor = f => Math.min(7, 3 + Math.floor(f / 4));
   const PLAYER_HIT = 0.95;
   // 仮のレベルアップ（手順5で本格的な成長システムに置き換える）
@@ -383,8 +402,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   const calcDamage = (atk, def) => Math.max(1, Math.round(atk * (0.85 + Math.random() * 0.3) - def));
 
   function playerAttack(e) {
+    wear('weapon'); // 武器は敵を攻撃するたびに耐久が減る（外れても）
     if (Math.random() > PLAYER_HIT) { addLog(`${e.name}に攻撃したが外れた。`); popup(e.x, e.y, 'MISS', COL.fg); return; }
-    const d = calcDamage(player.atk, e.def);
+    const d = calcDamage(effAtk(), e.def);
     e.hp -= d; popup(e.x, e.y, d, COL.fg);
     if (e.hp <= 0) {
       enemies.splice(enemies.indexOf(e), 1);
@@ -392,6 +412,21 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       gainExp(Math.round(e.maxHp * 0.8));
     } else {
       addLog(`${e.name}に${d}のダメージ。`);
+    }
+  }
+
+  function wear(slot) {
+    const it = player[slot];
+    if (!it) return;
+    it.durNow--;
+    if (it.durNow <= 0) {
+      player[slot] = null;
+      player.inv.splice(player.inv.indexOf(it), 1);
+      addLog(`${itemName(it)}が壊れてしまった！`);
+      popup(player.x, player.y, 'BREAK', COL.hp);
+      interrupt = true;
+    } else if (it.durNow === 5) {
+      addLog(`${itemName(it)}が壊れそうだ。（耐久5）`);
     }
   }
 
@@ -407,9 +442,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 
   function enemyAttack(e) {
     if (Math.random() > e.hit) { addLog(`${e.name}の攻撃。しかし外れた。`); return; }
-    const d = calcDamage(e.atk, player.def);
+    const d = calcDamage(e.atk, effDef());
     player.hp = Math.max(0, player.hp - d); popup(player.x, player.y, d, COL.hp);
     addLog(`${e.name}の攻撃。${d}のダメージを受けた。`);
+    wear('shield'); // 盾は攻撃を受けるたびに耐久が減る
     interrupt = true; // ダメージを受けたら連続移動・自動移動を止める
   }
 
@@ -442,12 +478,22 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 
   // ===== アイテム =====
   const itemAt = (x, y) => items.find(it => it.x === x && it.y === y);
-  const itemLabel = it => it.charges != null ? `${it.name}［${it.charges}］` : it.name;
+  const sign = n => (n >= 0 ? '+' : '') + n;
+  const itemName = it => it.slot ? `${it.name}${it.bonus ? sign(it.bonus) : ''}` : it.name;
+  const itemLabel = it => it.charges != null ? `${it.name}［${it.charges}］` : it.slot ? `${itemName(it)}（耐久${it.durNow}）` : it.name;
+  const isEquipped = it => player.weapon === it || player.shield === it;
+  const effAtk = () => player.atk + (player.weapon ? player.weapon.pow + player.weapon.bonus : 0);
+  const effDef = () => player.def + (player.shield ? player.shield.pow + player.shield.bonus : 0);
 
   function makeItem(typeId, rng) {
     const t = ITEM_TYPES.find(t => t.id === typeId);
     const it = { ...t };
     if (t.id === 'thunder') it.charges = rng(3, 5);
+    if (t.slot) {
+      const [lo, hi] = bonusRange(floor);
+      it.bonus = rng(lo, hi);
+      it.durMax = it.durNow = rng(t.dur[0], t.dur[1]);
+    }
     return it;
   }
 
@@ -465,7 +511,15 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   function useItem(i) {
     const it = player.inv[i];
     let consumed = true;
-    if (it.id === 'herb') {
+    if (it.slot) {
+      consumed = false;
+      if (isEquipped(it)) { player[it.slot] = null; addLog(`${itemName(it)}を外した。`); }
+      else {
+        const prev = player[it.slot];
+        player[it.slot] = it;
+        addLog(prev ? `${itemName(prev)}を外して、${itemName(it)}を装備した。` : `${itemName(it)}を装備した。`);
+      }
+    } else if (it.id === 'herb') {
       if (player.hp >= player.maxHp) { player.maxHp++; player.hp++; addLog('薬草を飲んだ。最大HPが1上がった。'); }
       else { const h = Math.min(25, player.maxHp - player.hp); player.hp += h; addLog(`薬草を飲んだ。HPが${h}回復した。`); }
       popup(player.x, player.y, '+HP', COL.heal);
@@ -524,6 +578,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   function dropItem(i) {
     if (itemAt(player.x, player.y) || (player.x === stairs.x && player.y === stairs.y)) { addLog('ここには置けない。'); return false; }
     const it = player.inv.splice(i, 1)[0];
+    if (isEquipped(it)) player[it.slot] = null;
     it.x = player.x; it.y = player.y; items.push(it);
     addLog(`${itemLabel(it)}を足元に置いた。`);
     return true;
@@ -559,9 +614,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   function closeInv() { document.getElementById('inv').hidden = true; paused = false; invSel = -1; }
   function renderInv() {
     document.getElementById('invCount').textContent = `${player.inv.length}/${INV_MAX}`;
+    document.getElementById('invStats').textContent = `攻撃${effAtk()}・防御${effDef()}`;
     const list = document.getElementById('invList');
     list.innerHTML = player.inv.length
-      ? player.inv.map((it, i) => `<li><button type="button" data-i="${i}" aria-pressed="${i === invSel}"><i style="background:${COL[it.icon]}"></i>${itemLabel(it)}</button></li>`).join('')
+      ? player.inv.map((it, i) => `<li><button type="button" data-i="${i}" aria-pressed="${i === invSel}"><i style="background:${COL[it.icon]}"></i>${isEquipped(it) ? '<b class="eq">E</b>' : ''}${itemLabel(it)}</button></li>`).join('')
       : '<li class="inv-empty">何も持っていない。</li>';
     const det = document.getElementById('invDetail');
     det.hidden = invSel < 0;
@@ -569,7 +625,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       const it = player.inv[invSel];
       document.getElementById('invName').textContent = itemLabel(it);
       document.getElementById('invDesc').textContent = it.desc;
-      document.getElementById('invUse').textContent = it.icon === 'scroll' ? '読む' : it.icon === 'staff' ? '振る' : '飲む';
+      document.getElementById('invUse').textContent = it.slot ? (isEquipped(it) ? '外す' : '装備する') : it.icon === 'scroll' ? '読む' : it.icon === 'staff' ? '振る' : '飲む';
+      if (it.slot) {
+        const kind = it.slot === 'weapon' ? '攻撃' : '防御';
+        document.getElementById('invDesc').textContent = `${kind}+${it.pow + it.bonus}（基本${it.pow}・補正${sign(it.bonus)}）／耐久 ${it.durNow}/${it.durMax}。${it.desc}`;
+      }
     }
   }
 
@@ -619,7 +679,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
   const css = getComputedStyle(document.documentElement);
   const C = k => css.getPropertyValue(k).trim();
-  const COL = { floor: C('--floor'), cor: C('--floor-cor'), wall: C('--wall'), edge: C('--wall-edge'), accent: C('--accent'), slime: C('--slime'), bat: C('--e-bat'), goblin: C('--e-goblin'), skel: C('--e-skel'), golem: C('--e-golem'), herb: C('--i-herb'), potion: C('--i-potion'), scroll: C('--i-scroll'), staff: C('--i-staff'), heal: C('--heal'), aim: C('--aim'), fg: C('--fg'), hp: C('--hp'), muted: C('--muted') };
+  const COL = { floor: C('--floor'), cor: C('--floor-cor'), wall: C('--wall'), edge: C('--wall-edge'), accent: C('--accent'), slime: C('--slime'), bat: C('--e-bat'), goblin: C('--e-goblin'), skel: C('--e-skel'), golem: C('--e-golem'), herb: C('--i-herb'), potion: C('--i-potion'), scroll: C('--i-scroll'), staff: C('--i-staff'), weapon: C('--i-weapon'), shield: C('--i-shield'), heal: C('--heal'), aim: C('--aim'), fg: C('--fg'), hp: C('--hp'), muted: C('--muted') };
 
   function resize() {
     const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
@@ -786,6 +846,16 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     } else if (it.icon === 'scroll') {
       ctx.fillRect(px + ts * 0.26, py + ts * 0.3, ts * 0.48, ts * 0.4);
       ctx.fillStyle = COL.muted; ctx.fillRect(px + ts * 0.22, py + ts * 0.26, ts * 0.56, g * 2); ctx.fillRect(px + ts * 0.22, py + ts * 0.68, ts * 0.56, g * 2);
+    } else if (it.icon === 'weapon') {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.8);
+      ctx.fillRect(-ts * 0.08, -g * 1.5, ts * 0.38, g * 3);                 // 刃
+      ctx.fillStyle = COL.staff; ctx.fillRect(-ts * 0.28, -g, ts * 0.18, g * 2); // 柄
+      ctx.fillRect(-ts * 0.1, -ts * 0.1, g * 2, ts * 0.2);                  // つば
+      ctx.restore();
+    } else if (it.icon === 'shield') {
+      ctx.beginPath(); ctx.moveTo(cx - ts * 0.2, cy - ts * 0.22); ctx.lineTo(cx + ts * 0.2, cy - ts * 0.22);
+      ctx.lineTo(cx + ts * 0.2, cy + ts * 0.02); ctx.lineTo(cx, cy + ts * 0.24); ctx.lineTo(cx - ts * 0.2, cy + ts * 0.02); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = COL.wall; ctx.fillRect(cx - g, cy - ts * 0.16, g * 2, ts * 0.3);
     } else if (it.icon === 'staff') {
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.8);
       ctx.fillRect(-ts * 0.3, -g, ts * 0.52, g * 2.5);
@@ -862,7 +932,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     cancelWalk(); stopRepeat(); hideOverlay(); closeInv(); if (pendingAim) finishAim();
     seed = s ? normSeed(s) : newSeed();
     floor = 1; turn = 0; logs = []; dead = false; fx = []; newRecord = false;
-    player = { x: -1, y: -1, hp: PLAYER.maxHp, dir: [0, 1], lv: 1, exp: 0, inv: [], ...PLAYER };
+    player = { x: -1, y: -1, hp: PLAYER.maxHp, dir: [0, 1], lv: 1, exp: 0, inv: [], weapon: null, shield: null, ...PLAYER };
     addLog(`シード ${seed} のダンジョン。`);
     enterFloor();
   }
@@ -884,12 +954,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       if (p) enemies.push(spawnEnemy(p));
     }
     // アイテム（敵の後に決めるので、既存シードのマップと敵は変わらない）
-    const totalW = ITEM_TYPES.reduce((a, t) => a + t.w, 0);
+    const pool = ITEM_TYPES.filter(t => (t.from || 1) <= floor);
+    const totalW = pool.reduce((a, t) => a + t.w, 0);
     for (let i = 0; i < itemsPerFloor(floor); i++) {
       const r = rooms[grnd(0, rooms.length - 1)];
       const x = grnd(r.x, r.x + r.w - 1), y = grnd(r.y, r.y + r.h - 1);
-      let roll = grnd(0, totalW - 1), t = ITEM_TYPES[0];
-      for (const tt of ITEM_TYPES) { if (roll < tt.w) { t = tt; break; } roll -= tt.w; }
+      let roll = grnd(0, totalW - 1), t = pool[0];
+      for (const tt of pool) { if (roll < tt.w) { t = tt; break; } roll -= tt.w; }
       const it = makeItem(t.id, grnd);
       if (!itemAt(x, y) && !(x === stairs.x && y === stairs.y) && !(x === player.x && y === player.y)) items.push({ ...it, x, y });
     }
@@ -1069,7 +1140,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   // デバッグ・自動テスト用の窓口（DEBUG時のみ）
   if (DEBUG) window.__erd = {
     snap: () => JSON.stringify({ map: map.map(r => Array.from(r).join('')), stairs, enemies: enemies.map(e => [e.id, e.x, e.y, e.hp, e.atk]), items: items.map(it => [it.id, it.x, it.y, it.charges]), start: [player.x, player.y] }),
-    player: () => player, give: id => { player.inv.push(makeItem(id, rnd)); }, useItem: i => { useItem(i); endTurn(false); }, pickUp,
+    player: () => player, enemies: () => enemies, give: id => { player.inv.push(makeItem(id, rnd)); }, useItem: i => { useItem(i); endTurn(false); }, pickUp,
     newGame, warp: () => { player.x = stairs.x; player.y = stairs.y; descend(); },
     info: () => ({ floor, seed, best, hp: player.hp }),
   };
