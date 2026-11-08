@@ -305,7 +305,6 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   function enemiesAct() {
     for (const e of enemies) {
       if (e.slow && (e.rest = !e.rest)) continue;                   // 鈍足：1ターンおきに休む
-      if (e.erratic && Math.random() < 0.4) { wander(e); continue; } // ふらふら移動
       const dx = Math.sign(player.x - e.x), dy = Math.sign(player.y - e.y);
       const adjacent = cheb(e.x, e.y, player.x, player.y) === 1 && canStep(e.x, e.y, dx, dy);
       if (adjacent) {
@@ -314,6 +313,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
         if (player.hp <= 0) return;
         continue;
       }
+      if (e.erratic && Math.random() < 0.4) { wander(e); continue; } // ふらふら移動（隣にいるときは必ず攻撃）
       if (vis.has(idx(e.x, e.y))) { e.tx = player.x; e.ty = player.y; } // 見えている＝相手からも見える
       if (e.tx != null) {
         const moved = stepToward(e, e.tx, e.ty);
