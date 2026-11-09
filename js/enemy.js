@@ -1,0 +1,182 @@
+// Endless Rogue Dungeon — 敵の行動・装備・アイテム使用・追跡
+// 各ファイルは index.html の順に読み込まれ、トップレベルの宣言を共有する（ビルド不要）
+
+// ===== 敵の行動 =====
+function stepToward(e, tx, ty) {
+  let best = null, bestScore = cheb(e.x, e.y, tx, ty) + 0.01 * Math.hypot(e.x - tx, e.y - ty);
+  for (const [dx, dy] of DIRS) {
+    const nx = e.x + dx, ny = e.y + dy;
+    if (!canStep(e.x, e.y, dx, dy) || occupied(nx, ny)) continue;
+    const s = cheb(nx, ny, tx, ty) + 0.01 * Math.hypot(nx - tx, ny - ty);
+    if (s < bestScore) { bestScore = s; best = [nx, ny]; }
+  }
+  if (best) { e.x = best[0]; e.y = best[1]; return true; }
+  return false;
+}
+
+function wander(e) {
+  if (!e.dir || Math.random() < 0.15) e.dir = DIRS[rnd(0, 7)];
+  for (let t = 0; t < 8; t++) {
+    const [dx, dy] = e.dir;
+    if (canStep(e.x, e.y, dx, dy) && !occupied(e.x + dx, e.y + dy)) { e.x += dx; e.y += dy; return; }
+    e.dir = DIRS[rnd(0, 7)];
+  }
+}
+
+// ===== 敵の装備 =====
+const DROP_RATE = 0.12; // 装備していない敵がアイテムを落とす確率
+const canWear = (e, it) => !!it.slot && (e.gear === 'all' || (e.gear === 'acc' && ACC_SLOTS.includes(it.slot)));
+const wantsGear = (e, it) => canWear(e, it) && (!e.eq[it.slot] || eqPow(it) > eqPow(e.eq[it.slot]));
+const wantsBag = (e, it) => !!e.uses && e.uses.includes(it.id) && e.bag.length < e.bagMax && !(it.charges === 0);
+const wantsItem = (e, it) => wantsGear(e, it) || wantsBag(e, it);
+function eAtk(e) {
+  let m = 1 - 0.05 * (e.weak || 0);                                   // 弱体（杖が当たった敵、その階の間）
+  if (seenBy(e)) m -= 0.04 * R('w_int4');                             // 王者の風格
+  return Math.max(1, Math.round((e.atk + eqPow(e.eq.weapon)) * Math.max(0.2, m)));
+}
+function eDef(e) {
+  let d = e.def + ARMOR_SLOTS.reduce((a, k) => a + eqPow(e.eq[k]), 0);
+  if (seenBy(e)) d -= R('m_cu4');                                     // 呪いの目
+  return Math.max(0, d);
+}
+const eDefVsPlayer = e => Math.max(0, Math.round(eDef(e) * (1 - 0.15 * R('w_str5b')))); // 破壊者
+const eAcc = (e, k) => e.eq[k] ? Math.max(1, eqPow(e.eq[k])) : 0;
+const seenBy = e => vis.has(idx(e.x, e.y));
+function eWear(e, slot) {
+  const it = e.eq[slot]; if (!it) return;
+  if (--it.durNow <= 0) { e.eq[slot] = null; if (seenBy(e)) addLog(`${e.name}の${itemName(it)}が壊れた。`); }
+}
+// 近く（6マス以内）にある、使えてより強い装備
+function findGear(e) {
+  let best = null, bd = 7;
+  for (const it of items) {
+    const d = cheb(e.x, e.y, it.x, it.y);
+    if (d < bd && wantsItem(e, it)) { best = it; bd = d; }
+  }
+  return best;
+}
+// 足元の装備を拾って装備する。今の装備より弱ければ拾わない。付け替えたら古い装備はその場に置く
+function enemyPickUp(e) {
+  const it = itemAt(e.x, e.y);
+  if (!it || !wantsItem(e, it)) return;
+  items.splice(items.indexOf(it), 1);
+  if (!it.slot) { // 消耗品は持ち物に
+    e.bag.push(it);
+    if (seenBy(e)) { addLog(`${e.name}は${itemLabel(it)}を拾った！`); interrupt = true; }
+    return;
+  }
+  const old = e.eq[it.slot];
+  e.eq[it.slot] = it;
+  if (old) { old.x = e.x; old.y = e.y; items.push(old); }
+  if (seenBy(e)) { addLog(`${e.name}は${itemName(it)}を拾って装備した！`); interrupt = true; }
+}
+
+// 回復：HPが減ったら薬草・回復の薬を使う
+function enemyHeal(e) {
+  if (e.hp > e.maxHp * ENEMY_HEAL_AT) return false;
+  const i = e.bag.findIndex(it => it.id === 'herb' || it.id === 'potion');
+  if (i < 0) return false;
+  const it = e.bag.splice(i, 1)[0];
+  const h = it.id === 'potion' ? e.maxHp - e.hp : Math.min(25, e.maxHp - e.hp);
+  e.hp += h;
+  if (seenBy(e)) { addLog(`${e.name}は${it.name}を使った。HPが${h}回復した。`); popup(e.x, e.y, '+HP', COL.heal); interrupt = true; }
+  return true;
+}
+// 敵が今、雷をプレイヤーに当てられる位置にいるか（予知の表示にも使う）
+function canZapPlayer(e) {
+  const st = (e.bag || []).find(it => it.id === 'thunder' && it.charges > 0);
+  if (!st || !seenBy(e)) return false;
+  const ddx = player.x - e.x, ddy = player.y - e.y, dist = cheb(e.x, e.y, player.x, player.y);
+  if (dist < 2 || dist > 10 || !(ddx === 0 || ddy === 0 || Math.abs(ddx) === Math.abs(ddy))) return false;
+  const sx = Math.sign(ddx), sy = Math.sign(ddy);
+  let x = e.x, y = e.y;
+  for (let n = 0; n < dist; n++) {
+    if (!canStep(x, y, sx, sy)) return false;
+    x += sx; y += sy;
+    if (x === player.x && y === player.y) return true;
+    if (enemyAt(x, y)) return false;
+  }
+  return false;
+}
+// 雷の杖：プレイヤーと一直線（縦・横・斜め）に並び、間に障害物がなく、2〜10マス離れていれば振る
+function enemyZap(e) {
+  const st = e.bag.find(it => it.id === 'thunder' && it.charges > 0);
+  if (!st || !seenBy(e)) return false;
+  const ddx = player.x - e.x, ddy = player.y - e.y, dist = cheb(e.x, e.y, player.x, player.y);
+  if (dist < 2 || dist > 10 || !(ddx === 0 || ddy === 0 || Math.abs(ddx) === Math.abs(ddy))) return false;
+  const sx = Math.sign(ddx), sy = Math.sign(ddy);
+  let x = e.x, y = e.y;
+  for (let n = 0; n < dist; n++) {
+    if (!canStep(x, y, sx, sy)) return false;
+    x += sx; y += sy;
+    if (x === player.x && y === player.y) break;
+    if (enemyAt(x, y)) return false;
+  }
+  st.charges--;
+  if (player.eq.anklet && Math.random() < accVal('anklet') * 0.05) {
+    addLog(`${e.name}は雷の杖を振った！　ひらりとかわした。`); popup(player.x, player.y, 'MISS', COL.heal); wear('anklet');
+  } else if (dodgeBySkill()) {
+    addLog(`${e.name}は雷の杖を振った！　見切った。`); popup(player.x, player.y, 'MISS', COL.heal);
+  } else if (chance(0.1 * R('m_gd5a'))) {                                       // 鏡の守り
+    const d = Math.floor((18 + floor * 2) / 2);
+    e.hp -= d; popup(e.x, e.y, d, COL.aim);
+    if (e.hp <= 0) killEnemy(e, `鏡の守り！ 雷を跳ね返し、${e.name}に${d}のダメージ。`); else addLog(`鏡の守り！ 雷を跳ね返し、${e.name}に${d}のダメージ。`);
+  } else {
+    const d = reduceDamage(Math.floor((18 + floor * 2) / 2));
+    popup(player.x, player.y, d, COL.aim);
+    addLog(`${e.name}は雷の杖を振った！　雷が落ちて${d}のダメージを受けた。`);
+    hurtPlayer(d);
+  }
+  interrupt = true;
+  return true;
+}
+
+// 追跡：壁や角に引っかからないよう、最短経路の1歩目を求める（見つからなければ直線的に寄る）
+function chaseStep(e, tx, ty) {
+  const start = idx(e.x, e.y), goal = idx(tx, ty);
+  const prev = new Int32Array(W * H).fill(-1); prev[start] = start;
+  const q = [start];
+  for (let h = 0; h < q.length; h++) {
+    const k = q[h]; if (k === goal) break;
+    const x = k % W, y = (k / W) | 0;
+    for (const [dx, dy] of DIRS) {
+      const nx = x + dx, ny = y + dy, nk = idx(nx, ny);
+      if (prev[nk] !== -1 || !canStep(x, y, dx, dy)) continue;
+      if (nk !== goal && occupied(nx, ny)) continue;
+      prev[nk] = k; q.push(nk);
+    }
+  }
+  if (prev[goal] === -1) return stepToward(e, tx, ty);
+  let k = goal; while (prev[k] !== start) k = prev[k];
+  const nx = k % W, ny = (k / W) | 0;
+  if (occupied(nx, ny)) return false;
+  e.x = nx; e.y = ny; return true;
+}
+
+function enemiesAct() {
+  for (const e of enemies) {
+    e.bag = e.bag || []; e.eq = e.eq || {};
+    if (e.slow && (e.rest = !e.rest)) continue;                   // 鈍足：1ターンおきに休む
+    if (e.eq.pendant && turn % REGEN_TURNS === 0 && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + 1 + eAcc(e, 'pendant')); eWear(e, 'pendant'); }
+    if (enemyHeal(e)) continue;
+    const dx = Math.sign(player.x - e.x), dy = Math.sign(player.y - e.y);
+    const adjacent = cheb(e.x, e.y, player.x, player.y) === 1 && canStep(e.x, e.y, dx, dy);
+    if (!adjacent && enemyZap(e)) { if (player.hp <= 0) return; continue; }
+    if (adjacent) {
+      e.tx = player.x; e.ty = player.y;
+      enemyAttack(e);
+      if (player.hp <= 0) return;
+      continue;
+    }
+    if (e.erratic && Math.random() < 0.4) { wander(e); enemyPickUp(e); continue; } // ふらふら移動（隣にいるときは必ず攻撃）
+    // 見えている間は追跡を続け、見失っても CHASE_TURNS ターンはプレイヤーの居場所に向かう
+    if (seenBy(e)) e.chase = CHASE_TURNS; else if (e.chase > 0) e.chase--;
+    if (e.chase > 0) {
+      chaseStep(e, player.x, player.y);
+    } else {
+      const want = (e.gear || e.uses) ? findGear(e) : null;   // プレイヤーを追っていないときは、近くの装備を拾いに行く
+      if (want) stepToward(e, want.x, want.y); else wander(e);
+    }
+    enemyPickUp(e);
+  }
+}

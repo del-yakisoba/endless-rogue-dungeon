@@ -1,0 +1,222 @@
+// Endless Rogue Dungeon — 入力・ボタン・起動
+// 各ファイルは index.html の順に読み込まれ、トップレベルの宣言を共有する（ビルド不要）
+
+// ===== 入力：十字パッド（長押しで連続移動） =====
+let repeatT = null;
+const stopRepeat = () => { clearTimeout(repeatT); clearInterval(repeatT); repeatT = null; };
+document.querySelectorAll('#pad button').forEach(b => {
+  const [dx, dy] = b.dataset.d.split(',').map(Number);
+  b.addEventListener('pointerdown', ev => {
+    ev.preventDefault(); stopRepeat(); cancelWalk();
+    if (pendingAim) { resolveAim(dx, dy); return; }
+    act(dx, dy);
+    if (interrupt) return;
+    repeatT = setTimeout(() => {
+      repeatT = setInterval(() => { act(dx, dy); if (interrupt) stopRepeat(); }, 120);
+    }, 320);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, stopRepeat));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+
+// ===== 入力：攻撃ボタン（フリック入力式） =====
+// タップ＝向いている方向に攻撃 / 少し長押し＝周囲8マスを表示 / 指をずらして離す＝その方向に攻撃
+let aimDir = null, atkStart = null, atkHoldT = null, atkMoved = false;
+const atkBtn = document.getElementById('atk');
+const FLICK_PX = 18, HOLD_MS = 220;
+function endAim() { clearTimeout(atkHoldT); atkStart = null; aimDir = pendingAim ? player.dir : null; atkMoved = false; atkBtn.classList.remove('aiming'); draw(); }
+atkBtn.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (dead) return;
+  stopRepeat(); cancelWalk();
+  try { atkBtn.setPointerCapture(e.pointerId); } catch (_) {}
+  atkStart = { x: e.clientX, y: e.clientY }; atkMoved = false;
+  atkHoldT = setTimeout(() => { aimDir = player.dir; atkBtn.classList.add('aiming'); draw(); }, HOLD_MS);
+});
+atkBtn.addEventListener('pointermove', e => {
+  if (!atkStart) return;
+  const vx = e.clientX - atkStart.x, vy = e.clientY - atkStart.y;
+  if (Math.hypot(vx, vy) < FLICK_PX) return;
+  clearTimeout(atkHoldT);
+  atkMoved = true; aimDir = dirFromVec(vx, vy); atkBtn.classList.add('aiming'); draw();
+});
+atkBtn.addEventListener('pointerup', () => {
+  if (!atkStart) return;
+  const dir = atkMoved ? aimDir : player.dir; // 指を動かさずに離したら向いている方向
+  const aiming = !!pendingAim;
+  endAim();
+  if (aiming) resolveAim(dir[0], dir[1]); else attack(dir[0], dir[1]);
+});
+atkBtn.addEventListener('pointercancel', endAim);
+atkBtn.addEventListener('contextmenu', e => e.preventDefault());
+
+// ===== 自動移動：既知の床だけを通る最短経路（BFS） =====
+function findPath(tx, ty) {
+  const prev = new Int32Array(W * H).fill(-1), start = idx(player.x, player.y);
+  prev[start] = start;
+  const q = [start];
+  const blocked = new Set(visibleEnemies().map(e => idx(e.x, e.y)));
+  while (q.length) {
+    const k = q.shift(), x = k % W, y = (k / W) | 0;
+    if (x === tx && y === ty) break;
+    for (const [dx, dy] of DIRS) {
+      const nx = x + dx, ny = y + dy, nk = idx(nx, ny);
+      if (!canStep(x, y, dx, dy) || prev[nk] !== -1 || !seen.has(nk) || blocked.has(nk)) continue;
+      prev[nk] = k; q.push(nk);
+    }
+  }
+  const end = idx(tx, ty);
+  if (prev[end] === -1) return null;
+  const path = [];
+  for (let k = end; k !== start; k = prev[k]) path.push(k);
+  return path.reverse();
+}
+
+let walkT = null, walkTarget = null, view = null;
+function cancelWalk() { clearInterval(walkT); walkT = null; if (walkTarget) { walkTarget = null; draw(); } }
+function startWalk(tx, ty) {
+  const path = findPath(tx, ty);
+  if (!path) { addLog('そこへは行けない。'); return; }
+  walkTarget = { x: tx, y: ty };
+  const stepOnce = () => {
+    const k = path.shift();
+    const dx = (k % W) - player.x, dy = ((k / W) | 0) - player.y;
+    act(dx, dy);
+    if (interrupt || !path.length) cancelWalk();
+  };
+  stepOnce();
+  if (walkTarget) walkT = setInterval(stepOnce, WALK_MS);
+}
+
+// ===== 入力：マップをタップ =====
+// 自分＝足踏み / 隣＝1歩 / 見たことのある床＝そこまで自動移動 / それ以外＝その方向へ1歩
+cv.addEventListener('pointerup', e => {
+  if (walkT) { cancelWalk(); return; } // 移動中のタップは停止
+  const r = cv.getBoundingClientRect(), s = cv.width / r.width;
+  const px = (e.clientX - r.left) * s, py = (e.clientY - r.top) * s;
+  const tx = Math.floor((px - view.ox) / view.ts), ty = Math.floor((py - view.oy) / view.ts);
+  const d = cheb(tx, ty, player.x, player.y);
+  if (pendingAim) { if (d === 0) resolveAim(0, 0); else { const [a, b] = dirFromVec(tx - player.x, ty - player.y); resolveAim(a, b); } return; }
+  if (d === 0) { act(0, 0); return; }
+  if (d === 1) { act(tx - player.x, ty - player.y); return; }
+  if (inb(tx, ty) && seen.has(idx(tx, ty)) && map[ty][tx] === FLOOR) { startWalk(tx, ty); return; }
+  const [a, b] = dirFromVec(tx - player.x, ty - player.y); act(a, b);
+});
+
+// ===== 入力：キーボード（PC確認用） =====
+const KEYS = {
+  ArrowUp: [0,-1], ArrowDown: [0,1], ArrowLeft: [-1,0], ArrowRight: [1,0],
+  k: [0,-1], j: [0,1], h: [-1,0], l: [1,0], y: [-1,-1], u: [1,-1], b: [-1,1], n: [1,1], '.': [0,0],
+  '8': [0,-1], '2': [0,1], '4': [-1,0], '6': [1,0], '7': [-1,-1], '9': [1,-1], '1': [-1,1], '3': [1,1], '5': [0,0]
+};
+window.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || paused) return; if (pendingAim) { const d = KEYS[e.key]; if (e.key === 'Escape') cancelAim(); else if (d) { e.preventDefault(); resolveAim(d[0], d[1]); } return; } if (e.key === '>' || e.key === 'Enter') { descend(); return; } if (e.key === 'f' || e.key === ' ') { e.preventDefault(); attack(...player.dir); return; } if (e.key === 't') { openTechPanel(); return; } const d = KEYS[e.key]; if (d) { e.preventDefault(); cancelWalk(); act(d[0], d[1]); } });
+
+// メニューボタン：開いているときにもう一度押すとゲームに戻る
+document.getElementById('menuBtn').addEventListener('click', () => {
+  if (dead) return;
+  if (!document.getElementById('over').hidden) { hideOverlay(); return; }
+  closeInv(); closeTechPanel(); showOverlay('menu');
+});
+const toggleSheet = mode => { if (pendingAim) { cancelAim(); return; } if (document.getElementById('inv').hidden) openInv(mode); else if (invMode === mode) closeInv(); else { invMode = mode; invSel = -1; eqSel = null; if (mode === 'equip') brokenSlots.clear(); renderInv(); renderEqBar(); } };
+document.getElementById('bagBtn').addEventListener('click', () => toggleSheet('items'));
+document.getElementById('eqBtn').addEventListener('click', () => toggleSheet('equip'));
+document.getElementById('eqbar').addEventListener('click', e => {
+  const c = e.target.closest('[data-slot]'); if (!c) return;
+  if (document.getElementById('inv').hidden) openInv('equip');
+  else { invMode = 'equip'; brokenSlots.clear(); }
+  eqSel = c.dataset.slot; renderInv(); renderEqBar();
+  document.getElementById('eqPick').scrollIntoView?.({ block: 'nearest' });
+});
+document.getElementById('tabItems').addEventListener('click', () => { invMode = 'items'; invSel = -1; renderInv(); });
+document.getElementById('tabEquip').addEventListener('click', () => { invMode = 'equip'; eqSel = null; brokenSlots.clear(); renderInv(); renderEqBar(); });
+// スキルタブを開くときは、習得できる段がある系統を先に表示
+const focusLearnable = () => { if (branchCan(branches()[skillBranch] || {})) return; const k = branches().findIndex(branchCan); if (k >= 0) skillBranch = k; };
+document.getElementById('tabSkill').addEventListener('click', () => { invMode = 'skill'; focusLearnable(); renderInv(); });
+document.getElementById('skillTabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-branch]'); if (!b) return;
+  skillBranch = Number(b.dataset.branch); renderInv();
+});
+document.getElementById('skillSteps').addEventListener('click', e => {
+  const b = e.target.closest('[data-learn]'); if (!b || b.disabled) return;
+  learnSkill(b.dataset.learn);
+});
+document.getElementById('spBtn').addEventListener('click', () => { focusLearnable(); toggleSheet('skill'); });
+document.getElementById('skillBtn').addEventListener('click', () => { focusLearnable(); toggleSheet('skill'); });
+// キャラ選択（次に始めるダンジョンから反映）
+function renderCharSel() {
+  document.querySelectorAll('#charSel [data-char]').forEach(b => b.setAttribute('aria-pressed', b.dataset.char === charSel));
+  document.getElementById('charInfo').textContent = `${CHARS[charSel].name}：${CHARS[charSel].passive}`;
+}
+document.getElementById('charSel').addEventListener('click', e => {
+  const b = e.target.closest('[data-char]'); if (!b) return;
+  charSel = b.dataset.char; saveChar(charSel); renderCharSel();
+});
+document.getElementById('eqGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-slot]'); if (!b) return;
+  eqSel = eqSel === b.dataset.slot ? null : b.dataset.slot; renderInv();
+  if (eqSel) document.getElementById('eqPick').scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+});
+// 付け替え・外すは1ターン経過
+document.getElementById('eqPickList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  const i = Number(b.dataset.i); closeInv(); useItem(i); endTurn(false);
+});
+document.getElementById('eqUnequip').addEventListener('click', () => {
+  const cur = player.eq[eqSel]; if (!cur) return;
+  const i = player.inv.indexOf(cur); closeInv(); useItem(i); endTurn(false);
+});
+document.getElementById('invClose').addEventListener('click', closeInv);
+document.getElementById('invList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  invSel = Number(b.dataset.i); renderInv();
+});
+document.getElementById('invUse').addEventListener('click', () => {
+  if (invSel < 0) return;
+  const i = invSel; closeInv();
+  if (player.inv[i].aim) { startAim(i); return; } // 方向指定アイテムは、使ったあとに方向を選ぶ
+  const bk = player.inv[i];
+  const bookBlocked = bk.id === 'book' && (player.techs.includes(bk.tech) ? ((player.techBook || {})[bk.tech] || 0) >= BOOK_BOOST_MAX : player.techs.length >= TECH_MAX);
+  if (bookBlocked) { useItem(i); draw(); return; } // 読めないときはターンを使わない
+  useItem(i); endTurn(false); // 使うと1ターン経過
+});
+document.getElementById('aimCancel').addEventListener('click', cancelAim);
+document.getElementById('techBtn').addEventListener('click', () => {
+  if (pendingAim) { cancelAim(); return; }
+  if (!document.getElementById('techPanel').hidden) { closeTechPanel(); return; }
+  if (paused) return;
+  openTechPanel();
+});
+document.getElementById('techClose').addEventListener('click', closeTechPanel);
+document.getElementById('techGrid').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.tech) {
+    const id = b.dataset.tech; closeTechPanel();
+    if (TECHS[id].aim) startTechAim(id); else { useTech(id, player.dir); endTurn(false); }
+  }
+});
+document.getElementById('invDrop').addEventListener('click', () => {
+  if (invSel < 0) return;
+  const i = invSel; closeInv();
+  if (dropItem(i)) endTurn(false); else draw();
+});
+document.getElementById('closeOver').addEventListener('click', hideOverlay);
+document.getElementById('retryNew').addEventListener('click', () => newGame());
+document.getElementById('retrySame').addEventListener('click', () => newGame(seed));
+document.getElementById('seedForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = document.getElementById('seedInput').value;
+  if (normSeed(v)) newGame(v); else document.getElementById('seedInput').focus();
+});
+document.getElementById('descend').addEventListener('click', descend);
+new ResizeObserver(resize).observe(document.getElementById('stage'));
+best = loadBest();
+charSel = loadChar();
+newGame();
+// デバッグ・自動テスト用の窓口（DEBUG時のみ）
+if (DEBUG) window.__erd = {
+  snap: () => JSON.stringify({ map: map.map(r => Array.from(r).join('')), stairs, enemies: enemies.map(e => [e.id, e.x, e.y, e.hp, e.atk]), items: items.map(it => [it.id, it.x, it.y, it.charges]), start: [player.x, player.y] }),
+  player: () => player, enemies: () => enemies, useTech: (id, d) => { useTech(id, d || player.dir); endTurn(false); }, techRange: (id, dx, dy) => techRange(id, dx, dy), setChar: c => { charSel = c; }, gainExp: n => gainExp(n), learn: id => learnSkill(id), R: id => R(id), setRank: (id, r) => player.skills.set(id, r), state: id => { const f = findNode(id); return nodeState(f.b, f.n); }, spent: name => spentIn(branches().find(b => b.name === name)), items: () => items, makeItem: id => makeItem(id, rnd), give: id => { player.inv.push(makeItem(id, rnd)); }, useItem: i => { useItem(i); endTurn(false); }, pickUp,
+  newGame, warp: () => { player.x = stairs.x; player.y = stairs.y; descend(); },
+  info: () => ({ floor, seed, best, hp: player.hp }),
+};
+if (document.fonts) document.fonts.ready.then(() => draw());

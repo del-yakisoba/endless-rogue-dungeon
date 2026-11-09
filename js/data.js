@@ -1,0 +1,247 @@
+// Endless Rogue Dungeon — 設定とデータ：キャラ・スキルツリー・技・敵・アイテム・装備
+// 各ファイルは index.html の順に読み込まれ、トップレベルの宣言を共有する（ビルド不要）
+
+// ===== 定数 =====
+const W = 48, H = 36, WALL = 0, FLOOR = 1;
+const VIEW_TILES = 11;      // 画面の横に表示するマス数
+const ENEMY_BASE = 4;       // 1階の敵の数（3階ごとに+1、最大9）
+const CORRIDOR_VIEW = 2;    // 通路での視界（周囲何マス見えるか）
+const WALK_MS = 90;         // 自動移動の1歩の間隔
+const DEBUG = true;         // 本番では false（敵の数などを隠す）
+const PLAYER = { maxHp: 30, atk: 5, def: 0 };
+// キャラ。固有パッシブは passive に、開始時の持ち物は start に
+const CHARS = {
+  warrior: { name: '戦士',     maxHp: 40, atk: 6, def: 0, st: 20, mp: 10, techs: [],
+             passive: '最大HP+10、攻撃+1。スタミナが多い（20／魔力10）', start: [] },
+  mage:    { name: '魔法使い', maxHp: 25, atk: 5, def: 0, st: 10, mp: 30, techs: [],
+             passive: '拾った杖の回数+1、杖のダメージ1.5倍、魔法の技のダメージ1.3倍、最大HP-5。魔力が多い（30／スタミナ10）。雷の杖を持って始まる', start: ['thunder'] },
+};
+// ===== スキルツリー =====
+// 各系統は5段。3段目と5段目は二択（opt: 'A'/'B'、片方を取るともう片方は取れない）
+// max＝ランク上限（Infinity は上限なし）。wip＝状態異常など未実装の仕組みが必要（準備中）。active＝手動発動
+// 次のランクに必要なSP＝今のランク＋1。段は「その系統に使ったSPの合計」がTIER_SPに達し、上の段を1つ以上取ると開く
+const TIER_SP = [0, 3, 6, 10, 15];
+const INF = Infinity;
+const N = (id, tier, name, desc, max, extra = {}) => ({ id, tier, name, desc, max, ...extra });
+const SKILLS = {
+  warrior: [
+    { name: '剛力', nodes: [
+      N('w_str1', 1, '剛力', '攻撃+2', INF),
+      N('w_str2', 2, '会心', '5%でダメージ1.5倍', 5),
+      N('w_str3a', 3, '薙ぎ払い', '正面の左右の敵にも30%のダメージ（ランクごと+10%）', 5, { opt: 'A' }),
+      N('w_str3b', 3, '一点突破', '攻撃のダメージ+10%', 5, { opt: 'B' }),
+      N('w_str4', 4, '武器の達人', '装備中の武器の攻撃+1', INF),
+      N('w_str5a', 5, '連撃', '10%で2回攻撃', 5, { opt: 'A' }),
+      N('w_str5b', 5, '破壊者', '敵の防御を15%無視', 6, { opt: 'B' }) ] },
+    { name: '鉄壁', nodes: [
+      N('w_def1', 1, '鉄壁', '防御+2', INF),
+      N('w_def2', 2, '頑丈', '防具の耐久が10%で減らない', 5),
+      N('w_def3a', 3, '盾の心得', '盾を装備中、敵の攻撃を5%で完全に防ぐ', 5, { opt: 'A' }),
+      N('w_def3b', 3, '重装', '装備中の防具1部位ごとに防御+1', 3, { opt: 'B' }),
+      N('w_def4', 4, '不屈', '各階1回、HP1で踏みとどまる（ランクごとに回数+1）', 3),
+      N('w_def5a', 5, '反撃', '攻撃を受けるたび10%で、攻撃力の半分でやり返す', 5, { opt: 'A' }),
+      N('w_def5b', 5, '要塞', '足踏みすると、次に受けるダメージ-20%', 3, { opt: 'B' }) ] },
+    { name: '闘気', nodes: [
+      N('w_fur1', 1, '血の渇き', '敵を倒すとHP+3', 5),
+      N('w_fur2', 2, '背水', 'HP30%以下のとき与えるダメージ+15%', 5),
+      N('w_fur3a', 3, '狂化', '失ったHP10%ごとに攻撃+2%', 5, { opt: 'A' }),
+      N('w_fur3b', 3, '闘魂', '攻撃を受けると、次の攻撃+10%（重ならない）', 5, { opt: 'B' }),
+      N('w_fur4', 4, '捨て身', '防御が半分になる代わりに攻撃+10%', 3),
+      N('w_fur5a', 5, '鬼神', 'HP50%以下のとき、10%で2回行動', 5, { opt: 'A' }),
+      N('w_fur5b', 5, '不死鳥', '1回の挑戦で1度だけ、倒れてもHP50%で復活', 1, { opt: 'B' }) ] },
+    { name: '戦技', nodes: [
+      N('w_tec1', 1, '手入れ', '武器の耐久が10%で減らない', 5),
+      N('w_tec2', 2, '修理術', '階を降りるたび、装備中の全部位の耐久+2', 5),
+      N('w_tec3a', 3, '盾殴り', '盾の防御の25%を攻撃に加える', 4, { opt: 'A' }),
+      N('w_tec3b', 3, '両手持ち', '盾なしのとき、武器の攻撃+20%', 5, { opt: 'B' }),
+      N('w_tec4', 4, '剥ぎ取り', '敵が落とす装備の耐久+20%', 5),
+      N('w_tec5a', 5, '武器破壊', '攻撃した敵の装備の耐久をさらに-1', 3, { opt: 'A' }),
+      N('w_tec5b', 5, '戦利品', '装備している敵を倒すと、10%で装備をもう1つ落とす', 5, { opt: 'B' }) ] },
+    { name: '威圧', nodes: [
+      N('w_int1', 1, '威圧', '隣の敵の命中率-5%', 5),
+      N('w_int2', 2, '圧倒', 'HP30%以下の敵へのダメージ+15%', 5),
+      N('w_int3a', 3, '雄叫び', '階に降りたとき、見えている敵が1ターン動けない（ランクごと+1ターン）', 3, { opt: 'A', wip: true }),
+      N('w_int3b', 3, '挑発', '敵を倒したときの経験値+10%', 5, { opt: 'B' }),
+      N('w_int4', 4, '王者の風格', '見えている敵の攻撃-4%', 5),
+      N('w_int5a', 5, '一喝', '手動で発動。隣の敵全員を1マス押し返し、1ターン動けなくする（クールタイム20ターン、ランクごと-3）', 3, { opt: 'A', wip: true, active: true }),
+      N('w_int5b', 5, '恐怖', '攻撃した敵が10%で3ターン逃げる', 5, { opt: 'B', wip: true }) ] },
+  ],
+  mage: [
+    { name: '雷術', nodes: [
+      N('m_th1', 1, '雷術', '杖のダメージ+10%', INF),
+      N('m_th2', 2, '充填', '拾った杖の回数+1（習得時に持っている杖も）', 3),
+      N('m_th3a', 3, '貫く雷', '雷が敵を貫通し、2体目以降に70%（ランクごと+10%）', 3, { opt: 'A' }),
+      N('m_th3b', 3, '連鎖雷', '当たった敵の隣の敵にも30%（ランクごと+10%）', 5, { opt: 'B' }),
+      N('m_th4', 4, '射程', '杖の届く距離+2マス', 3),
+      N('m_th5a', 5, '落雷', '杖を振るたび10%で、見えている別の敵にも雷が落ちる', 5, { opt: 'A' }),
+      N('m_th5b', 5, '極大雷', '回数が2以上なら2回分使い、ダメージ2倍（ランクごと+20%）', 3, { opt: 'B' }) ] },
+    { name: '魔力', nodes: [
+      N('m_mp1', 1, '節約', '杖を振っても5%で回数が減らない', 8),
+      N('m_mp2', 2, '増幅', '巻物の効果+20%（いまは爆発の巻物のダメージ）', 5),
+      N('m_mp3a', 3, '命を削る', '回数が0でもHPを使って振れる（消費HP5、ランクごと-1）', 3, { opt: 'A' }),
+      N('m_mp3b', 3, '魔力の泉', '階を降りるたび、持っている杖の回数+1（ランクの数だけ）', 3, { opt: 'B' }),
+      N('m_mp4', 4, '巻物の達人', '巻物を10%で読んでも消えない', 4),
+      N('m_mp5a', 5, '魔力暴走', '杖や巻物の効果が10%でもう一度発動', 5, { opt: 'A' }),
+      N('m_mp5b', 5, '秘術', '回数が0の杖は、15ターンごとに回数が1戻る（ランクごと-2ターン）', 5, { opt: 'B' }) ] },
+    { name: '護身', nodes: [
+      N('m_gd1', 1, '護身', '受けるダメージ-3%', 5),
+      N('m_gd2', 2, '見切り', '敵の攻撃と雷を3%でかわす', 8),
+      N('m_gd3a', 3, '反発', '攻撃してきた隣の敵を20%で1マス押し返す', 5, { opt: 'A' }),
+      N('m_gd3b', 3, '障壁', '各階の最初の1回、受けるダメージが0（ランクごと+1回）', 3, { opt: 'B' }),
+      N('m_gd4', 4, '緊急転移', 'HP25%以下で攻撃を受けると、10%で部屋のどこかへワープ', 5),
+      N('m_gd5a', 5, '鏡の守り', '敵の雷を10%で跳ね返す', 5, { opt: 'A' }),
+      N('m_gd5b', 5, '生命変換', '杖を振るとHP+3', 5, { opt: 'B' }) ] },
+    { name: '呪術', nodes: [
+      N('m_cu1', 1, '弱体', '杖が当たった敵の攻撃-5%（その階の間）', 5),
+      N('m_cu2', 2, '鈍化', '杖が当たった敵が10%で3ターン鈍足になる', 5, { wip: true }),
+      N('m_cu3a', 3, '混乱', '杖が当たった敵が10%で3ターン混乱する', 5, { opt: 'A', wip: true }),
+      N('m_cu3b', 3, '吸収', '杖で与えたダメージの5%分HPを回復', 5, { opt: 'B' }),
+      N('m_cu4', 4, '呪いの目', '見えている敵の防御-1', 5),
+      N('m_cu5a', 5, '石化', '杖が当たった敵が2%で石になる', 5, { opt: 'A', wip: true }),
+      N('m_cu5b', 5, '死の宣告', 'HP20%以下の敵に杖が当たると倒す', 1, { opt: 'B' }) ] },
+    { name: '時空', nodes: [
+      N('m_tm1', 1, '時の砂', '杖を振っても5%でターンが進まない', 5),
+      N('m_tm2', 2, '予知', '雷を振ってきそうな敵が、オレンジの枠で分かる', 1),
+      N('m_tm3a', 3, '加速', '階に降りて最初の3ターンは2回行動（ランクごと+2ターン）', 3, { opt: 'A', wip: true }),
+      N('m_tm3b', 3, '停滞', '足踏みするたび5%で、見えている敵が1ターン止まる', 5, { opt: 'B', wip: true }),
+      N('m_tm4', 4, '延命', '各階1回、HP1で踏みとどまる', 1),
+      N('m_tm5a', 5, '時間停止', '手動で発動。敵が3ターン止まる（クールタイム60ターン、ランクごと+1ターン）', 3, { opt: 'A', wip: true, active: true }),
+      N('m_tm5b', 5, '巻き戻し', '倒れたとき、その階に降りた直後まで戻る（1回の挑戦で1度）', 1, { opt: 'B', wip: true }) ] },
+  ],
+  common: [
+    { name: '探索', common: true, nodes: [
+      N('c_ex1', 1, '地図読み', 'アイテムの位置がミニマップに表示される', 1),
+      N('c_ex2', 2, '宝探し', 'その階のアイテム数+1', 3),
+      N('c_ex3a', 3, '収納上手', '持ち物の上限+2', 4, { opt: 'A' }),
+      N('c_ex3b', 3, '目利き', '拾う装備の補正値+1', 3, { opt: 'B' }),
+      N('c_ex4', 4, '気配察知', '視界の外の敵が、周囲3マス分ミニマップに表示される', 5),
+      N('c_ex5a', 5, '掘り出し物', '補正値+2以上の装備が出る確率+10%', 5, { opt: 'A' }),
+      N('c_ex5b', 5, '近道', '階段の位置がミニマップに表示される', 1, { opt: 'B' }) ] },
+    { name: '生存', common: true, nodes: [
+      N('c_sv1', 1, '頑健', '最大HP+4', INF),
+      N('c_sv2', 2, '自然治癒', '自然回復の量+1', 5),
+      N('c_sv3a', 3, '薬師', '薬草・回復の薬の回復量+20%', 5, { opt: 'A' }),
+      N('c_sv3b', 3, '粘り', 'HP10%以下のとき、受けるダメージ-10%', 5, { opt: 'B' }),
+      N('c_sv4', 4, '鍛冶の心得', '装備の耐久が残り5になると、一度だけ10回復する（ランクの数だけ）', 3),
+      N('c_sv5a', 5, '経験豊富', '得られる経験値+10%', 5, { opt: 'A' }),
+      N('c_sv5b', 5, '再起', '1回の挑戦で1度だけ、倒れてもHP30%で立ち上がる', 1, { opt: 'B' }) ] },
+    { name: '技', common: true, nodes: [
+      N('c_tq1', 1, '強打',     '技「強打」を覚える（覚えていれば強化だけ）。ランクごとに強打の威力+10%', 5, { tech: 'smash' }),
+      N('c_tq2', 2, '魔力弾',   '技「魔力弾」を覚える（覚えていれば強化だけ）。ランクごとに魔力弾の威力+10%', 5, { tech: 'bolt' }),
+      N('c_tq3a', 3, '突進',    '技「突進」を覚える（覚えていれば強化だけ）。ランクごとに突進の威力+10%', 5, { opt: 'A', tech: 'rush' }),
+      N('c_tq3b', 3, '鎌鼬',    '技「鎌鼬」を覚える（覚えていれば強化だけ）。ランクごとに鎌鼬の威力+10%', 5, { opt: 'B', tech: 'blade' }),
+      N('c_tq4', 4, '二段突き', '技「二段突き」を覚える（覚えていれば強化だけ）。ランクごとに二段突きの威力+10%', 5, { tech: 'thrust' }),
+      N('c_tq5a', 5, '回転斬り', '技「回転斬り」を覚える（覚えていれば強化だけ）。ランクごとに回転斬りの威力+10%', 5, { opt: 'A', tech: 'spin' }),
+      N('c_tq5b', 5, '衝撃波',  '技「衝撃波」を覚える（覚えていれば強化だけ）。ランクごとに衝撃波の威力+10%', 5, { opt: 'B', tech: 'wave' }) ] },
+    { name: '耐性', common: true, nodes: [
+      N('c_rs1', 1, '心頭滅却', '状態異常にかかる確率-3%', 5, { wip: true }),
+      N('c_rs2', 2, '早期回復', '状態異常の続くターン-1', 3, { wip: true }),
+      N('c_rs3a', 3, '不動', '足止め・鈍足にかかる確率-15%', 4, { opt: 'A', wip: true }),
+      N('c_rs3b', 3, '明鏡止水', '混乱にかかる確率-15%', 4, { opt: 'B', wip: true }),
+      N('c_rs4', 4, '浄化', '状態異常になっても、5%ですぐ治る', 5, { wip: true }),
+      N('c_rs5a', 5, '石の心', '石化にかかる確率-15%。石化しても1回だけ3ターンで治る', 4, { opt: 'A', wip: true }),
+      N('c_rs5b', 5, '反射', '状態異常をかけてきた敵に、20%で同じ状態異常を返す', 5, { opt: 'B', wip: true }) ] },
+  ],
+};
+// ===== 技（通常攻撃より少し強い特殊攻撃） =====
+// 物理の技はスタミナ、魔法の技は魔力を消費。どちらも自然回復はしない（階を降りると最大値の1割回復）
+// 覚えられるのは4つまで。技の書を読んで覚える。phys＝敵の防御で軽減、magic＝防御を無視
+const TECH_MAX = 4;
+const TECHS = {
+  // 物理の技はスタミナ、魔法の技は魔力を使う（後で1つのゲージに統合するかもしれない）
+  smash:  { name: '強打',     cost: 3, kind: 'phys',  aim: true,  desc: '正面の敵に1.6倍のダメージ' },
+  rush:   { name: '突進',     cost: 4, kind: 'phys',  aim: true,  desc: '最大2マス踏み込んでから、正面の敵に1.3倍のダメージ' },
+  thrust: { name: '二段突き', cost: 4, kind: 'phys',  aim: true,  desc: '正面とその奥の敵に1.2倍のダメージ' },
+  spin:   { name: '回転斬り', cost: 5, kind: 'phys',  aim: false, desc: '周囲8マスの敵すべてに1.0倍のダメージ' },
+  bolt:   { name: '魔力弾',   cost: 3, kind: 'magic', aim: true,  desc: '直線5マスの最初の敵に1.4倍のダメージ。防御を無視' },
+  blade:  { name: '鎌鼬',     cost: 4, kind: 'magic', aim: true,  desc: '直線3マスの敵すべてに1.0倍のダメージ。防御を無視' },
+  wave:   { name: '衝撃波',   cost: 5, kind: 'magic', aim: false, desc: '周囲8マスの敵に0.9倍のダメージを与え、1マス押し返す。防御を無視' },
+};
+const TECH_IDS = Object.keys(TECHS);
+const CHAR_KEY = 'erd.char';
+function loadChar() { try { const c = localStorage.getItem(CHAR_KEY); return CHARS[c] ? c : 'warrior'; } catch (_) { return 'warrior'; } }
+function saveChar(c) { try { localStorage.setItem(CHAR_KEY, c); } catch (_) {} }
+let charSel = 'warrior';
+const REGEN_TURNS = 4;      // 何ターンごとにHPが1回復するか
+// 敵の種類。from＝出現し始める階。深い階では新しい3種から選ばれる
+const ENEMY_TYPES = [
+  { id: 'slime',  name: 'スライム', from: 1, hp: 8,  atk: 3, def: 0, hit: 0.85, gear: 'acc' }, // アクセサリーだけ装備する
+  { id: 'bat',    name: 'コウモリ', from: 2, hp: 6,  atk: 3, def: 0, hit: 0.80, erratic: true }, // ふらふら動く
+  { id: 'goblin', name: 'ゴブリン', from: 3, hp: 14, atk: 5, def: 1, hit: 0.85, gear: 'all', uses: ['herb', 'potion'], bagMax: 2, start: ['herb', 0.3] }, // 全部位を装備し、HPが減ると薬草などで回復する
+  { id: 'skel',   name: '骸骨兵',   from: 5, hp: 20, atk: 6, def: 2, hit: 0.85, gear: 'all', uses: ['thunder'], bagMax: 1, start: ['thunder', 0.25] }, // 雷の杖を離れた位置から振る
+  { id: 'golem',  name: 'ゴーレム', from: 8, hp: 34, atk: 9, def: 3, hit: 0.90, slow: true }, // 2ターンに1回行動
+];
+// 階数による強化：HP +15%/階、攻撃 +10%/階（1階が基準）
+const HP_SCALE = 0.15, ATK_SCALE = 0.10;
+const CHASE_TURNS = 20;      // 見失ってから追い続けるターン数
+const ENEMY_HEAL_AT = 0.4;   // このHP割合以下で回復アイテムを使う
+
+// アイテム。w＝出やすさ。効果の数値は仮
+const INV_MAX = 12;
+const ITEM_TYPES = [
+  { id: 'herb',    icon: 'herb',   name: '薬草',         w: 30, desc: 'HPを25回復する。HPが満タンなら最大HPが1上がる。' },
+  { id: 'potion',  icon: 'potion', name: '回復の薬',     w: 10, desc: 'HPを全回復し、最大HPが2上がる。' },
+  { id: 'blast',   icon: 'scroll', name: '爆発の巻物',   w: 12, desc: '見えている敵すべてに、最大HPの半分のダメージを与える。' },
+  { id: 'warp',    icon: 'scroll', name: 'ワープの巻物', w: 12, desc: 'このフロアのどこかへ瞬間移動する。' },
+  { id: 'ether',   icon: 'potion', col: 'heal', name: '気力の水',   w: 12, desc: 'スタミナと魔力をそれぞれ10回復する。' },
+  { id: 'elixir',  icon: 'potion', col: 'heal', name: '気力の秘薬', w: 4, from: 3, desc: 'スタミナと魔力を全回復し、最大値がそれぞれ2上がる。' },
+  { id: 'book',    icon: 'book',   col: 'book', name: '技の書',     w: 3,  desc: '読むと技を覚える。' },
+  { id: 'thunder', icon: 'staff',  name: '雷の杖',       w: 10, aim: true, desc: '選んだ方向にいちばん近い敵へ、雷を落とす。使える回数に限りがある。' },
+];
+// 装備の部位。防具＝盾・頭・胴・脚・足、アクセサリー＝首・腕・帯・踝
+const SLOTS = [
+  { key: 'weapon',   label: '武器',         short: '武器' },
+  { key: 'shield',   label: '盾',           short: '盾' },
+  { key: 'head',     label: '頭',           short: '頭' },
+  { key: 'body',     label: '胴',           short: '胴' },
+  { key: 'legs',     label: 'レギンス',     short: 'レギンス' },
+  { key: 'feet',     label: 'ブーツ',       short: 'ブーツ' },
+  { key: 'pendant',  label: 'ペンダント',   short: 'ペンダント' },
+  { key: 'bracelet', label: 'ブレスレット', short: 'ブレスレット' },
+  { key: 'belt',     label: 'ベルト',       short: 'ベルト' },
+  { key: 'anklet',   label: 'アンクレット', short: 'アンクレット' },
+];
+const ARMOR_SLOTS = ['shield', 'head', 'body', 'legs', 'feet'];
+const ACC_SLOTS = ['pendant', 'bracelet', 'belt', 'anklet'];
+const slotLabel = k => SLOTS.find(s => s.key === k).label;
+
+// 装備。pow＝攻撃（武器）・防御（防具）・効果の強さ（アクセサリー）の基本値、dur＝耐久の範囲、from＝出始める階、col＝色
+const EQUIP_TYPES = [
+  { id: 'stick',   slot: 'weapon',   col: 'weapon',  name: '木の棒',             w: 8, from: 1, pow: 2, dur: [30, 40] },
+  { id: 'sword',   slot: 'weapon',   col: 'weapon',  name: '銅の剣',             w: 6, from: 1, pow: 4, dur: [25, 35] },
+  { id: 'axe',     slot: 'weapon',   col: 'weapon',  name: '鉄の斧',             w: 4, from: 4, pow: 7, dur: [20, 28] },
+  { id: 'wshield', slot: 'shield',   col: 'leather', name: '木の盾',             w: 6, from: 1, pow: 2, dur: [30, 40] },
+  { id: 'ishield', slot: 'shield',   col: 'iron',    name: '鉄の盾',             w: 4, from: 4, pow: 5, dur: [25, 35] },
+  { id: 'lhat',    slot: 'head',     col: 'leather', name: '革の帽子',           w: 4, from: 1, pow: 1, dur: [30, 40] },
+  { id: 'lbody',   slot: 'body',     col: 'leather', name: '革の服',             w: 4, from: 1, pow: 3, dur: [30, 40] },
+  { id: 'llegs',   slot: 'legs',     col: 'leather', name: '革のズボン',         w: 4, from: 1, pow: 2, dur: [30, 40] },
+  { id: 'lboots',  slot: 'feet',     col: 'leather', name: '革のブーツ',         w: 4, from: 1, pow: 1, dur: [30, 40] },
+  { id: 'ihelm',   slot: 'head',     col: 'iron',    name: '鉄の兜',             w: 3, from: 5, pow: 2, dur: [25, 35] },
+  { id: 'ibody',   slot: 'body',     col: 'iron',    name: '鉄の鎧',             w: 3, from: 5, pow: 5, dur: [25, 35] },
+  { id: 'ilegs',   slot: 'legs',     col: 'iron',    name: '鉄のレギンス',       w: 3, from: 5, pow: 4, dur: [25, 35] },
+  { id: 'iboots',  slot: 'feet',     col: 'iron',    name: '鉄のブーツ',         w: 3, from: 5, pow: 2, dur: [25, 35] },
+  { id: 'pend',    slot: 'pendant',  col: 'acc',     name: '癒しのペンダント',   w: 3, from: 2, pow: 1, dur: [15, 25] },
+  { id: 'brace',   slot: 'bracelet', col: 'acc',     name: '力のブレスレット',   w: 3, from: 2, pow: 3, dur: [15, 25] },
+  { id: 'belt',    slot: 'belt',     col: 'acc',     name: '守りのベルト',       w: 3, from: 2, pow: 2, dur: [15, 25] },
+  { id: 'ankle',   slot: 'anklet',   col: 'acc',     name: '疾風のアンクレット', w: 3, from: 2, pow: 3, dur: [15, 25] },
+];
+const EQUIP_DESC = {
+  weapon:   '攻撃力が上がる。敵を攻撃するたびに耐久が1減る。',
+  armor:    '防御力が上がる。攻撃を受けるたびに、装備中の防具すべての耐久が1減る。',
+  pendant:  'HPが自然回復するとき、さらに回復する。発動するたびに耐久が1減る。',
+  bracelet: '敵にダメージを与えるとき、ダメージが増える。発動するたびに耐久が1減る。',
+  belt:     '攻撃を受けるとき、ダメージが減る。発動するたびに耐久が1減る。',
+  anklet:   '敵の攻撃をかわすことがある。発動するたびに耐久が1減る。',
+};
+EQUIP_TYPES.forEach(t => {
+  t.icon = ACC_SLOTS.includes(t.slot) ? 'acc' : t.slot;
+  t.desc = EQUIP_DESC[ARMOR_SLOTS.includes(t.slot) ? 'armor' : t.slot] + '耐久が0になると壊れる。';
+  ITEM_TYPES.push(t);
+});
+// 補正値：-1〜+1。6階ごとに上限が1上がる（最大+3）
+const bonusRange = f => [-1, 1 + Math.min(2, Math.floor(f / 6))];
+const itemsPerFloor = f => Math.min(7, 3 + Math.floor(f / 4));
+const PLAYER_HIT = 0.95;
+// 仮のレベルアップ（手順5で本格的な成長システムに置き換える）
+const LV_UP = { hp: 4, atk: 1 }; // レベルアップごとの自動上昇。さらにスキルポイント1
+const expToNext = lv => Math.round(12 * Math.pow(lv, 1.6));

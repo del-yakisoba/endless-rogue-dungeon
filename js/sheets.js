@@ -1,0 +1,195 @@
+// Endless Rogue Dungeon — 持ち物・装備・スキルの画面とスキルツリーのルール
+// 各ファイルは index.html の順に読み込まれ、トップレベルの宣言を共有する（ビルド不要）
+
+// ===== 持ち物画面 =====
+let invSel = -1;
+let invMode = 'items', eqSel = null;
+function openInv(mode = 'items') {
+  if (dead || paused) return;
+  cancelWalk(); stopRepeat();
+  paused = true; invSel = -1; eqSel = null; invMode = mode;
+  if (mode === 'equip') brokenSlots.clear();
+  renderInv(); renderEqBar();
+  document.getElementById('inv').hidden = false;
+}
+function closeInv() { document.getElementById('inv').hidden = true; paused = false; invSel = -1; eqSel = null; }
+const itemColor = it => COL[it.col || it.icon];
+const durClass = it => it.durNow / it.durMax <= 0.2 ? 'low' : it.durNow / it.durMax <= 0.5 ? 'mid' : '';
+// 装備の効果を短く
+function eqEffect(it) {
+  const v = eqPow(it), a = Math.max(1, v);
+  if (it.slot === 'weapon') return `攻撃${sign(v)}`;
+  if (ARMOR_SLOTS.includes(it.slot)) return `防御${sign(v)}`;
+  return { pendant: `回復+${a}`, bracelet: `与ダメージ+${a}`, belt: `被ダメージ-${a}`, anklet: `回避${a * 5}%` }[it.slot];
+}
+function renderInv() {
+  const items = invMode === 'items', equip = invMode === 'equip', skill = invMode === 'skill';
+  document.getElementById('tabItems').setAttribute('aria-pressed', items);
+  document.getElementById('tabEquip').setAttribute('aria-pressed', equip);
+  document.getElementById('tabSkill').setAttribute('aria-pressed', skill);
+  document.getElementById('invCount').textContent = items ? `${player.inv.length}/${invMax()}` : '';
+  document.getElementById('invStats').textContent = `${CHARS[player.char].name}　攻撃 ${effAtk()}　防御 ${effDef()}　Lv${player.lv}`;
+  const list = document.getElementById('invList');
+  list.hidden = !items;
+  document.getElementById('eqGrid').hidden = !equip;
+  document.getElementById('eqPick').hidden = !equip || !eqSel;
+  document.getElementById('skillView').hidden = !skill;
+  if (!items) document.getElementById('invDetail').hidden = true;
+  if (equip) { renderEquip(); return; }
+  if (skill) { renderSkills(); return; }
+  list.innerHTML = player.inv.length
+    ? player.inv.map((it, i) => `<li><button type="button" data-i="${i}" aria-pressed="${i === invSel}"><i style="background:${itemColor(it)}"></i>${isEquipped(it) ? '<b class="eq">E</b>' : ''}${itemLabel(it)}</button></li>`).join('')
+    : '<li class="inv-empty">何も持っていない。</li>';
+  const det = document.getElementById('invDetail');
+  det.hidden = invSel < 0;
+  if (invSel >= 0) {
+    const it = player.inv[invSel];
+    document.getElementById('invName').textContent = itemLabel(it);
+    document.getElementById('invDesc').textContent = it.desc;
+    document.getElementById('invUse').textContent = it.slot ? (isEquipped(it) ? '外す' : '装備する') : (it.icon === 'scroll' || it.icon === 'book') ? '読む' : it.icon === 'staff' ? '振る' : '飲む';
+    if (it.slot) {
+      document.getElementById('invDesc').textContent = `${slotLabel(it.slot)}／${eqEffect(it)}（基本${it.pow}・補正${sign(it.bonus)}）／耐久 ${it.durNow}/${it.durMax}。${it.desc}`;
+    }
+  }
+}
+
+// ===== スキルツリーのルール =====
+let skillBranch = 0;
+const branches = () => [...SKILLS.warrior, ...SKILLS.mage, ...SKILLS.common]; // どのキャラでも全系統を取れる
+const findNode = id => { for (const b of branches()) { const n = b.nodes.find(n => n.id === id); if (n) return { b, n }; } return null; };
+const spentIn = b => b.nodes.reduce((a, n) => a + R(n.id) * (R(n.id) + 1) / 2, 0);        // 系統に使ったSP（ランクkまでの合計＝1+2+…+k）
+const tierOpen = (b, tier) => spentIn(b) >= TIER_SP[tier - 1] && (tier === 1 || b.nodes.some(n => n.tier === tier - 1 && has(n.id)));
+const sibling = (b, n) => n.opt ? b.nodes.find(m => m.tier === n.tier && m.opt && m.id !== n.id) : null;
+const nextCost = n => R(n.id) + 1;                                                          // 次のランクに必要なSP
+function nodeState(b, n) {
+  if (n.wip) return 'wip';
+  if (n.tech && !player.techs.includes(n.tech) && player.techs.length >= TECH_MAX) return 'full';
+  const sib = sibling(b, n);
+  if (sib && has(sib.id)) return 'blocked';
+  if (R(n.id) >= n.max) return 'max';
+  if (!tierOpen(b, n.tier)) return 'locked';
+  return 'ready';
+}
+const canLearn = (b, n) => nodeState(b, n) === 'ready' && player.sp >= nextCost(n);
+const branchCan = b => b.nodes.some(n => canLearn(b, n));
+
+// ===== スキル画面：系統タブ（キャラ専用の段・共通の段）と、選んだ系統の段の一覧 =====
+function renderSkills() {
+  const bs = branches(), nW = SKILLS.warrior.length, nM = SKILLS.mage.length;
+  if (skillBranch >= bs.length) skillBranch = 0;
+  document.getElementById('skillSp').textContent = player.sp;
+  document.getElementById('skillPassive').textContent = `${CHARS[player.char].name}の固有：${CHARS[player.char].passive}`;
+  const tab = (b, k) => `<button type="button" data-branch="${k}" class="${branchCan(b) ? 'can' : ''}" aria-pressed="${k === skillBranch}">${b.name}<small>使用${spentIn(b)}</small></button>`;
+  document.getElementById('skillTabs').innerHTML =
+    `<div class="skill-tabrow own"><span>戦士系</span>${bs.slice(0, nW).map((b, k) => tab(b, k)).join('')}</div>` +
+    `<div class="skill-tabrow own"><span>魔法系</span>${bs.slice(nW, nW + nM).map((b, k) => tab(b, k + nW)).join('')}</div>` +
+    `<div class="skill-tabrow common"><span>共通</span>${bs.slice(nW + nM).map((b, k) => tab(b, k + nW + nM)).join('')}</div>`;
+  const b = bs[skillBranch], spent = spentIn(b);
+  const nextTier = [2, 3, 4, 5].find(t => spent < TIER_SP[t - 1]);
+  document.getElementById('skillBranchInfo').textContent =
+    `${b.name}に使ったSPの合計：${spent}` + (nextTier ? `　→ あと${TIER_SP[nextTier - 1] - spent}SP使うと${nextTier}段目が開く` : '　→ 全段が開いている');
+  let html = '';
+  for (let t = 1; t <= 5; t++) {
+    const ns = b.nodes.filter(n => n.tier === t);
+    const open = tierOpen(b, t);
+    const need = Math.max(0, TIER_SP[t - 1] - spent);
+    const lock = open ? '' : need > 0 ? `この系統にあと${need}SP使うと開く` : `${t - 1}段目を取ると開く`;
+    html += `<li class="skill-tier ${open ? '' : 'closed'}"><span class="tier">${t}</span><span class="tier-note">${t}段目${
+      ns.length > 1 ? '（どちらか1つだけ）' : ''}${lock ? '　' + lock : ''}</span></li>`;
+    for (const n of ns) {
+      const st = nodeState(b, n), r = R(n.id), cost = nextCost(n);
+      let right;
+      if (st === 'wip') right = '<span class="state">準備中</span>';
+      else if (st === 'blocked') right = `<span class="state">${sibling(b, n).name}を選択</span>`;
+      else if (st === 'max') right = '<span class="state">最大</span>';
+      else if (st === 'full') right = '<span class="state">技の枠がいっぱい</span>';
+      else if (st === 'locked') right = '<span class="state">未開放</span>';
+      else right = `<button type="button" data-learn="${n.id}" ${player.sp >= cost ? '' : 'disabled'}>${r ? '強化' : '習得'}（${cost}SP）</button>`;
+      const cls = r ? 'learned' : st === 'ready' ? 'ready' : 'locked';
+      html += `<li class="skill-step ${cls} ${st}"><span class="tier">${r ? '✓' : (n.opt || '・')}</span><div class="txt"><b>${n.name} <em>ランク${r}/${n.max === INF ? '∞' : n.max}</em>${n.active ? ' <i class="tag">手動</i>' : ''}</b><small>${n.desc}${n.max > 1 && !n.desc.includes('ランク') ? '（ランクが1上がるごとに、この効果が加わる）' : ''}</small></div>${right}</li>`;
+    }
+  }
+  document.getElementById('skillSteps').innerHTML = html;
+}
+// 習得・強化はターンを使わない
+function learnSkill(id) {
+  const { b, n } = findNode(id);
+  if (!canLearn(b, n)) return;
+  if (n.tech && !player.techs.includes(n.tech)) { player.techs.push(n.tech); addLog(`技「${TECHS[n.tech].name}」を覚えた！`); }
+  const cost = nextCost(n);
+  player.sp -= cost; player.skills.set(id, R(id) + 1);
+  if (id === 'c_sv1') { player.maxHp += 4; player.hp += 4; }                // 頑健
+  if (id === 'm_th2') player.inv.forEach(boostStaff);                       // 充填：持っている杖にも
+  if (id === 'w_def4' || id === 'm_tm4') player.guts++;                    // 不屈・延命：今の階から使える
+  if (id === 'm_gd3b') player.barrier++;                                   // 障壁
+  addLog(R(id) === 1 ? `スキル「${n.name}」を習得した。` : `スキル「${n.name}」をランク${R(id)}に強化した。`);
+  renderInv(); draw();
+}
+
+// 装備タブ：10部位の一覧と、選んだ部位の付け替え
+function renderEquip() {
+  document.getElementById('eqGrid').innerHTML = SLOTS.map(sl => {
+    const it = player.eq[sl.key];
+    const body = it
+      ? `<span>${itemName(it)}</span><small>${eqEffect(it)}・耐久 ${it.durNow}/${it.durMax}</small><div class="durbar"><b class="${durClass(it)}" style="width:${it.durNow / it.durMax * 100}%"></b></div>`
+      : `<span>なし</span><small>&nbsp;</small><div class="durbar"></div>`;
+    return `<button type="button" class="eq-slot ${it ? '' : 'empty'}" data-slot="${sl.key}" aria-pressed="${eqSel === sl.key}"><small>${sl.label}</small>${body}</button>`;
+  }).join('');
+  if (!eqSel) return;
+  const cur = player.eq[eqSel];
+  const cands = player.inv.map((it, i) => ({ it, i })).filter(({ it }) => it.slot === eqSel && it !== cur);
+  document.getElementById('eqPickTitle').textContent = cur ? `${slotLabel(eqSel)}：${itemName(cur)}（${eqEffect(cur)}・耐久${cur.durNow}/${cur.durMax}）` : `${slotLabel(eqSel)}：なし`;
+  document.getElementById('eqPickDesc').textContent = cur ? cur.desc : '';
+  document.getElementById('eqPickSub').textContent = cur ? '付け替える' : '装備する';
+  document.getElementById('eqPickList').innerHTML = cands.length
+    ? cands.map(({ it, i }) => `<li><button type="button" data-i="${i}"><i style="background:${itemColor(it)}"></i>${itemName(it)}　<small>${eqEffect(it)}・耐久${it.durNow}</small></button></li>`).join('')
+    : '<li class="inv-empty">この部位の装備を持っていない。</li>';
+  document.getElementById('eqUnequip').parentElement.hidden = !cur;
+  document.getElementById('eqUnequip').textContent = cur ? `${itemName(cur)}を外す` : '外す';
+}
+
+// 常に見える装備バー：部位ごとの耐久を色で表示し、壊れた部位は装備画面を開くまで赤く残す
+function renderEqBar() {
+  const chip = sl => {
+    const it = player.eq[sl.key], broken = brokenSlots.has(sl.key);
+    const bar = it ? `<i><b class="${durClass(it)}" style="width:${it.durNow / it.durMax * 100}%"></b></i>` : '<i></i>';
+    const title = broken ? `${sl.label}：壊れた` : it ? `${sl.label}：${itemName(it)} 耐久${it.durNow}/${it.durMax}` : `${sl.label}：なし`;
+    return `<button type="button" class="chip ${it ? 'on' : ''} ${broken ? 'broken' : ''}" data-slot="${sl.key}" aria-label="${title}">${broken ? '× ' + sl.short : sl.short}${bar}</button>`;
+  };
+  const gear = SLOTS.filter(sl => !ACC_SLOTS.includes(sl.key)), acc = SLOTS.filter(sl => ACC_SLOTS.includes(sl.key));
+  document.getElementById('eqbar').innerHTML =
+    `<div class="eqrow gear">${gear.map(chip).join('')}</div><div class="eqrow acc">${acc.map(chip).join('')}</div>`;
+}
+
+let skipEnemyTurn = false; // 時の砂・鬼神で、敵のターンを飛ばす
+function endTurn(moved) {
+  const before = visibleEnemies();
+  turn++;
+  if (turn % REGEN_TURNS === 0 && player.hp < player.maxHp) {
+    player.hp = Math.min(player.maxHp, player.hp + 1 + R('c_sv2'));               // 自然治癒
+    if (player.eq.pendant) { player.hp = Math.min(player.maxHp, player.hp + accVal('pendant')); wear('pendant'); } // 癒しのペンダント
+  }
+  if (has('m_mp5b')) {                                                            // 秘術：回数0の杖が少しずつ戻る
+    const every = Math.max(3, 15 - 2 * (R('m_mp5b') - 1));
+    for (const st of player.inv) if (st.charges === 0) { st.arcane = (st.arcane || 0) + 1; if (st.arcane >= every) { st.charges = 1; st.arcane = 0; addLog(`秘術！ ${st.name}の回数が1戻った。`); } }
+  }
+  if (!skipEnemyTurn && player.hp <= player.maxHp * 0.5 && chance(0.1 * R('w_fur5a'))) { skipEnemyTurn = true; addLog('鬼神！　もう一度動ける。'); } // 鬼神
+  computeVis();
+  if (skipEnemyTurn) skipEnemyTurn = false; else enemiesAct();
+  if (player.hp <= 0) { gameOver(); return; }
+  const after = visibleEnemies();
+  const newcomer = after.find(e => !before.includes(e));
+  if (newcomer) { addLog(`${newcomer.name}が現れた！`); interrupt = true; }
+  const onStairs = player.x === stairs.x && player.y === stairs.y;
+  if (onStairs && moved) { addLog('階段がある。'); interrupt = true; }
+  document.getElementById('descend').hidden = !onStairs;
+  draw();
+}
+
+function gameOver() {
+  dead = true; cancelWalk(); stopRepeat();
+  addLog(`B${floor}F で力尽きた…`);
+  document.getElementById('descend').hidden = true;
+  showOverlay('over');
+  draw();
+}

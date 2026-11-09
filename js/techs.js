@@ -1,0 +1,94 @@
+// Endless Rogue Dungeon — 技と技パネル
+// 各ファイルは index.html の順に読み込まれ、トップレベルの宣言を共有する（ビルド不要）
+
+// ===== 技 =====
+const GAUGES = { st: { name: 'スタミナ', short: 'ST', max: 'maxSt' }, mp: { name: '魔力', short: 'MP', max: 'maxMp' } };
+const techGauge = t => t.kind === 'magic' ? 'mp' : 'st';
+const canPay = t => player[techGauge(t)] >= t.cost;
+function restoreGauge(g, n) { const max = player[GAUGES[g].max]; const h = Math.max(0, Math.min(n, max - player[g])); player[g] += h; return h; }
+function rushPath(dx, dy) {                       // 突進：踏み込めるマス（最大2）
+  const out = []; let x = player.x, y = player.y;
+  for (let n = 0; n < 2; n++) {
+    if (!canStep(x, y, dx, dy) || occupied(x + dx, y + dy)) break;
+    x += dx; y += dy; out.push([x, y]);
+  }
+  return out;
+}
+// 効果範囲（方向を選ぶ間だけ表示）。最後のマスに敵がいれば当たる敵として枠を付ける
+function techRange(id, dx, dy) {
+  const fx = player.x + dx, fy = player.y + dy, front = canStep(player.x, player.y, dx, dy) ? [[fx, fy]] : [];
+  if (id === 'smash') return front;
+  if (id === 'thrust') return front.length && canStep(fx, fy, dx, dy) ? [[fx, fy], [fx + dx, fy + dy]] : front;
+  if (id === 'rush') {
+    const p = rushPath(dx, dy), [lx, ly] = p.length ? p[p.length - 1] : [player.x, player.y];
+    return canStep(lx, ly, dx, dy) ? [...p, [lx + dx, ly + dy]] : p;
+  }
+  if (id === 'bolt') return rayTiles(dx, dy, 5);
+  if (id === 'blade') return rayTiles(dx, dy, 3, true);
+  return [];
+}
+const TECH_NODE = {}; SKILLS.common.forEach(b => b.nodes.forEach(n => { if (n.tech) TECH_NODE[n.tech] = n.id; }));
+const BOOK_BOOST_MAX = 5;
+const techBoost = id => 1 + 0.1 * (R(TECH_NODE[id]) + ((player.techBook || {})[id] || 0)); // スキルツリー「技」のランク＋技の書での強化
+function techHit(e, mult, magic, label) {
+  if (!e || !enemies.includes(e)) return;
+  let base = effAtk() * mult;
+  if (magic && isMage()) base *= 1.3;                                             // 魔法使いの固有：魔法の技1.3倍
+  const d = calcDamage(base, magic ? 0 : eDefVsPlayer(e));
+  e.hp -= d; popup(e.x, e.y, d, magic ? COL.heal : COL.accent);
+  if (e.hp <= 0) killEnemy(e, `${label}！ ${e.name}に${d}のダメージ。`);
+  else addLog(`${label}！ ${e.name}に${d}のダメージ。`);
+}
+function useTech(id, dir) {
+  const t = TECHS[id];
+  const gk = techGauge(t);
+  if (!canPay(t)) { addLog(`${GAUGES[gk].name}が足りない。`); return; }
+  player[gk] -= t.cost;
+  if (t.kind === 'phys' && !(has('w_tec1') && chance(0.1 * R('w_tec1')))) wear('weapon');
+  const [dx, dy] = dir;
+  const around = () => DIRS.filter(([ax, ay]) => canStep(player.x, player.y, ax, ay)).map(([ax, ay]) => enemyAt(player.x + ax, player.y + ay)).filter(Boolean);
+  const hitsBefore = enemies.length;
+  if (id === 'spin' || id === 'wave') {
+    const targets = around();
+    if (!targets.length) addLog(`${t.name}！　しかし周りに敵はいなかった。`);
+    for (const e of targets) {
+      techHit(e, (id === 'spin' ? 1.0 : 0.9) * techBoost(id), t.kind === 'magic', t.name);
+      if (id === 'wave' && enemies.includes(e)) {                                   // 押し返す
+        const px = Math.sign(e.x - player.x), py = Math.sign(e.y - player.y);
+        if (canStep(e.x, e.y, px, py) && !occupied(e.x + px, e.y + py)) { e.x += px; e.y += py; }
+      }
+    }
+    return;
+  }
+  if (id === 'rush') {
+    const p = rushPath(dx, dy);
+    if (p.length) { [player.x, player.y] = p[p.length - 1]; computeVis(); }
+  }
+  const tiles = id === 'rush' ? (canStep(player.x, player.y, dx, dy) ? [[player.x + dx, player.y + dy]] : []) : techRange(id, dx, dy);
+  const mult = { smash: 1.6, rush: 1.3, thrust: 1.2, bolt: 1.4, blade: 1.0 }[id] * techBoost(id);
+  const targets = (id === 'smash' || id === 'rush' || id === 'bolt') ? [enemyAt(...(tiles[tiles.length - 1] || [-1, -1]))].filter(Boolean)
+    : tiles.map(([x, y]) => enemyAt(x, y)).filter(Boolean);
+  if (!targets.length) addLog(`${t.name}！　しかし何にも当たらなかった。`);
+  for (const e of targets) techHit(e, mult, t.kind === 'magic', t.name);
+  if (id === 'rush') pickUp();
+}
+
+// ===== 技パネル：4つの技から選ぶ／技の書で5つ目を覚えるときに忘れる技を選ぶ =====
+let techMode = null;
+function openTechPanel() {
+  if (dead) return;
+  cancelWalk(); stopRepeat();
+  techMode = 'use'; paused = true;
+  renderTechPanel();
+  document.getElementById('techPanel').hidden = false;
+}
+function closeTechPanel() { document.getElementById('techPanel').hidden = true; if (techMode) paused = false; techMode = null; }
+function renderTechPanel() {
+  document.getElementById('techGauge').textContent = `ST ${player.st}/${player.maxSt}　MP ${player.mp}/${player.maxMp}`;
+  const card = (id, attr, dis) => { const t = TECHS[id]; return `<button type="button" ${attr}="${id}" ${dis ? 'disabled' : ''}><span>${t.name}${techBoost(id) > 1 ? ` +${Math.round((techBoost(id) - 1) * 100)}%` : ''}<em>${GAUGES[techGauge(t)].short} ${t.cost}</em></span><small>${t.desc}</small></button>`; };
+  document.getElementById('techTitle').textContent = '技';
+  let html = '';
+  for (let k = 0; k < TECH_MAX; k++) { const id = player.techs[k]; html += id ? card(id, 'data-tech', !canPay(TECHS[id])) : '<div class="empty">空き（技の書かスキルツリーの「技」で覚える）</div>'; }
+  document.getElementById('techGrid').innerHTML = html;
+  document.getElementById('techNote').textContent = '技を使うと1ターン経過。物理の技はスタミナ、魔法の技は魔力を使う。どちらも自然には回復せず、階を降りると最大値の1割、気力の水などで回復する。';
+}

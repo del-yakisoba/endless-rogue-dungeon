@@ -1,0 +1,292 @@
+// Endless Rogue Dungeon — ダメージ表示・ログ・描画
+// 各ファイルは index.html の順に読み込まれ、トップレベルの宣言を共有する（ビルド不要）
+
+// ===== ダメージ表示 =====
+let fxRaf = null;
+function popup(x, y, text, color) {
+  fx.push({ x, y, text: String(text), color, t0: performance.now() });
+  if (!fxRaf) fxRaf = requestAnimationFrame(fxLoop);
+}
+function fxLoop() {
+  const now = performance.now();
+  fx = fx.filter(f => now - f.t0 < 700);
+  draw();
+  fxRaf = fx.length ? requestAnimationFrame(fxLoop) : null;
+}
+const visibleEnemies = () => enemies.filter(e => vis.has(idx(e.x, e.y)));
+
+// ===== ログ =====
+function addLog(t) { logs.push(t); if (logs.length > 3) logs.shift(); renderLog(); }
+function renderLog() { document.getElementById('log').innerHTML = logs.map(t => `<div>${t}</div>`).join(''); }
+
+// ===== 描画 =====
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const css = getComputedStyle(document.documentElement);
+const C = k => css.getPropertyValue(k).trim();
+const COL = { floor: C('--floor'), cor: C('--floor-cor'), wall: C('--wall'), edge: C('--wall-edge'), accent: C('--accent'), slime: C('--slime'), bat: C('--e-bat'), goblin: C('--e-goblin'), skel: C('--e-skel'), golem: C('--e-golem'), herb: C('--i-herb'), potion: C('--i-potion'), scroll: C('--i-scroll'), staff: C('--i-staff'), weapon: C('--i-weapon'), shield: C('--i-shield'), leather: C('--i-leather'), iron: C('--i-iron'), acc: C('--i-acc'), book: C('--i-book'), heal: C('--heal'), aim: C('--aim'), fg: C('--fg'), hp: C('--hp'), muted: C('--muted') };
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  draw();
+}
+
+function draw() {
+  if (!map) return;
+  const cw = cv.width, ch = cv.height;
+  ctx.fillStyle = COL.wall; ctx.fillRect(0, 0, cw, ch);
+  const ts = Math.floor(cw / VIEW_TILES);
+  const ox = Math.round(cw / 2 - (player.x + 0.5) * ts), oy = Math.round(ch / 2 - (player.y + 0.5) * ts);
+  const x0 = Math.max(0, Math.floor(-ox / ts)), x1 = Math.min(W - 1, Math.ceil((cw - ox) / ts));
+  const y0 = Math.max(0, Math.floor(-oy / ts)), y1 = Math.min(H - 1, Math.ceil((ch - oy) / ts));
+  const g = Math.max(1, Math.round(ts / 24));
+  view = { ox, oy, ts };
+
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const k = idx(x, y); if (!seen.has(k)) continue;
+    const px = ox + x * ts, py = oy + y * ts;
+    if (map[y][x] === FLOOR) {
+      ctx.fillStyle = roomOf[y][x] >= 0 ? COL.floor : COL.cor;
+      ctx.fillRect(px + g, py + g, ts - g * 2, ts - g * 2);
+    } else {
+      ctx.fillStyle = COL.wall; ctx.fillRect(px, py, ts, ts);
+      // 床に面した側だけ縁を明るく
+      ctx.fillStyle = COL.edge;
+      if (walkable(x, y + 1)) ctx.fillRect(px, py + ts - g * 3, ts, g * 3);
+      if (walkable(x, y - 1)) ctx.fillRect(px, py, ts, g);
+      if (walkable(x - 1, y)) ctx.fillRect(px, py, g, ts);
+      if (walkable(x + 1, y)) ctx.fillRect(px + ts - g, py, g, ts);
+    }
+    if (x === stairs.x && y === stairs.y) drawStairs(px, py, ts, g);
+    if (!vis.has(k)) { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(px, py, ts, ts); }
+  }
+
+  // アイテム（一度見た場所のもの）
+  for (const it of items) {
+    if (!seen.has(idx(it.x, it.y))) continue;
+    drawItem(it, ox + it.x * ts, oy + it.y * ts, ts, g, vis.has(idx(it.x, it.y)));
+  }
+
+  // 敵（見えているものだけ）
+  for (const e of enemies) {
+    if (!vis.has(idx(e.x, e.y))) continue;
+    drawEnemy(e, ox + e.x * ts, oy + e.y * ts, ts, g);
+    drawEnemyGear(e, ox + e.x * ts, oy + e.y * ts, ts, g);
+    if (has('m_tm2') && canZapPlayer(e)) { ctx.strokeStyle = COL.aim; ctx.lineWidth = g * 2; ctx.strokeRect(ox + e.x * ts + g, oy + e.y * ts + g, ts - g * 2, ts - g * 2); } // 予知
+    if (e.hp < e.maxHp) { // 傷ついた敵だけHPバー
+      const bw = ts * 0.7, bx = ox + e.x * ts + (ts - bw) / 2, bby = oy + e.y * ts + g * 2;
+      ctx.fillStyle = COL.wall; ctx.fillRect(bx, bby, bw, g * 3);
+      ctx.fillStyle = COL.hp; ctx.fillRect(bx, bby, bw * e.hp / e.maxHp, g * 3);
+    }
+  }
+
+  // 自動移動の目的地
+  if (walkTarget) {
+    ctx.strokeStyle = COL.accent; ctx.lineWidth = g * 2;
+    ctx.strokeRect(ox + walkTarget.x * ts + g * 2, oy + walkTarget.y * ts + g * 2, ts - g * 4, ts - g * 4);
+  }
+
+  // 方向指定アイテムの選択中：8方向の効果範囲を薄く、選んでいる方向を明るいオレンジで表示
+  if (pendingAim && aimDir) {
+    const it = pendingAim.kind === 'item' ? player.inv[pendingAim.i] : null;
+    for (const [dx, dy] of DIRS) {
+      const sel = dx === aimDir[0] && dy === aimDir[1];
+      const tiles = it ? itemRange(it, dx, dy) : techRange(pendingAim.id, dx, dy);
+      ctx.fillStyle = COL.aim;
+      tiles.forEach(([x, y], n) => {
+        ctx.globalAlpha = sel ? 0.55 : 0.14;
+        ctx.fillRect(ox + x * ts + g, oy + y * ts + g, ts - g * 2, ts - g * 2);
+        if (sel && n === tiles.length - 1 && enemyAt(x, y)) { // 当たる敵を枠で強調
+          ctx.globalAlpha = 1; ctx.strokeStyle = COL.aim; ctx.lineWidth = g * 3;
+          ctx.strokeRect(ox + x * ts + g * 1.5, oy + y * ts + g * 1.5, ts - g * 3, ts - g * 3);
+        }
+      });
+    }
+    ctx.globalAlpha = 1;
+  } else if (aimDir) {
+  // 攻撃方向の選択中：周囲8マスを表示し、選んだマスを強調
+    for (const [dx, dy] of DIRS) {
+      const sel = dx === aimDir[0] && dy === aimDir[1];
+      const px = ox + (player.x + dx) * ts, py = oy + (player.y + dy) * ts;
+      ctx.fillStyle = sel ? 'rgba(233,163,62,0.45)' : 'rgba(233,163,62,0.10)';
+      ctx.fillRect(px + g, py + g, ts - g * 2, ts - g * 2);
+      if (sel) { ctx.strokeStyle = COL.accent; ctx.lineWidth = g * 2; ctx.strokeRect(px + g, py + g, ts - g * 2, ts - g * 2); }
+    }
+  }
+
+  // プレイヤー
+  const pcx = ox + (player.x + 0.5) * ts, pcy = oy + (player.y + 0.5) * ts;
+  ctx.fillStyle = COL.accent;
+  ctx.beginPath(); ctx.arc(pcx, pcy, ts * 0.34, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = COL.wall; ctx.font = `${Math.round(ts * 0.42)}px DotGothic16, monospace`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('@', pcx, pcy + g);
+  // 向き（小さな三角）
+  {
+    const [fx_, fy_] = player.dir, len = Math.hypot(fx_, fy_), ux = fx_ / len, uy = fy_ / len;
+    const tipX = pcx + ux * ts * 0.48, tipY = pcy + uy * ts * 0.48, bx = pcx + ux * ts * 0.34, by2 = pcy + uy * ts * 0.34;
+    ctx.fillStyle = COL.accent; ctx.beginPath();
+    ctx.moveTo(tipX, tipY); ctx.lineTo(bx - uy * ts * 0.1, by2 + ux * ts * 0.1); ctx.lineTo(bx + uy * ts * 0.1, by2 - ux * ts * 0.1);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // ダメージの数字（上に浮かんで消える）
+  const now = performance.now();
+  ctx.font = `${Math.round(ts * 0.4)}px DotGothic16, monospace`;
+  for (const f of fx) {
+    const p = Math.min(1, (now - f.t0) / 700);
+    ctx.globalAlpha = 1 - p * p;
+    ctx.fillStyle = COL.wall; ctx.fillText(f.text, ox + (f.x + 0.5) * ts + g, oy + (f.y + 0.1 - p * 0.4) * ts + g);
+    ctx.fillStyle = f.color; ctx.fillText(f.text, ox + (f.x + 0.5) * ts, oy + (f.y + 0.1 - p * 0.4) * ts);
+  }
+  ctx.globalAlpha = 1;
+
+  drawMinimap(cw);
+}
+
+function drawEnemy(e, px, py, ts, g) {
+  const cx = px + ts / 2, cy = py + ts / 2;
+  const eyes = (y, sp, col) => { ctx.fillStyle = col || COL.wall; ctx.fillRect(cx - sp - g, y, g * 2, g * 3); ctx.fillRect(cx + sp - g, y, g * 2, g * 3); };
+  ctx.fillStyle = COL[e.id];
+  if (e.id === 'slime') {
+    const by = py + ts * 0.85, r = ts * 0.36;
+    ctx.beginPath(); ctx.moveTo(cx - r, by); ctx.quadraticCurveTo(cx - r, by - r * 1.7, cx, by - r * 1.7);
+    ctx.quadraticCurveTo(cx + r, by - r * 1.7, cx + r, by); ctx.closePath(); ctx.fill();
+    eyes(by - r * 0.95, r * 0.38);
+  } else if (e.id === 'bat') {
+    ctx.beginPath();
+    ctx.moveTo(px + ts * 0.08, py + ts * 0.35); ctx.lineTo(cx, py + ts * 0.62); ctx.lineTo(px + ts * 0.92, py + ts * 0.35);
+    ctx.lineTo(cx + ts * 0.12, py + ts * 0.48); ctx.lineTo(cx, py + ts * 0.3); ctx.lineTo(cx - ts * 0.12, py + ts * 0.48);
+    ctx.closePath(); ctx.fill();
+    eyes(py + ts * 0.4, ts * 0.05, COL.hp);
+  } else if (e.id === 'goblin') {
+    ctx.fillRect(px + ts * 0.26, py + ts * 0.22, ts * 0.48, ts * 0.42);           // 頭
+    ctx.beginPath(); ctx.moveTo(px + ts * 0.26, py + ts * 0.3); ctx.lineTo(px + ts * 0.1, py + ts * 0.22); ctx.lineTo(px + ts * 0.26, py + ts * 0.42); ctx.fill(); // 耳
+    ctx.beginPath(); ctx.moveTo(px + ts * 0.74, py + ts * 0.3); ctx.lineTo(px + ts * 0.9, py + ts * 0.22); ctx.lineTo(px + ts * 0.74, py + ts * 0.42); ctx.fill();
+    ctx.fillRect(px + ts * 0.32, py + ts * 0.64, ts * 0.36, ts * 0.22);           // 体
+    eyes(py + ts * 0.36, ts * 0.1);
+  } else if (e.id === 'skel') {
+    ctx.beginPath(); ctx.arc(cx, py + ts * 0.36, ts * 0.22, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(px + ts * 0.36, py + ts * 0.5, ts * 0.28, ts * 0.14);            // あご
+    ctx.fillRect(cx - g, py + ts * 0.64, g * 2, ts * 0.24);                        // 背骨
+    ctx.fillRect(px + ts * 0.32, py + ts * 0.7, ts * 0.36, g * 2);                 // 肋骨
+    ctx.fillStyle = COL.wall;
+    ctx.fillRect(cx - ts * 0.13, py + ts * 0.3, ts * 0.09, ts * 0.09); ctx.fillRect(cx + ts * 0.04, py + ts * 0.3, ts * 0.09, ts * 0.09);
+  } else if (e.id === 'golem') {
+    ctx.fillRect(px + ts * 0.14, py + ts * 0.3, ts * 0.72, ts * 0.58);            // 胴
+    ctx.fillRect(px + ts * 0.3, py + ts * 0.1, ts * 0.4, ts * 0.24);              // 頭
+    ctx.fillStyle = COL.wall; ctx.fillRect(px + ts * 0.14, py + ts * 0.56, ts * 0.72, g);  // 石の継ぎ目
+    eyes(py + ts * 0.18, ts * 0.08, COL.accent);
+  }
+}
+
+function drawItem(it, px, py, ts, g, lit) {
+  ctx.globalAlpha = lit ? 1 : 0.5;
+  ctx.fillStyle = COL[it.col || it.icon];
+  const cx = px + ts / 2, cy = py + ts / 2;
+  if (it.icon === 'herb') {
+    ctx.beginPath(); ctx.ellipse(cx, cy, ts * 0.2, ts * 0.11, -0.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(cx - ts * 0.2, cy + ts * 0.1, ts * 0.2, g * 2);
+  } else if (it.icon === 'potion') {
+    ctx.beginPath(); ctx.arc(cx, cy + ts * 0.06, ts * 0.17, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(cx - ts * 0.06, cy - ts * 0.24, ts * 0.12, ts * 0.16);
+  } else if (it.icon === 'scroll') {
+    ctx.fillRect(px + ts * 0.26, py + ts * 0.3, ts * 0.48, ts * 0.4);
+    ctx.fillStyle = COL.muted; ctx.fillRect(px + ts * 0.22, py + ts * 0.26, ts * 0.56, g * 2); ctx.fillRect(px + ts * 0.22, py + ts * 0.68, ts * 0.56, g * 2);
+  } else if (it.icon === 'weapon') {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.8);
+    ctx.fillRect(-ts * 0.08, -g * 1.5, ts * 0.38, g * 3);                 // 刃
+    ctx.fillStyle = COL.staff; ctx.fillRect(-ts * 0.28, -g, ts * 0.18, g * 2); // 柄
+    ctx.fillRect(-ts * 0.1, -ts * 0.1, g * 2, ts * 0.2);                  // つば
+    ctx.restore();
+  } else if (it.icon === 'head') {
+    ctx.beginPath(); ctx.arc(cx, cy + ts * 0.06, ts * 0.22, Math.PI, 0); ctx.fill();
+    ctx.fillRect(cx - ts * 0.26, cy + ts * 0.04, ts * 0.52, ts * 0.08);
+  } else if (it.icon === 'body') {
+    ctx.fillRect(cx - ts * 0.24, cy - ts * 0.22, ts * 0.48, ts * 0.14);   // 肩
+    ctx.fillRect(cx - ts * 0.17, cy - ts * 0.1, ts * 0.34, ts * 0.32);    // 胴
+  } else if (it.icon === 'legs') {
+    ctx.fillRect(cx - ts * 0.18, cy - ts * 0.22, ts * 0.36, ts * 0.1);
+    ctx.fillRect(cx - ts * 0.18, cy - ts * 0.12, ts * 0.14, ts * 0.36); ctx.fillRect(cx + ts * 0.04, cy - ts * 0.12, ts * 0.14, ts * 0.36);
+  } else if (it.icon === 'feet') {
+    ctx.fillRect(cx - ts * 0.2, cy - ts * 0.18, ts * 0.12, ts * 0.3); ctx.fillRect(cx - ts * 0.2, cy + ts * 0.06, ts * 0.22, ts * 0.1);
+    ctx.fillRect(cx + ts * 0.04, cy - ts * 0.18, ts * 0.12, ts * 0.3); ctx.fillRect(cx + ts * 0.04, cy + ts * 0.06, ts * 0.22, ts * 0.1);
+  } else if (it.icon === 'acc') {
+    ctx.strokeStyle = COL.acc; ctx.lineWidth = g * 2;
+    ctx.beginPath(); ctx.arc(cx, cy + ts * 0.04, ts * 0.17, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = COL.heal; ctx.beginPath(); ctx.arc(cx, cy - ts * 0.13, ts * 0.07, 0, Math.PI * 2); ctx.fill();
+  } else if (it.icon === 'shield') {
+    ctx.beginPath(); ctx.moveTo(cx - ts * 0.2, cy - ts * 0.22); ctx.lineTo(cx + ts * 0.2, cy - ts * 0.22);
+    ctx.lineTo(cx + ts * 0.2, cy + ts * 0.02); ctx.lineTo(cx, cy + ts * 0.24); ctx.lineTo(cx - ts * 0.2, cy + ts * 0.02); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = COL.wall; ctx.fillRect(cx - g, cy - ts * 0.16, g * 2, ts * 0.3);
+  } else if (it.icon === 'book') {
+    ctx.fillRect(cx - ts * 0.2, cy - ts * 0.22, ts * 0.4, ts * 0.44);
+    ctx.fillStyle = COL.wall; ctx.fillRect(cx - ts * 0.13, cy - ts * 0.22, g * 1.5, ts * 0.44);
+    ctx.fillStyle = COL.acc; ctx.fillRect(cx - ts * 0.04, cy - ts * 0.06, ts * 0.16, g * 2);
+  } else if (it.icon === 'staff') {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.8);
+    ctx.fillRect(-ts * 0.3, -g, ts * 0.52, g * 2.5);
+    ctx.fillStyle = COL.accent; ctx.beginPath(); ctx.arc(ts * 0.26, 0, ts * 0.08, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// 装備している敵の印：武器＝右上の刃、防具＝左上の青い四角、アクセサリー＝右下の金の点
+function drawEnemyGear(e, px, py, ts, g) {
+  if (e.eq.weapon) {
+    ctx.save(); ctx.translate(px + ts * 0.82, py + ts * 0.2); ctx.rotate(-0.8);
+    ctx.fillStyle = COL.weapon; ctx.fillRect(-ts * 0.12, -g, ts * 0.24, g * 2); ctx.restore();
+  }
+  if (ARMOR_SLOTS.some(k => e.eq[k])) { ctx.fillStyle = COL.shield; ctx.fillRect(px + ts * 0.08, py + ts * 0.1, ts * 0.13, ts * 0.13); }
+  if (e.bag.length) { ctx.fillStyle = COL.herb; ctx.beginPath(); ctx.arc(px + ts * 0.16, py + ts * 0.84, ts * 0.07, 0, Math.PI * 2); ctx.fill(); }
+  if (ACC_SLOTS.some(k => e.eq[k])) { ctx.fillStyle = COL.acc; ctx.beginPath(); ctx.arc(px + ts * 0.84, py + ts * 0.84, ts * 0.07, 0, Math.PI * 2); ctx.fill(); }
+}
+
+function drawStairs(px, py, ts, g) {
+  ctx.fillStyle = COL.wall; ctx.fillRect(px + ts * 0.18, py + ts * 0.18, ts * 0.64, ts * 0.64);
+  ctx.fillStyle = COL.muted;
+  for (let i = 0; i < 3; i++) {
+    const w = ts * (0.56 - i * 0.14);
+    ctx.fillRect(px + ts * 0.22, py + ts * (0.26 + i * 0.18), w, g * 2);
+  }
+}
+
+function drawMinimap(cw) {
+  const s = Math.max(2, Math.floor(cw / 160)), mw = W * s, mx = cw - mw - s * 3, my = s * 3;
+  for (const k of seen) {
+    const x = k % W, y = (k / W) | 0;
+    if (map[y][x] !== FLOOR) continue;
+    ctx.fillStyle = 'rgba(160,170,190,0.35)'; ctx.fillRect(mx + x * s, my + y * s, s, s);
+  }
+  if (seen.has(idx(stairs.x, stairs.y)) || has('c_ex5b')) { ctx.fillStyle = COL.fg; ctx.fillRect(mx + stairs.x * s - s / 2, my + stairs.y * s - s / 2, s * 2, s * 2); } // 近道
+  for (const it of items) if (seen.has(idx(it.x, it.y)) || has('c_ex1')) { ctx.fillStyle = COL.heal; ctx.fillRect(mx + it.x * s, my + it.y * s, s, s); } // 地図読み
+  const sense = 3 * R('c_ex4');                                                   // 気配察知
+  for (const e of enemies) if (seenBy(e) || (sense && cheb(e.x, e.y, player.x, player.y) <= sense)) { ctx.fillStyle = COL[e.id]; ctx.fillRect(mx + e.x * s, my + e.y * s, s, s); }
+  ctx.fillStyle = COL.accent; ctx.fillRect(mx + player.x * s - s / 2, my + player.y * s - s / 2, s * 2, s * 2);
+}
+
+const ARROWS = { '1,0': '→', '1,1': '↘', '0,1': '↓', '-1,1': '↙', '-1,0': '←', '-1,-1': '↖', '0,-1': '↑', '1,-1': '↗' };
+function updateBar() {
+  document.getElementById('st').textContent = `${player.st}/${player.maxSt}`;
+  document.getElementById('stbar').style.width = `${player.st / player.maxSt * 100}%`;
+  document.getElementById('mp').textContent = `${player.mp}/${player.maxMp}`;
+  document.getElementById('mpbar').style.width = `${player.mp / player.maxMp * 100}%`;
+  renderEqBar();
+  document.getElementById('atkDir').textContent = ARROWS[(aimDir || player.dir).join(',')];
+  document.getElementById('floor').textContent = `B${floor}F`;
+  document.getElementById('best').textContent = `B${best}F`;
+  document.getElementById('lv').textContent = player.lv;
+  const spb = document.getElementById('spBtn'); spb.hidden = !player.sp; spb.textContent = `SP ${player.sp}`;
+  const skb = document.getElementById('skillBtn'); skb.classList.toggle('has-sp', player.sp > 0); skb.textContent = player.sp > 0 ? `スキル${player.sp}` : 'スキル';
+  document.getElementById('seedTxt').textContent = seed;
+  document.getElementById('turn').textContent = turn;
+  document.getElementById('ecount').textContent = enemies.length;
+  document.getElementById('hp').textContent = `${player.hp}/${player.maxHp}`;
+  const bar = document.getElementById('hpbar');
+  bar.style.width = `${(player.hp / player.maxHp) * 100}%`;
+  bar.classList.toggle('low', player.hp <= player.maxHp / 3);
+}
+document.getElementById('ecountStat').hidden = !DEBUG;
+document.getElementById('turnStat').hidden = !DEBUG;
+document.getElementById('seedStat').hidden = !DEBUG;
+const _draw = draw; draw = function () { _draw(); updateBar(); };
