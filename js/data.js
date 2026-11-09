@@ -29,7 +29,7 @@ const SHOP_ITEMS = [
   { id: 'book', price: 300, note: '技はランダム' },
   { id: 'stick', price: 60 }, { id: 'sword', price: 160 }, { id: 'wshield', price: 120 }, { id: 'lbody', price: 120 },
 ];
-const SHOP_SP_MAX = 5;                                        // 1回の挑戦で買える初期SP
+const SHOP_SP_MAX = 10;                                       // 1回の挑戦で買える初期SP
 const spPrice = n => 500 * 2 ** n;                            // n＝すでに買った数（500, 1000, 2000, 4000, 8000）
 const BANK_KEY = 'erd.gold', CART_KEY = 'erd.cart', LAST_SEED_KEY = 'erd.lastSeed';
 // ===== スキルツリー =====
