@@ -8,40 +8,108 @@ function loadBest() { try { return Math.max(1, parseInt(localStorage.getItem(BES
 function saveBest() { try { localStorage.setItem(BEST_KEY, String(best)); } catch (_) {} }
 
 // ===== メニュー／ゲームオーバー画面 =====
+// mode: 'menu'（遊んでいる途中）／'over'（倒れた）／'return'（帰還した）／'choice'（帰還地点で選ぶ）
+let overMode = null, giveUpArmed = false;
 function showOverlay(mode) {
-  paused = true; cancelWalk(); stopRepeat();
-  const over = mode === 'over';
-  document.getElementById('overTitle').textContent = over ? '力尽きた…' : 'ダンジョン';
-  document.getElementById('overText').innerHTML = over
-    ? `B${floor}F・Lv${player.lv}・${turn}ターン　` + (newRecord ? '<span class="record">最高記録更新！</span>' : `最高 B${best}F`)
-    : `いま B${floor}F／最高 B${best}F`;
-  document.getElementById('overSeed').textContent = seed;
-  renderCharSel();
-  document.getElementById('charSel').hidden = !over;      // キャラの切り替えはゲームオーバー時だけ
-  document.getElementById('charInfo').hidden = !over;
-  document.getElementById('retrySame').textContent = over ? '同じシードでもう一度' : '同じシードで最初から';
-  document.getElementById('retryNew').classList.toggle('primary', over);
-  document.getElementById('closeOver').hidden = over;
-  document.getElementById('over').classList.toggle('menu', !over);
-  document.getElementById('menuBtn').classList.add('front');
-  document.getElementById('seedInput').value = '';
-  document.getElementById('over').hidden = false;
+  paused = true; cancelWalk(); stopRepeat(); closeInv(); closeTechPanel();
+  overMode = mode; giveUpArmed = false;
+  const $ = id => document.getElementById(id);
+  const title = { menu: 'メニュー', over: '力尽きた…', return: '帰還した', choice: `B${floor}F 帰還地点` }[mode];
+  $('overTitle').textContent = title;
+  const rec = newRecord ? '<span class="record">最高記録更新！</span>' : `最高 B${best}F`;
+  $('overText').innerHTML = {
+    menu: `いま B${floor}F・所持 ${player.gold}G`,
+    over: `B${floor}F・Lv${player.lv}・${turn}ターン　${rec}<br>持っていた${player.gold}Gは失われた。`,
+    return: `B${floor}F・Lv${player.lv}　${rec}<br><span class="record">${player.gold}G</span>を持ち帰った。（所持金 ${bank}G）`,
+    choice: `帰還すると、持っている<span class="record">${player.gold}G</span>を持ち帰って挑戦を終える。<br>進撃すると先へ進むが、倒れたらゴールドは全部失う。`,
+  }[mode];
+  $('overSeed').textContent = seed;
+  $('closeOver').hidden = mode !== 'menu';
+  $('giveUp').hidden = mode !== 'menu'; $('giveUp').textContent = 'あきらめてタイトルへ';
+  $('toTitle').hidden = !(mode === 'over' || mode === 'return');
+  $('goReturn').hidden = $('goOn').hidden = $('choiceCancel').hidden = mode !== 'choice';
+  $('goReturn').textContent = `帰還する（${player.gold}Gを持ち帰る）`;
+  $('over').classList.toggle('menu', mode !== 'over');
+  $('menuBtn').classList.toggle('front', mode === 'menu');
+  $('over').hidden = false;
 }
-function hideOverlay() { document.getElementById('over').hidden = true; paused = false; document.getElementById('menuBtn').classList.remove('front'); }
+function hideOverlay() { document.getElementById('over').hidden = true; paused = false; overMode = null; document.getElementById('menuBtn').classList.remove('front'); }
+
+// ===== 所持金・持ち込み（端末に保存） =====
+let bank = 0;
+let cart = { items: [], sp: 0 };
+function loadBank() { try { bank = Math.max(0, parseInt(localStorage.getItem(BANK_KEY), 10) || 0); } catch (_) { bank = 0; } }
+function saveBank() { try { localStorage.setItem(BANK_KEY, String(bank)); } catch (_) {} }
+function loadCart() { try { const c = JSON.parse(localStorage.getItem(CART_KEY)); if (c && Array.isArray(c.items)) cart = { items: c.items.filter(id => ITEM_TYPES.some(t => t.id === id)), sp: c.sp | 0 }; } catch (_) {} }
+function saveCart() { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (_) {} }
+let lastSeed = '';
+function loadLastSeed() { try { lastSeed = localStorage.getItem(LAST_SEED_KEY) || ''; } catch (_) {} }
+function saveLastSeed() { try { localStorage.setItem(LAST_SEED_KEY, seed); } catch (_) {} }
+
+// 帰還：ゴールドを持ち帰って挑戦を終える
+function returnHome() {
+  bank += player.gold; saveBank();
+  dead = true; // この挑戦は終わり（入力を受け付けない）
+  showOverlay('return');
+}
+
+// ===== タイトル兼ショップ =====
+function showTitle() {
+  paused = true; cancelWalk(); stopRepeat(); closeInv(); closeTechPanel(); hideOverlay(); paused = true;
+  renderTitle();
+  document.getElementById('title').hidden = false;
+}
+function hideTitle() { document.getElementById('title').hidden = true; }
+const shopType = id => ITEM_TYPES.find(t => t.id === id);
+function renderTitle() {
+  const $ = id => document.getElementById(id);
+  $('tBank').textContent = bank;
+  $('tBest').textContent = `B${best}F`;
+  $('tShop').innerHTML = SHOP_ITEMS.map(s => {
+    const t = shopType(s.id), full = cart.items.length >= INV_MAX;
+    return `<li><span class="sname"><i style="background:${COL[t.col || t.icon]}"></i>${t.name}${s.note ? `<small>${s.note}</small>` : ''}</span><button type="button" data-buy="${s.id}" ${bank < s.price || full ? 'disabled' : ''}>${s.price}G</button></li>`;
+  }).join('') + `<li><span class="sname"><i style="background:var(--accent)"></i>初期スキルポイント +1<small>潜るときに持っている（${cart.sp}/${SHOP_SP_MAX}）</small></span><button type="button" data-buy="sp" ${cart.sp >= SHOP_SP_MAX || bank < spPrice(cart.sp) ? 'disabled' : ''}>${cart.sp >= SHOP_SP_MAX ? '上限' : spPrice(cart.sp) + 'G'}</button></li>`;
+  const carried = cart.items.map((id, i) => `<button type="button" class="chipbtn" data-refund="${i}">${shopType(id).name} ×</button>`);
+  if (cart.sp) carried.push(`<button type="button" class="chipbtn" data-refund="sp">SP+${cart.sp} ×</button>`);
+  $('tCart').innerHTML = carried.length ? carried.join('') : '<span class="muted">なし（下のショップで買うと、ここに並ぶ）</span>';
+  $('tCartCount').textContent = `${cart.items.length}/${INV_MAX}`;
+  $('tLastSeed').hidden = !lastSeed; $('tLastSeed').textContent = `前回のシード ${lastSeed} を入れる`;
+  $('tDebug').hidden = !DEBUG;
+}
+function buy(id) {
+  if (id === 'sp') { if (cart.sp >= SHOP_SP_MAX || bank < spPrice(cart.sp)) return; bank -= spPrice(cart.sp); cart.sp++; }
+  else { const s = SHOP_ITEMS.find(x => x.id === id); if (!s || bank < s.price || cart.items.length >= INV_MAX) return; bank -= s.price; cart.items.push(id); }
+  saveBank(); saveCart(); renderTitle();
+}
+function refund(key) {                                         // 潜る前なら全額返す
+  if (key === 'sp') { if (!cart.sp) return; cart.sp--; bank += spPrice(cart.sp); }
+  else { const i = Number(key), id = cart.items[i]; if (id == null) return; cart.items.splice(i, 1); bank += SHOP_ITEMS.find(x => x.id === id).price; }
+  saveBank(); saveCart(); renderTitle();
+}
+// 潜る：持ち込み品と初期SPを持って新しい挑戦を始める
+function startDive(seedStr) {
+  hideTitle();
+  newGame(seedStr);
+  for (const id of cart.items) { const it = makeItem(id, rnd); boostStaff(it); player.inv.push(it); }
+  if (cart.items.length || cart.sp) addLog(`持ち込み：${[...cart.items.map(id => shopType(id).name), cart.sp ? `SP+${cart.sp}` : ''].filter(Boolean).join('、')}`);
+  player.sp += cart.sp;
+  cart = { items: [], sp: 0 }; saveCart();
+  saveLastSeed(); lastSeed = seed;
+  draw();
+}
 
 function newGame(s) {
   skillBranch = 0;
-  cancelWalk(); stopRepeat(); hideOverlay(); closeInv(); closeTechPanel(); if (pendingAim) finishAim();
+  cancelWalk(); stopRepeat(); hideOverlay(); hideTitle(); closeInv(); closeTechPanel(); if (pendingAim) finishAim();
   seed = s ? normSeed(s) : newSeed();
   floor = 1; turn = 0; logs = []; dead = false; fx = []; newRecord = false;
-  const ch = CHARS[charSel];
+  const ch = ADVENTURER;
   player = { x: -1, y: -1, dir: [0, 1], lv: 1, exp: 0, inv: [], eq: {}, sp: 0, skills: new Map(),
              guts: 0, barrier: 0, phoenixUsed: false, reviveUsed: false, fury: false, fortify: false,
-             char: charSel, maxHp: ch.maxHp, hp: ch.maxHp, atk: ch.atk, def: ch.def,
-             maxSt: ch.st, st: ch.st, maxMp: ch.mp, mp: ch.mp, techs: [...ch.techs], techBook: {} };
-  for (const id of ch.start) { const it = makeItem(id, rnd); boostStaff(it); player.inv.push(it); }
+             gold: 0, maxHp: ch.maxHp, hp: ch.maxHp, atk: ch.atk, def: ch.def,
+             maxSt: ch.st, st: ch.st, maxMp: ch.mp, mp: ch.mp, techs: [], techBook: {} };
   brokenSlots.clear();
-  addLog(`${ch.name}でシード ${seed} のダンジョンに挑む。`);
+  addLog(`シード ${seed} のダンジョンに挑む。`);
   enterFloor();
 }
 
@@ -89,6 +157,13 @@ function enterFloor() {
     for (const tt of pool) { if (roll < tt.w) { t = tt; break; } roll -= tt.w; }
     if (!itemAt(x, y) && !(x === stairs.x && y === stairs.y) && !(x === player.x && y === player.y)) items.push({ ...makeItem(t.id, grnd), x, y });
   }
+  // ゴールド（アイテムのあとに置くので、既存シードのアイテム配置は変わらない）
+  for (let n = goldPilesPerFloor(grnd); n > 0; n--) {
+    const r = rooms[grnd(0, rooms.length - 1)];
+    const x = grnd(r.x, r.x + r.w - 1), y = grnd(r.y, r.y + r.h - 1), amount = goldPile(floor, grnd);
+    if (!itemAt(x, y) && !(x === stairs.x && y === stairs.y) && !(x === player.x && y === player.y))
+      items.push({ id: 'gold', icon: 'gold', col: 'acc', name: `${amount}ゴールド`, amount, x, y });
+  }
   // 掘り出し物：装備の補正値が+2以上になることがある
   if (has('c_ex5a')) for (const it of items) if (it.slot && it.bonus < 2 && chance(0.1 * R('c_ex5a'))) it.bonus = 2 + (chance(0.3) ? 1 : 0);
   computeVis();
@@ -118,9 +193,10 @@ function spawnEnemy(pos) {
   return e;
 }
 
-function descend() {
+function descend(force = false) {
   if (dead || player.x !== stairs.x || player.y !== stairs.y) return;
   cancelWalk(); stopRepeat();
+  if (!force && isReturnFloor(floor)) { showOverlay('choice'); return; }   // 帰還地点：帰還か進撃かを選ぶ
   floor++;
   enterFloor();
 }

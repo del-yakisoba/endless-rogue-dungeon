@@ -218,6 +218,10 @@ function drawItem(it, px, py, ts, g, lit) {
     ctx.beginPath(); ctx.moveTo(cx - ts * 0.2, cy - ts * 0.22); ctx.lineTo(cx + ts * 0.2, cy - ts * 0.22);
     ctx.lineTo(cx + ts * 0.2, cy + ts * 0.02); ctx.lineTo(cx, cy + ts * 0.24); ctx.lineTo(cx - ts * 0.2, cy + ts * 0.02); ctx.closePath(); ctx.fill();
     ctx.fillStyle = COL.wall; ctx.fillRect(cx - g, cy - ts * 0.16, g * 2, ts * 0.3);
+  } else if (it.icon === 'gold') {
+    ctx.fillStyle = COL.acc;
+    for (const [ox2, oy2] of [[-0.1, 0.08], [0.1, 0.08], [0, -0.06]]) { ctx.beginPath(); ctx.ellipse(cx + ts * ox2, cy + ts * oy2, ts * 0.13, ts * 0.08, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = COL.wall; ctx.fillRect(cx - g, cy - ts * 0.08, g * 2, g * 2);
   } else if (it.icon === 'book') {
     ctx.fillRect(cx - ts * 0.2, cy - ts * 0.22, ts * 0.4, ts * 0.44);
     ctx.fillStyle = COL.wall; ctx.fillRect(cx - ts * 0.13, cy - ts * 0.22, g * 1.5, ts * 0.44);
@@ -276,6 +280,7 @@ function updateBar() {
   document.getElementById('floor').textContent = `B${floor}F`;
   document.getElementById('best').textContent = `B${best}F`;
   document.getElementById('lv').textContent = player.lv;
+  document.getElementById('gold').textContent = player.gold;
   const spb = document.getElementById('spBtn'); spb.hidden = !player.sp; spb.textContent = `SP ${player.sp}`;
   const skb = document.getElementById('skillBtn'); skb.classList.toggle('has-sp', player.sp > 0); skb.textContent = player.sp > 0 ? `スキル${player.sp}` : 'スキル';
   document.getElementById('seedTxt').textContent = seed;

@@ -28,7 +28,7 @@ function renderInv() {
   document.getElementById('tabEquip').setAttribute('aria-pressed', equip);
   document.getElementById('tabSkill').setAttribute('aria-pressed', skill);
   document.getElementById('invCount').textContent = items ? `${player.inv.length}/${invMax()}` : '';
-  document.getElementById('invStats').textContent = `${CHARS[player.char].name}　攻撃 ${effAtk()}　防御 ${effDef()}　Lv${player.lv}`;
+  document.getElementById('invStats').textContent = `攻撃 ${effAtk()}　防御 ${effDef()}　Lv${player.lv}`;
   const list = document.getElementById('invList');
   list.hidden = !items;
   document.getElementById('eqGrid').hidden = !equip;
@@ -78,7 +78,7 @@ function renderSkills() {
   const bs = branches(), nW = SKILLS.warrior.length, nM = SKILLS.mage.length;
   if (skillBranch >= bs.length) skillBranch = 0;
   document.getElementById('skillSp').textContent = player.sp;
-  document.getElementById('skillPassive').textContent = `${CHARS[player.char].name}の固有：${CHARS[player.char].passive}`;
+  document.getElementById('skillPassive').textContent = 'どの系統も取れる。段は系統に使ったSPの合計で開く';
   const tab = (b, k) => `<button type="button" data-branch="${k}" class="${branchCan(b) ? 'can' : ''}" aria-pressed="${k === skillBranch}">${b.name}<small>使用${spentIn(b)}</small></button>`;
   document.getElementById('skillTabs').innerHTML =
     `<div class="skill-tabrow own"><span>戦士系</span>${bs.slice(0, nW).map((b, k) => tab(b, k)).join('')}</div>` +

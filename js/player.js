@@ -33,14 +33,13 @@ function attack(dx, dy) {
 const itemAt = (x, y) => items.find(it => it.x === x && it.y === y);
 const sign = n => (n >= 0 ? '+' : '') + n;
 const itemName = it => it.slot ? `${it.name}${it.bonus ? sign(it.bonus) : ''}` : it.name;
-const itemLabel = it => it.charges != null ? `${it.name}［${it.charges}］` : it.slot ? `${itemName(it)}（耐久${it.durNow}）` : it.name;
+const itemLabel = it => it.id === 'gold' ? it.name : it.charges != null ? `${it.name}［${it.charges}］` : it.slot ? `${itemName(it)}（耐久${it.durNow}）` : it.name;
 const isEquipped = it => !!it.slot && player.eq[it.slot] === it;
 const eqPow = it => it ? it.pow + it.bonus : 0;
 const accVal = k => player.eq[k] ? Math.max(1, eqPow(player.eq[k])) : 0; // アクセサリーの効果量（最低1）
 const R = id => (player && player.skills && player.skills.get(id)) || 0; // スキルのランク（未習得は0）
 const has = id => R(id) > 0;
 const chance = p => p > 0 && Math.random() < p;
-const isMage = () => player.char === 'mage';
 const armorCount = () => ARMOR_SLOTS.filter(k => player.eq[k]).length;
 function effAtk() {
   const w = player.eq.weapon, sh = player.eq.shield;
@@ -84,7 +83,6 @@ function makeItem(typeId, rng) {
 function boostStaff(it) {
   if (it.slot && has('c_ex3b') && !it.appraised) { it.bonus += R('c_ex3b'); it.appraised = true; }   // 目利き
   if (it.charges == null) return;
-  if (isMage() && !it.mageBoost) { it.charges++; it.mageBoost = true; }
   const add = R('m_th2') - (it.chargeBoost || 0);                                                     // 充填
   if (add > 0) { it.charges += add; it.chargeBoost = R('m_th2'); }
 }
@@ -93,6 +91,11 @@ function pickUp() {
   const it = itemAt(player.x, player.y);
   if (!it) return;
   interrupt = true; // 連続移動・自動移動はアイテムの上で止まる
+  if (it.id === 'gold') {                                                        // ゴールドは持ち物を使わない
+    items.splice(items.indexOf(it), 1); player.gold += it.amount;
+    addLog(`${it.amount}ゴールドを拾った。（所持 ${player.gold}G）`); popup(player.x, player.y, '+' + it.amount + 'G', COL.acc);
+    return;
+  }
   if (player.inv.length >= invMax()) { addLog(`${itemLabel(it)}がある。持ち物がいっぱいだ。`); return; }
   items.splice(items.indexOf(it), 1);
   delete it.x; delete it.y;
@@ -186,7 +189,7 @@ function rayTiles(dx, dy, max, pierce = false) {
   }
   return out;
 }
-const staffDamage = () => Math.round((18 + floor * 2) * (isMage() ? 1.5 : 1) * (1 + 0.1 * R('m_th1')));
+const staffDamage = () => Math.round((18 + floor * 2) * (1 + 0.1 * R('m_th1')));
 const staffRange = () => 10 + 2 * R('m_th4');                                    // 射程
 // アイテムの効果範囲（方向を選ぶ間だけ表示）
 const itemRange = (it, dx, dy) => it.id === 'thunder' ? rayTiles(dx, dy, staffRange(), has('m_th3a')) : [[player.x + dx, player.y + dy]];

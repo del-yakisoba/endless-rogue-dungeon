@@ -33,7 +33,6 @@ const techBoost = id => 1 + 0.1 * (R(TECH_NODE[id]) + ((player.techBook || {})[i
 function techHit(e, mult, magic, label) {
   if (!e || !enemies.includes(e)) return;
   let base = effAtk() * mult;
-  if (magic && isMage()) base *= 1.3;                                             // 魔法使いの固有：魔法の技1.3倍
   const d = calcDamage(base, magic ? 0 : eDefVsPlayer(e));
   e.hp -= d; popup(e.x, e.y, d, magic ? COL.heal : COL.accent);
   if (e.hp <= 0) killEnemy(e, `${label}！ ${e.name}に${d}のダメージ。`);

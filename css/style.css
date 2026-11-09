@@ -113,6 +113,28 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .over .primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
 .over .seedline b { color: var(--fg); font-weight: normal; letter-spacing: 0.12em; }
 .over .record { color: var(--accent); }
+.title { text-align: left; background: var(--bg); }
+.title .over-inner { align-items: stretch; max-width: 420px; margin-inline: auto; gap: 14px; }
+.title h1 { margin: 0; font-weight: normal; font-size: 26px; color: var(--accent); letter-spacing: 0.04em; text-align: center; }
+.title h1 small { display: block; font-size: 13px; color: var(--muted); letter-spacing: 0.1em; margin-top: 4px; }
+.title .tstats { text-align: center; }
+.title .tstats b { color: var(--fg); font-weight: normal; font-variant-numeric: tabular-nums; }
+.tsec { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.tsec h3 { margin: 0; font-weight: normal; font-size: 15px; display: flex; justify-content: space-between; }
+.tsec h3 span { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.title button { width: 100%; }
+.title .seedform { width: 100%; }
+.tcart { display: flex; flex-wrap: wrap; gap: 6px; min-height: 2em; align-items: center; }
+.tcart .muted { color: var(--muted); font-size: 13px; }
+.title .chipbtn { width: auto; font-size: 13px; padding: 5px 9px; }
+.title .linkbtn { width: auto; align-self: flex-start; font-size: 13px; padding: 4px 8px; color: var(--muted); }
+.tnote { font-size: 12px; line-height: 1.5; }
+.shop { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.shop li { display: flex; align-items: center; gap: 10px; }
+.shop .sname { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; flex-wrap: wrap; }
+.shop .sname i { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.shop .sname small { color: var(--muted); font-size: 11px; width: 100%; padding-left: 18px; }
+.title .shop button { width: 5.6em; flex: none; font-size: 14px; padding: 7px 0; font-variant-numeric: tabular-nums; }
 .seedform { display: flex; gap: 6px; width: min(100%, 260px); }
 .seedform input {
   flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 6px;

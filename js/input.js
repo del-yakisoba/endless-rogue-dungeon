@@ -113,7 +113,7 @@ window.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || pa
 
 // メニューボタン：開いているときにもう一度押すとゲームに戻る
 document.getElementById('menuBtn').addEventListener('click', () => {
-  if (dead) return;
+  if (dead || !document.getElementById('title').hidden || overMode === 'choice') return;
   if (!document.getElementById('over').hidden) { hideOverlay(); return; }
   closeInv(); closeTechPanel(); showOverlay('menu');
 });
@@ -142,15 +142,6 @@ document.getElementById('skillSteps').addEventListener('click', e => {
 });
 document.getElementById('spBtn').addEventListener('click', () => { focusLearnable(); toggleSheet('skill'); });
 document.getElementById('skillBtn').addEventListener('click', () => { focusLearnable(); toggleSheet('skill'); });
-// キャラ選択（次に始めるダンジョンから反映）
-function renderCharSel() {
-  document.querySelectorAll('#charSel [data-char]').forEach(b => b.setAttribute('aria-pressed', b.dataset.char === charSel));
-  document.getElementById('charInfo').textContent = `${CHARS[charSel].name}：${CHARS[charSel].passive}`;
-}
-document.getElementById('charSel').addEventListener('click', e => {
-  const b = e.target.closest('[data-char]'); if (!b) return;
-  charSel = b.dataset.char; saveChar(charSel); renderCharSel();
-});
 document.getElementById('eqGrid').addEventListener('click', e => {
   const b = e.target.closest('[data-slot]'); if (!b) return;
   eqSel = eqSel === b.dataset.slot ? null : b.dataset.slot; renderInv();
@@ -200,22 +191,35 @@ document.getElementById('invDrop').addEventListener('click', () => {
   if (dropItem(i)) endTurn(false); else draw();
 });
 document.getElementById('closeOver').addEventListener('click', hideOverlay);
-document.getElementById('retryNew').addEventListener('click', () => newGame());
-document.getElementById('retrySame').addEventListener('click', () => newGame(seed));
-document.getElementById('seedForm').addEventListener('submit', e => {
-  e.preventDefault();
-  const v = document.getElementById('seedInput').value;
-  if (normSeed(v)) newGame(v); else document.getElementById('seedInput').focus();
+// 帰還地点
+document.getElementById('goReturn').addEventListener('click', returnHome);
+document.getElementById('goOn').addEventListener('click', () => { hideOverlay(); descend(true); });
+document.getElementById('choiceCancel').addEventListener('click', hideOverlay);
+// 結果画面・あきらめる（2回押しで確定）
+document.getElementById('toTitle').addEventListener('click', showTitle);
+document.getElementById('giveUp').addEventListener('click', () => {
+  const b = document.getElementById('giveUp');
+  if (!giveUpArmed) { giveUpArmed = true; b.textContent = `もう一度押すとあきらめる（${player.gold}Gは失う）`; return; }
+  showTitle();
 });
-document.getElementById('descend').addEventListener('click', descend);
+// タイトル兼ショップ
+const diveNow = () => { const v = document.getElementById('seedInput').value; startDive(normSeed(v) ? v : null); };
+document.getElementById('dive').addEventListener('click', diveNow);
+document.getElementById('seedForm').addEventListener('submit', e => { e.preventDefault(); diveNow(); });
+document.getElementById('tLastSeed').addEventListener('click', () => { document.getElementById('seedInput').value = lastSeed; });
+document.getElementById('tShop').addEventListener('click', e => { const b = e.target.closest('[data-buy]'); if (b && !b.disabled) buy(b.dataset.buy); });
+document.getElementById('tCart').addEventListener('click', e => { const b = e.target.closest('[data-refund]'); if (b) refund(b.dataset.refund); });
+document.getElementById('tDebug').addEventListener('click', () => { bank += 1000; saveBank(); renderTitle(); });
+document.getElementById('descend').addEventListener('click', () => descend());
 new ResizeObserver(resize).observe(document.getElementById('stage'));
 best = loadBest();
-charSel = loadChar();
-newGame();
+loadBank(); loadCart(); loadLastSeed();
+newGame();      // 背景用（タイトルの裏で描画だけしておく）
+showTitle();
 // デバッグ・自動テスト用の窓口（DEBUG時のみ）
 if (DEBUG) window.__erd = {
   snap: () => JSON.stringify({ map: map.map(r => Array.from(r).join('')), stairs, enemies: enemies.map(e => [e.id, e.x, e.y, e.hp, e.atk]), items: items.map(it => [it.id, it.x, it.y, it.charges]), start: [player.x, player.y] }),
-  player: () => player, enemies: () => enemies, useTech: (id, d) => { useTech(id, d || player.dir); endTurn(false); }, techRange: (id, dx, dy) => techRange(id, dx, dy), setChar: c => { charSel = c; }, gainExp: n => gainExp(n), learn: id => learnSkill(id), R: id => R(id), setRank: (id, r) => player.skills.set(id, r), state: id => { const f = findNode(id); return nodeState(f.b, f.n); }, spent: name => spentIn(branches().find(b => b.name === name)), items: () => items, makeItem: id => makeItem(id, rnd), give: id => { player.inv.push(makeItem(id, rnd)); }, useItem: i => { useItem(i); endTurn(false); }, pickUp,
+  player: () => player, enemies: () => enemies, useTech: (id, d) => { useTech(id, d || player.dir); endTurn(false); }, techRange: (id, dx, dy) => techRange(id, dx, dy), bank: () => bank, setBank: n => { bank = n; }, buy, refund, startDive, showTitle, cart: () => cart, descend, gainExp: n => gainExp(n), learn: id => learnSkill(id), R: id => R(id), setRank: (id, r) => player.skills.set(id, r), state: id => { const f = findNode(id); return nodeState(f.b, f.n); }, spent: name => spentIn(branches().find(b => b.name === name)), items: () => items, makeItem: id => makeItem(id, rnd), give: id => { player.inv.push(makeItem(id, rnd)); }, useItem: i => { useItem(i); endTurn(false); }, pickUp,
   newGame, warp: () => { player.x = stairs.x; player.y = stairs.y; descend(); },
   info: () => ({ floor, seed, best, hp: player.hp }),
 };

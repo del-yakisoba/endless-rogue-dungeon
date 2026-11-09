@@ -9,13 +9,26 @@ const CORRIDOR_VIEW = 2;    // 通路での視界（周囲何マス見えるか�
 const WALK_MS = 90;         // 自動移動の1歩の間隔
 const DEBUG = true;         // 本番では false（敵の数などを隠す）
 const PLAYER = { maxHp: 30, atk: 5, def: 0 };
-// キャラ。固有パッシブは passive に、開始時の持ち物は start に
-const CHARS = {
-  warrior: { name: '戦士',     maxHp: 40, atk: 6, def: 0, st: 20, mp: 10, techs: [],
-             passive: '最大HP+10、攻撃+1。スタミナが多い（20／魔力10）', start: [] },
-  mage:    { name: '魔法使い', maxHp: 25, atk: 5, def: 0, st: 10, mp: 30, techs: [],
-             passive: '拾った杖の回数+1、杖のダメージ1.5倍、魔法の技のダメージ1.3倍、最大HP-5。魔力が多い（30／スタミナ10）。雷の杖を持って始まる', start: ['thunder'] },
-};
+// 冒険者（1人だけ）の初期能力。育て方はスキルツリーと持ち込みで決まる
+const ADVENTURER = { maxHp: 35, atk: 5, def: 0, st: 15, mp: 15 };
+
+// ===== ゴールド・帰還・ショップ =====
+// 倒れたらその挑戦で拾ったゴールドは全損。帰還地点で「帰還」を選んだときだけ持ち帰れる
+// 帰還地点は10階と25階ごと（仮。ボスを作ったら、この階にボスを置く）
+const isReturnFloor = f => f === 10 || f % 25 === 0;
+const goldPile = (f, rng) => rng(5, 12) + f * 3;            // 床のゴールド1山の量
+const goldPilesPerFloor = rng => rng(1, 3);
+const KILL_GOLD_RATE = 0.3;                                   // 敵を倒したときにゴールドを落とす確率
+// 潜る直前に買える持ち込み品と初期SP
+const SHOP_ITEMS = [
+  { id: 'herb', price: 40 }, { id: 'potion', price: 150 }, { id: 'ether', price: 80 },
+  { id: 'blast', price: 120 }, { id: 'warp', price: 80 }, { id: 'thunder', price: 200 },
+  { id: 'book', price: 300, note: '技はランダム' },
+  { id: 'stick', price: 60 }, { id: 'sword', price: 160 }, { id: 'wshield', price: 120 }, { id: 'lbody', price: 120 },
+];
+const SHOP_SP_MAX = 5;                                        // 1回の挑戦で買える初期SP
+const spPrice = n => 100 * (n + 1);                           // n＝すでに買った数（100, 200, 300…）
+const BANK_KEY = 'erd.gold', CART_KEY = 'erd.cart', LAST_SEED_KEY = 'erd.lastSeed';
 // ===== スキルツリー =====
 // 各系統は5段。3段目と5段目は二択（opt: 'A'/'B'、片方を取るともう片方は取れない）
 // max＝ランク上限（Infinity は上限なし）。wip＝状態異常など未実装の仕組みが必要（準備中）。active＝手動発動
@@ -158,10 +171,6 @@ const TECHS = {
   wave:   { name: '衝撃波',   cost: 5, kind: 'magic', aim: false, desc: '周囲8マスの敵に0.9倍のダメージを与え、1マス押し返す。防御を無視' },
 };
 const TECH_IDS = Object.keys(TECHS);
-const CHAR_KEY = 'erd.char';
-function loadChar() { try { const c = localStorage.getItem(CHAR_KEY); return CHARS[c] ? c : 'warrior'; } catch (_) { return 'warrior'; } }
-function saveChar(c) { try { localStorage.setItem(CHAR_KEY, c); } catch (_) {} }
-let charSel = 'warrior';
 const REGEN_TURNS = 4;      // 何ターンごとにHPが1回復するか
 // 敵の種類。from＝出現し始める階。深い階では新しい3種から選ばれる
 const ENEMY_TYPES = [

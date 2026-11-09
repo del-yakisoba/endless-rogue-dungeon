@@ -48,6 +48,7 @@ function killEnemy(e, prefix = '') {
   enemies.splice(enemies.indexOf(e), 1);
   addLog(`${prefix}${e.name}を倒した！`);
   dropLoot(e);
+  if (chance(KILL_GOLD_RATE)) { const g = rnd(2, 6) + floor; player.gold += g; addLog(`${g}ゴールドを手に入れた。`); }
   if (has('w_fur1')) { const h = 3 * R('w_fur1'); player.hp = Math.min(player.maxHp, player.hp + h); popup(player.x, player.y, '+' + h, COL.heal); } // 血の渇き
   const expMul = 1 + 0.1 * R('w_int3b') + 0.1 * R('c_sv5a');                    // 挑発・経験豊富
   gainExp(Math.round(e.maxHp * 0.8 * expMul));
