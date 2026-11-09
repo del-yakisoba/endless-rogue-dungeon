@@ -123,7 +123,7 @@ function learnSkill(id) {
   if (id === 'w_def4' || id === 'm_tm4') player.guts++;                    // 不屈・延命：今の階から使える
   if (id === 'm_gd3b') player.barrier++;                                   // 障壁
   addLog(R(id) === 1 ? `スキル「${n.name}」を習得した。` : `スキル「${n.name}」をランク${R(id)}に強化した。`);
-  renderInv(); draw();
+  renderInv(); draw(); saveRun();
 }
 
 // 装備タブ：10部位の一覧と、選んだ部位の付け替え
@@ -185,10 +185,11 @@ function endTurn(moved) {
   if (onStairs && moved) { addLog('階段がある。'); interrupt = true; }
   document.getElementById('descend').hidden = !onStairs;
   draw();
+  saveRun();
 }
 
 function gameOver() {
-  dead = true; cancelWalk(); stopRepeat();
+  dead = true; cancelWalk(); stopRepeat(); clearSave();
   addLog(`B${floor}F で力尽きた…`);
   document.getElementById('descend').hidden = true;
   showOverlay('over');

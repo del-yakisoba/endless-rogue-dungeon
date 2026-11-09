@@ -200,10 +200,15 @@ document.getElementById('toTitle').addEventListener('click', showTitle);
 document.getElementById('giveUp').addEventListener('click', () => {
   const b = document.getElementById('giveUp');
   if (!giveUpArmed) { giveUpArmed = true; b.textContent = `もう一度押すとあきらめる（${player.gold}Gは失う）`; return; }
-  showTitle();
+  clearSave(); showTitle();
 });
 // タイトル兼ショップ
-const diveNow = () => { const v = document.getElementById('seedInput').value; startDive(normSeed(v) ? v : null); };
+const diveNow = () => {
+  if (hasSave() && !diveArmed) { diveArmed = true; renderTitle(); return; }   // 中断中の挑戦があるときは確認
+  clearSave(); diveArmed = false;
+  const v = document.getElementById('seedInput').value; startDive(normSeed(v) ? v : null);
+};
+document.getElementById('resume').addEventListener('click', () => resumeRun());
 document.getElementById('dive').addEventListener('click', diveNow);
 document.getElementById('seedForm').addEventListener('submit', e => { e.preventDefault(); diveNow(); });
 document.getElementById('tLastSeed').addEventListener('click', () => { document.getElementById('seedInput').value = lastSeed; });
@@ -221,7 +226,7 @@ showTitle();
 // デバッグ・自動テスト用の窓口（DEBUG時のみ）
 if (DEBUG) window.__erd = {
   snap: () => JSON.stringify({ map: map.map(r => Array.from(r).join('')), stairs, enemies: enemies.map(e => [e.id, e.x, e.y, e.hp, e.atk]), items: items.map(it => [it.id, it.x, it.y, it.charges]), start: [player.x, player.y] }),
-  player: () => player, enemies: () => enemies, useTech: (id, d) => { useTech(id, d || player.dir); endTurn(false); }, techRange: (id, dx, dy) => techRange(id, dx, dy), bank: () => bank, setBank: n => { bank = n; }, buy, refund, startDive, showTitle, cart: () => cart, descend, gainExp: n => gainExp(n), learn: id => learnSkill(id), R: id => R(id), setRank: (id, r) => player.skills.set(id, r), state: id => { const f = findNode(id); return nodeState(f.b, f.n); }, spent: name => spentIn(branches().find(b => b.name === name)), items: () => items, makeItem: id => makeItem(id, rnd), give: id => { player.inv.push(makeItem(id, rnd)); }, useItem: i => { useItem(i); endTurn(false); }, pickUp,
+  player: () => player, enemies: () => enemies, useTech: (id, d) => { useTech(id, d || player.dir); endTurn(false); }, techRange: (id, dx, dy) => techRange(id, dx, dy), bank: () => bank, saveRun, resumeRun, hasSave, clearSave, setBank: n => { bank = n; }, buy, refund, startDive, showTitle, cart: () => cart, descend, gainExp: n => gainExp(n), learn: id => learnSkill(id), R: id => R(id), setRank: (id, r) => player.skills.set(id, r), state: id => { const f = findNode(id); return nodeState(f.b, f.n); }, spent: name => spentIn(branches().find(b => b.name === name)), items: () => items, makeItem: id => makeItem(id, rnd), give: id => { player.inv.push(makeItem(id, rnd)); }, useItem: i => { useItem(i); endTurn(false); }, pickUp,
   newGame, warp: () => { player.x = stairs.x; player.y = stairs.y; descend(); },
   info: () => ({ floor, seed, best, hp: player.hp }),
 };

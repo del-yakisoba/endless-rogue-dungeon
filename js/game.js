@@ -49,12 +49,14 @@ function saveLastSeed() { try { localStorage.setItem(LAST_SEED_KEY, seed); } cat
 // 帰還：ゴールドを持ち帰って挑戦を終える
 function returnHome() {
   bank += player.gold; saveBank();
-  dead = true; // この挑戦は終わり（入力を受け付けない）
+  dead = true; clearSave(); // この挑戦は終わり（入力を受け付けない）
   showOverlay('return');
 }
 
 // ===== タイトル兼ショップ =====
+let diveArmed = false;
 function showTitle() {
+  diveArmed = false; runActive = false;
   paused = true; cancelWalk(); stopRepeat(); closeInv(); closeTechPanel(); hideOverlay(); paused = true;
   document.getElementById('shopSec').hidden = true;   // ショップは入りたいときだけ開く
   renderTitle();
@@ -76,6 +78,12 @@ function renderTitle() {
   $('tCartCount').textContent = `${cart.items.length}/${INV_MAX}`;
   $('tLastSeed').hidden = !lastSeed; $('tLastSeed').textContent = `前回のシード ${lastSeed} を入れる`;
   $('tDebug').hidden = !DEBUG;
+  // 中断データ：「続きから」を出し、「潜る」は2回押しで今の挑戦をあきらめて新しく始める
+  const sv = hasSave() ? peekSave() : null;
+  $('resume').hidden = !sv;
+  if (sv) $('resume').textContent = `続きから（B${sv.floor}F・所持${sv.player.gold}G）`;
+  $('dive').classList.toggle('primary', !sv);
+  $('dive').textContent = sv ? (diveArmed ? `もう一度押すと、中断中の挑戦をあきらめて新しく潜る（${sv.player.gold}Gは失う）` : '新しく潜る') : '潜る';
   $('openShop').textContent = $('shopSec').hidden ? 'ショップ（持ち込み品・初期SPを買う）' : 'ショップを閉じる';
 }
 function buy(id) {
@@ -92,12 +100,14 @@ function refund(key) {                                         // 潜る前な�
 function startDive(seedStr) {
   hideTitle();
   newGame(seedStr);
+  runActive = true;
   for (const id of cart.items) { const it = makeItem(id, rnd); boostStaff(it); player.inv.push(it); }
   if (cart.items.length || cart.sp) addLog(`持ち込み：${[...cart.items.map(id => shopType(id).name), cart.sp ? `SP+${cart.sp}` : ''].filter(Boolean).join('、')}`);
   player.sp += cart.sp;
   cart = { items: [], sp: 0 }; saveCart();
   saveLastSeed(); lastSeed = seed;
   draw();
+  saveRun();
 }
 
 function newGame(s) {
@@ -172,6 +182,7 @@ function enterFloor() {
   document.getElementById('descend').hidden = true;
   addLog(`B${floor}F に降り立った。`);
   draw();
+  saveRun();
 }
 
 // 8方向のどこかに通路（部屋に属さない床）が接しているか

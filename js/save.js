@@ -1,0 +1,51 @@
+// Endless Rogue Dungeon — 中断セーブ（毎ターン自動保存・タイトルの「続きから」）
+// 各ファイルは index.html の順に読み込まれ、トップレベルの宣言を共有する（ビルド不要）
+
+// 保存先はこの端末のブラウザ（localStorage）。保存は常に最新の1つだけで、読み込み直してもやり直しはできない
+// マップの形はシード＋階数から作り直せるので保存しない。敵・床のアイテム・見た範囲・プレイヤーを保存する
+const SAVE_KEY = 'erd.save';
+const SAVE_VERSION = 1;
+
+function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (_) { return false; } }
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (_) {} }
+function peekSave() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (_) { return null; } }
+
+let runActive = false; // 「潜る」か「続きから」で始めた挑戦の間だけ保存する（起動時の背景用の挑戦は保存しない）
+function saveRun() {
+  if (!runActive || !player || dead || !document.getElementById('title').hidden) return;
+  // 装備は持ち物と同じものを指しているので、持ち物の番号で保存する
+  const eq = {};
+  for (const k in player.eq) if (player.eq[k]) eq[k] = player.inv.indexOf(player.eq[k]);
+  const data = {
+    v: SAVE_VERSION, seed, floor, turn, floorTurns, newRecord, logs,
+    player: { ...player, eq, skills: [...player.skills] },
+    enemies, items, stairs, seen: [...seen],
+  };
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (_) {}
+}
+
+function resumeRun() {
+  const d = peekSave();
+  if (!d || d.v !== SAVE_VERSION) { clearSave(); renderTitle(); return false; }
+  cancelWalk(); stopRepeat(); hideOverlay(); hideTitle(); closeInv(); closeTechPanel(); if (pendingAim) finishAim();
+  seed = d.seed; floor = d.floor; turn = d.turn; floorTurns = d.floorTurns || 0; newRecord = d.newRecord; logs = d.logs || [];
+  dead = false; fx = []; skillBranch = 0; runActive = true;
+  genRand = mulberry32(hashStr(seed + '#' + floor));       // マップの形を作り直す
+  generate();
+  const p = d.player;
+  const eq = {};
+  for (const k in p.eq) if (p.eq[k] >= 0) eq[k] = p.inv[p.eq[k]];
+  player = { ...p, eq, skills: new Map(p.skills) };
+  enemies = d.enemies; items = d.items; stairs = d.stairs; seen = new Set(d.seen);
+  brokenSlots.clear();
+  computeVis();
+  document.getElementById('descend').hidden = !(player.x === stairs.x && player.y === stairs.y);
+  addLog(`B${floor}F の続きから再開した。`);
+  paused = false;
+  draw();
+  return true;
+}
+
+// アプリの切り替えやページを閉じる直前にも保存する
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveRun(); });
+window.addEventListener('pagehide', saveRun);
