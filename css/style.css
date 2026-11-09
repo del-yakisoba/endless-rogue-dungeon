@@ -122,6 +122,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .tsec { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
 .tsec h3 { margin: 0; font-weight: normal; font-size: 15px; display: flex; justify-content: space-between; }
 .tsec h3 span { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.tsec h3 .linkbtn { align-self: center; }
 .title button { width: 100%; }
 .title .seedform { width: 100%; }
 .tcart { display: flex; flex-wrap: wrap; gap: 6px; min-height: 2em; align-items: center; }

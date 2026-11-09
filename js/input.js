@@ -209,6 +209,8 @@ document.getElementById('seedForm').addEventListener('submit', e => { e.preventD
 document.getElementById('tLastSeed').addEventListener('click', () => { document.getElementById('seedInput').value = lastSeed; });
 document.getElementById('tShop').addEventListener('click', e => { const b = e.target.closest('[data-buy]'); if (b && !b.disabled) buy(b.dataset.buy); });
 document.getElementById('tCart').addEventListener('click', e => { const b = e.target.closest('[data-refund]'); if (b) refund(b.dataset.refund); });
+document.getElementById('openShop').addEventListener('click', () => { const sec = document.getElementById('shopSec'); sec.hidden = !sec.hidden; renderTitle(); if (!sec.hidden) sec.scrollIntoView?.({ block: 'start', behavior: 'smooth' }); });
+document.getElementById('closeShop').addEventListener('click', () => { document.getElementById('shopSec').hidden = true; renderTitle(); });
 document.getElementById('tDebug').addEventListener('click', () => { bank += 1000; saveBank(); renderTitle(); });
 document.getElementById('descend').addEventListener('click', () => descend());
 new ResizeObserver(resize).observe(document.getElementById('stage'));

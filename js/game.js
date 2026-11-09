@@ -56,6 +56,7 @@ function returnHome() {
 // ===== タイトル兼ショップ =====
 function showTitle() {
   paused = true; cancelWalk(); stopRepeat(); closeInv(); closeTechPanel(); hideOverlay(); paused = true;
+  document.getElementById('shopSec').hidden = true;   // ショップは入りたいときだけ開く
   renderTitle();
   document.getElementById('title').hidden = false;
 }
@@ -75,6 +76,7 @@ function renderTitle() {
   $('tCartCount').textContent = `${cart.items.length}/${INV_MAX}`;
   $('tLastSeed').hidden = !lastSeed; $('tLastSeed').textContent = `前回のシード ${lastSeed} を入れる`;
   $('tDebug').hidden = !DEBUG;
+  $('openShop').textContent = $('shopSec').hidden ? 'ショップ（持ち込み品・初期SPを買う）' : 'ショップを閉じる';
 }
 function buy(id) {
   if (id === 'sp') { if (cart.sp >= SHOP_SP_MAX || bank < spPrice(cart.sp)) return; bank -= spPrice(cart.sp); cart.sp++; }

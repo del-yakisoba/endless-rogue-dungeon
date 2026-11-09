@@ -51,10 +51,11 @@
         </form>
         <button id="tLastSeed" class="linkbtn" type="button" hidden></button>
         <button id="dive" class="primary" type="button">潜る</button>
+        <button id="openShop" type="button">ショップ</button>
         <p class="tnote">倒れると、その挑戦で拾ったゴールドはすべて失う。10階と25階ごとの帰還地点で「帰還」を選ぶと持ち帰れる。</p>
       </section>
-      <section class="tsec">
-        <h3>ショップ</h3>
+      <section class="tsec" id="shopSec" hidden>
+        <h3>ショップ <button id="closeShop" class="linkbtn" type="button">閉じる</button></h3>
         <ul class="shop" id="tShop"></ul>
         <button id="tDebug" class="linkbtn" type="button" hidden>デバッグ：+1000G</button>
       </section>
