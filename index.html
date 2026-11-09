@@ -25,6 +25,7 @@
   --i-leather: #b0794a;
   --i-iron: #a9b0bd;
   --i-acc: #e3c35a;
+  --i-book: #c97a9a;
   --hp: #d95b4f;
   --heal: #7fc4e8;
   --aim: #ff9a2e;
@@ -82,6 +83,22 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .hpbar { width: 56px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .hpbar i { display: block; height: 100%; background: var(--slime); transition: width .15s; }
 .hpbar i.low { background: var(--hp); }
+.hpbar i.mpfill { background: var(--heal); }
+.techpanel {
+  position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 5; display: flex; flex-direction: column; gap: 8px;
+  padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+}
+.techhead { display: flex; align-items: center; gap: 8px; }
+.techhead b { font-weight: normal; color: var(--accent); margin-right: auto; font-size: 15px; }
+.techhead span { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.techgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.techgrid button, .techgrid .empty { text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 8px; min-width: 0; min-height: 3.6em; }
+.techgrid .empty { border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); font-size: 13px; justify-content: center; align-items: center; }
+.techgrid button span { display: flex; justify-content: space-between; gap: 6px; font-size: 14px; }
+.techgrid button span em { font-style: normal; color: var(--heal); font-size: 12px; white-space: nowrap; }
+.techgrid button small { color: var(--muted); font-size: 11px; line-height: 1.35; }
+.techgrid button:disabled { opacity: 0.45; }
+.technote { margin: 0; font-size: 11px; color: var(--muted); line-height: 1.4; }
 .stairs-btn {
   position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
   background: var(--accent); color: var(--bg); border-color: var(--accent); padding: 10px 22px; font-size: 16px;
@@ -111,7 +128,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .side .atk { width: 100%; }
 .bagrow { display: flex; gap: 6px; width: 100%; }
 .bag { flex: 1; min-width: 0; font-size: 13px; padding: 8px 0; }
-.skillbtn { width: 100%; flex: none; }
+.skillbtn { white-space: nowrap; }
 .skillbtn.has-sp { border-color: var(--accent); color: var(--accent); }
 .eqbar { display: flex; flex-direction: column; gap: 3px; }
 .eqrow { display: grid; gap: 3px; }
@@ -215,6 +232,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     <span class="stat">Lv<b id="lv">1</b></span>
     <button id="spBtn" class="sp" type="button" hidden>SP 0</button>
     <span class="hp">HP <b id="hp">30/30</b><span class="hpbar"><i id="hpbar" style="width:100%"></i></span></span>
+    <span class="hp"><span id="mpName">ST</span> <b id="mp">20/20</b><span class="hpbar"><i id="mpbar" class="mpfill" style="width:100%"></i></span></span>
     <span class="stat">最高 <b id="best">B1F</b></span>
     <button id="menuBtn" type="button" aria-label="メニュー">≡</button>
     <span class="stat" id="turnStat">T <b id="turn">0</b></span>
@@ -226,6 +244,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     <canvas id="cv"></canvas>
     <button id="descend" class="stairs-btn" type="button" hidden>階段を降りる</button>
     <button id="aimCancel" class="aim-cancel" type="button" hidden>やめる</button>
+    <div class="techpanel" id="techPanel" hidden>
+      <div class="techhead"><b id="techTitle">技</b><span id="techGauge"></span><button id="techSkip" type="button" hidden>覚えない</button><button id="techClose" type="button">閉じる</button></div>
+      <div class="techgrid" id="techGrid"></div>
+      <p class="technote" id="techNote"></p>
+    </div>
     <div class="over" id="over" hidden><div class="over-inner">
       <button id="closeOver" class="primary" type="button">ゲームに戻る</button>
       <h2 id="overTitle">力尽きた…</h2>
@@ -292,7 +315,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   <div class="side">
     <button type="button" class="atk" id="atk" aria-label="攻撃（長押しで方向を選ぶ）">攻撃<small id="atkDir">↓</small></button>
     <div class="bagrow"><button type="button" class="bag" id="bagBtn">持ち物</button><button type="button" class="bag" id="eqBtn">装備</button></div>
-    <button type="button" class="bag skillbtn" id="skillBtn">スキル</button>
+    <div class="bagrow"><button type="button" class="bag" id="techBtn">技</button><button type="button" class="bag skillbtn" id="skillBtn">スキル</button></div>
   </div>
   </div>
 </div>
@@ -309,8 +332,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   const PLAYER = { maxHp: 30, atk: 5, def: 0 };
   // キャラ。固有パッシブは passive に、開始時の持ち物は start に
   const CHARS = {
-    warrior: { name: '戦士',     maxHp: 40, atk: 6, def: 0, passive: '最大HP+10、攻撃+1', start: [] },
-    mage:    { name: '魔法使い', maxHp: 25, atk: 5, def: 0, passive: '拾った杖の回数+1、杖のダメージ1.5倍、最大HP-5。雷の杖を持って始まる', start: ['thunder'] },
+    warrior: { name: '戦士',     maxHp: 40, atk: 6, def: 0, gauge: 'スタミナ', gaugeShort: 'ST', mp: 20, techs: ['smash'],
+               passive: '最大HP+10、攻撃+1。技「強打」を覚えて始まる', start: [] },
+    mage:    { name: '魔法使い', maxHp: 25, atk: 5, def: 0, gauge: '魔力', gaugeShort: 'MP', mp: 30, techs: ['bolt'],
+               passive: '拾った杖の回数+1、杖のダメージ1.5倍、魔法の技のダメージ1.3倍、最大HP-5。雷の杖と技「魔力弾」で始まる', start: ['thunder'] },
   };
   // ===== スキルツリー =====
   // 各系統は5段。3段目と5段目は二択（opt: 'A'/'B'、片方を取るともう片方は取れない）
@@ -431,6 +456,20 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
         N('c_rs5b', 5, '反射', '状態異常をかけてきた敵に、20%で同じ状態異常を返す', 5, { opt: 'B', wip: true }) ] },
     ],
   };
+  // ===== 技（通常攻撃より少し強い特殊攻撃） =====
+  // キャラごとの共有ゲージ（戦士＝スタミナ、魔法使い＝魔力）を消費。自然回復はしない（階を降りると最大値の1割回復）
+  // 覚えられるのは4つまで。技の書を読んで覚える。phys＝敵の防御で軽減、magic＝防御を無視
+  const TECH_MAX = 4;
+  const TECHS = {
+    smash:  { name: '強打',     cost: 3, kind: 'phys',  aim: true,  desc: '正面の敵に1.6倍のダメージ' },
+    rush:   { name: '突進',     cost: 4, kind: 'phys',  aim: true,  desc: '最大2マス踏み込んでから、正面の敵に1.3倍のダメージ' },
+    thrust: { name: '二段突き', cost: 4, kind: 'phys',  aim: true,  desc: '正面とその奥の敵に1.2倍のダメージ' },
+    spin:   { name: '回転斬り', cost: 5, kind: 'phys',  aim: false, desc: '周囲8マスの敵すべてに1.0倍のダメージ' },
+    bolt:   { name: '魔力弾',   cost: 3, kind: 'magic', aim: true,  desc: '直線5マスの最初の敵に1.4倍のダメージ。防御を無視' },
+    blade:  { name: '鎌鼬',     cost: 4, kind: 'magic', aim: true,  desc: '直線3マスの敵すべてに1.0倍のダメージ。防御を無視' },
+    wave:   { name: '衝撃波',   cost: 5, kind: 'magic', aim: false, desc: '周囲8マスの敵に0.9倍のダメージを与え、1マス押し返す。防御を無視' },
+  };
+  const TECH_IDS = Object.keys(TECHS);
   const CHAR_KEY = 'erd.char';
   function loadChar() { try { const c = localStorage.getItem(CHAR_KEY); return CHARS[c] ? c : 'warrior'; } catch (_) { return 'warrior'; } }
   function saveChar(c) { try { localStorage.setItem(CHAR_KEY, c); } catch (_) {} }
@@ -456,6 +495,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     { id: 'potion',  icon: 'potion', name: '回復の薬',     w: 10, desc: 'HPを全回復し、最大HPが2上がる。' },
     { id: 'blast',   icon: 'scroll', name: '爆発の巻物',   w: 12, desc: '見えている敵すべてに、最大HPの半分のダメージを与える。' },
     { id: 'warp',    icon: 'scroll', name: 'ワープの巻物', w: 12, desc: 'このフロアのどこかへ瞬間移動する。' },
+    { id: 'ether',   icon: 'potion', col: 'heal', name: '気力の水',   w: 12, desc: 'スタミナ・魔力を15回復する。' },
+    { id: 'elixir',  icon: 'potion', col: 'heal', name: '気力の秘薬', w: 4, from: 3, desc: 'スタミナ・魔力を全回復し、最大値が2上がる。' },
+    { id: 'book',    icon: 'book',   col: 'book', name: '技の書',     w: 8,  desc: '読むと技を覚える。' },
     { id: 'thunder', icon: 'staff',  name: '雷の杖',       w: 10, aim: true, desc: '選んだ方向にいちばん近い敵へ、雷を落とす。使える回数に限りがある。' },
   ];
   // 装備の部位。防具＝盾・頭・胴・脚・足、アクセサリー＝首・腕・帯・踝
@@ -916,7 +958,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     player.exp += n;
     while (player.exp >= expToNext(player.lv)) {
       player.exp -= expToNext(player.lv);
-      player.lv++; player.maxHp += LV_UP.hp; player.hp += LV_UP.hp; player.atk += LV_UP.atk; player.sp++;
+      player.lv++; player.maxHp += LV_UP.hp; player.hp += LV_UP.hp; player.atk += LV_UP.atk; player.sp++; player.maxMp++; player.mp++;
       addLog(`レベルが上がった！ Lv${player.lv}　スキルポイントを1獲得。`);
       popup(player.x, player.y, 'LV UP', COL.accent);
     }
@@ -1047,6 +1089,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     const t = ITEM_TYPES.find(t => t.id === typeId);
     const it = { ...t };
     if (t.id === 'thunder') it.charges = rng(3, 5);
+    if (t.id === 'book') {
+      it.tech = TECH_IDS[rng(0, TECH_IDS.length - 1)];
+      const tt = TECHS[it.tech];
+      it.name = `技の書：${tt.name}`;
+      it.desc = `読むと技「${tt.name}」を覚える。${tt.desc}（コスト${tt.cost}）。覚えられる技は4つまで。`;
+    }
     if (t.slot) {
       const [lo, hi] = bonusRange(floor);
       it.bonus = rng(lo, hi);
@@ -1088,6 +1136,16 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
         player.eq[it.slot] = it;
         addLog(prev ? `${itemName(prev)}を外して、${itemName(it)}を装備した。` : `${itemName(it)}を装備した。`);
       }
+    } else if (it.id === 'ether') {
+      const h = Math.min(15, player.maxMp - player.mp); player.mp += h;
+      addLog(`気力の水を飲んだ。${gaugeName()}が${h}回復した。`); popup(player.x, player.y, '+' + gaugeShort(), COL.heal);
+    } else if (it.id === 'elixir') {
+      player.maxMp += 2; player.mp = player.maxMp;
+      addLog(`気力の秘薬を飲んだ。${gaugeName()}が全回復し、最大値が2上がった。`); popup(player.x, player.y, '+' + gaugeShort(), COL.heal);
+    } else if (it.id === 'book') {
+      const tt = TECHS[it.tech];
+      if (player.techs.includes(it.tech)) { consumed = false; addLog(`「${tt.name}」はもう覚えている。`); }
+      else { player.techs.push(it.tech); addLog(`技の書を読んだ。技「${tt.name}」を覚えた！`); }
     } else if (it.id === 'herb') {
       if (player.hp >= player.maxHp) { player.maxHp++; player.hp++; addLog('薬草を飲んだ。最大HPが1上がった。'); }
       else { const h = Math.min(Math.round(25 * (1 + 0.2 * R('c_sv3a'))), player.maxHp - player.hp); player.hp += h; addLog(`薬草を飲んだ。HPが${h}回復した。`); } // 薬師
@@ -1194,19 +1252,122 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   // 十字キー／マップのタップ／攻撃ボタン（フリック可）で方向を決める。中央・自分・攻撃ボタンのタップは今の向き
   let pendingAim = null;
   function startAim(i) {
-    pendingAim = { i };
+    pendingAim = { kind: 'item', i };
     aimDir = player.dir;
     addLog(`${itemLabel(player.inv[i])}：方向を選んでください。`);
     document.getElementById('aimCancel').hidden = false;
     draw();
   }
   function finishAim() { pendingAim = null; aimDir = null; document.getElementById('aimCancel').hidden = true; }
+  function startTechAim(id) {
+    pendingAim = { kind: 'tech', id };
+    aimDir = player.dir;
+    addLog(`${TECHS[id].name}：方向を選んでください。`);
+    document.getElementById('aimCancel').hidden = false;
+    draw();
+  }
   function resolveAim(dx, dy) {
-    const i = pendingAim.i; finishAim();
+    const pa = pendingAim; finishAim();
     if (dx || dy) player.dir = [dx, dy];
-    useItem(i); endTurn(false);
+    if (pa.kind === 'tech') { useTech(pa.id, player.dir); endTurn(false); return; }
+    useItem(pa.i); endTurn(false);
   }
   function cancelAim() { if (!pendingAim) return; finishAim(); addLog('使うのをやめた。'); draw(); }
+
+  // ===== 技 =====
+  const gaugeName = () => CHARS[player.char].gauge;
+  const gaugeShort = () => CHARS[player.char].gaugeShort;
+  function rushPath(dx, dy) {                       // 突進：踏み込めるマス（最大2）
+    const out = []; let x = player.x, y = player.y;
+    for (let n = 0; n < 2; n++) {
+      if (!canStep(x, y, dx, dy) || occupied(x + dx, y + dy)) break;
+      x += dx; y += dy; out.push([x, y]);
+    }
+    return out;
+  }
+  // 効果範囲（方向を選ぶ間だけ表示）。最後のマスに敵がいれば当たる敵として枠を付ける
+  function techRange(id, dx, dy) {
+    const fx = player.x + dx, fy = player.y + dy, front = canStep(player.x, player.y, dx, dy) ? [[fx, fy]] : [];
+    if (id === 'smash') return front;
+    if (id === 'thrust') return front.length && canStep(fx, fy, dx, dy) ? [[fx, fy], [fx + dx, fy + dy]] : front;
+    if (id === 'rush') {
+      const p = rushPath(dx, dy), [lx, ly] = p.length ? p[p.length - 1] : [player.x, player.y];
+      return canStep(lx, ly, dx, dy) ? [...p, [lx + dx, ly + dy]] : p;
+    }
+    if (id === 'bolt') return rayTiles(dx, dy, 5);
+    if (id === 'blade') return rayTiles(dx, dy, 3, true);
+    return [];
+  }
+  function techHit(e, mult, magic, label) {
+    if (!e || !enemies.includes(e)) return;
+    let base = effAtk() * mult;
+    if (magic && isMage()) base *= 1.3;                                             // 魔法使いの固有：魔法の技1.3倍
+    const d = calcDamage(base, magic ? 0 : eDefVsPlayer(e));
+    e.hp -= d; popup(e.x, e.y, d, magic ? COL.heal : COL.accent);
+    if (e.hp <= 0) killEnemy(e, `${label}！ ${e.name}に${d}のダメージ。`);
+    else addLog(`${label}！ ${e.name}に${d}のダメージ。`);
+  }
+  function useTech(id, dir) {
+    const t = TECHS[id];
+    if (player.mp < t.cost) { addLog(`${gaugeName()}が足りない。`); return; }
+    player.mp -= t.cost;
+    if (t.kind === 'phys' && !(has('w_tec1') && chance(0.1 * R('w_tec1')))) wear('weapon');
+    const [dx, dy] = dir;
+    const around = () => DIRS.filter(([ax, ay]) => canStep(player.x, player.y, ax, ay)).map(([ax, ay]) => enemyAt(player.x + ax, player.y + ay)).filter(Boolean);
+    const hitsBefore = enemies.length;
+    if (id === 'spin' || id === 'wave') {
+      const targets = around();
+      if (!targets.length) addLog(`${t.name}！　しかし周りに敵はいなかった。`);
+      for (const e of targets) {
+        techHit(e, id === 'spin' ? 1.0 : 0.9, t.kind === 'magic', t.name);
+        if (id === 'wave' && enemies.includes(e)) {                                   // 押し返す
+          const px = Math.sign(e.x - player.x), py = Math.sign(e.y - player.y);
+          if (canStep(e.x, e.y, px, py) && !occupied(e.x + px, e.y + py)) { e.x += px; e.y += py; }
+        }
+      }
+      return;
+    }
+    if (id === 'rush') {
+      const p = rushPath(dx, dy);
+      if (p.length) { [player.x, player.y] = p[p.length - 1]; computeVis(); }
+    }
+    const tiles = id === 'rush' ? (canStep(player.x, player.y, dx, dy) ? [[player.x + dx, player.y + dy]] : []) : techRange(id, dx, dy);
+    const mult = { smash: 1.6, rush: 1.3, thrust: 1.2, bolt: 1.4, blade: 1.0 }[id];
+    const targets = (id === 'smash' || id === 'rush' || id === 'bolt') ? [enemyAt(...(tiles[tiles.length - 1] || [-1, -1]))].filter(Boolean)
+      : tiles.map(([x, y]) => enemyAt(x, y)).filter(Boolean);
+    if (!targets.length) addLog(`${t.name}！　しかし何にも当たらなかった。`);
+    for (const e of targets) techHit(e, mult, t.kind === 'magic', t.name);
+    if (id === 'rush') pickUp();
+  }
+
+  // ===== 技パネル：4つの技から選ぶ／技の書で5つ目を覚えるときに忘れる技を選ぶ =====
+  let techMode = null, techBook = -1;
+  function openTechPanel(mode = 'use', bookIdx = -1) {
+    if (dead) return;
+    cancelWalk(); stopRepeat();
+    techMode = mode; techBook = bookIdx; paused = true;
+    renderTechPanel();
+    document.getElementById('techPanel').hidden = false;
+  }
+  function closeTechPanel() { document.getElementById('techPanel').hidden = true; if (techMode) paused = false; techMode = null; techBook = -1; }
+  function renderTechPanel() {
+    const forget = techMode === 'forget';
+    document.getElementById('techGauge').textContent = `${gaugeName()} ${player.mp}/${player.maxMp}`;
+    document.getElementById('techSkip').hidden = !forget;
+    const card = (id, attr, dis) => { const t = TECHS[id]; return `<button type="button" ${attr}="${id}" ${dis ? 'disabled' : ''}><span>${t.name}<em>${gaugeShort()} ${t.cost}</em></span><small>${t.desc}</small></button>`; };
+    if (forget) {
+      const nt = TECHS[player.inv[techBook].tech];
+      document.getElementById('techTitle').textContent = `「${nt.name}」を覚えるなら、忘れる技を選ぶ`;
+      document.getElementById('techGrid').innerHTML = player.techs.map(id => card(id, 'data-forget', false)).join('');
+      document.getElementById('techNote').textContent = `${nt.name}：${nt.desc}（コスト${nt.cost}）。「覚えない」なら技の書は残る。`;
+      return;
+    }
+    document.getElementById('techTitle').textContent = '技';
+    let html = '';
+    for (let k = 0; k < TECH_MAX; k++) { const id = player.techs[k]; html += id ? card(id, 'data-tech', player.mp < TECHS[id].cost) : '<div class="empty">空き（技の書で覚える）</div>'; }
+    document.getElementById('techGrid').innerHTML = html;
+    document.getElementById('techNote').textContent = `技を使うと1ターン経過。${gaugeName()}は自然には回復せず、階を降りると最大値の1割、気力の水などで回復する。`;
+  }
 
   // ===== 持ち物画面 =====
   let invSel = -1;
@@ -1253,7 +1414,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       const it = player.inv[invSel];
       document.getElementById('invName').textContent = itemLabel(it);
       document.getElementById('invDesc').textContent = it.desc;
-      document.getElementById('invUse').textContent = it.slot ? (isEquipped(it) ? '外す' : '装備する') : it.icon === 'scroll' ? '読む' : it.icon === 'staff' ? '振る' : '飲む';
+      document.getElementById('invUse').textContent = it.slot ? (isEquipped(it) ? '外す' : '装備する') : (it.icon === 'scroll' || it.icon === 'book') ? '読む' : it.icon === 'staff' ? '振る' : '飲む';
       if (it.slot) {
         document.getElementById('invDesc').textContent = `${slotLabel(it.slot)}／${eqEffect(it)}（基本${it.pow}・補正${sign(it.bonus)}）／耐久 ${it.durNow}/${it.durMax}。${it.desc}`;
       }
@@ -1418,7 +1579,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
   const css = getComputedStyle(document.documentElement);
   const C = k => css.getPropertyValue(k).trim();
-  const COL = { floor: C('--floor'), cor: C('--floor-cor'), wall: C('--wall'), edge: C('--wall-edge'), accent: C('--accent'), slime: C('--slime'), bat: C('--e-bat'), goblin: C('--e-goblin'), skel: C('--e-skel'), golem: C('--e-golem'), herb: C('--i-herb'), potion: C('--i-potion'), scroll: C('--i-scroll'), staff: C('--i-staff'), weapon: C('--i-weapon'), shield: C('--i-shield'), leather: C('--i-leather'), iron: C('--i-iron'), acc: C('--i-acc'), heal: C('--heal'), aim: C('--aim'), fg: C('--fg'), hp: C('--hp'), muted: C('--muted') };
+  const COL = { floor: C('--floor'), cor: C('--floor-cor'), wall: C('--wall'), edge: C('--wall-edge'), accent: C('--accent'), slime: C('--slime'), bat: C('--e-bat'), goblin: C('--e-goblin'), skel: C('--e-skel'), golem: C('--e-golem'), herb: C('--i-herb'), potion: C('--i-potion'), scroll: C('--i-scroll'), staff: C('--i-staff'), weapon: C('--i-weapon'), shield: C('--i-shield'), leather: C('--i-leather'), iron: C('--i-iron'), acc: C('--i-acc'), book: C('--i-book'), heal: C('--heal'), aim: C('--aim'), fg: C('--fg'), hp: C('--hp'), muted: C('--muted') };
 
   function resize() {
     const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
@@ -1483,10 +1644,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 
     // 方向指定アイテムの選択中：8方向の効果範囲を薄く、選んでいる方向を明るいオレンジで表示
     if (pendingAim && aimDir) {
-      const it = player.inv[pendingAim.i];
+      const it = pendingAim.kind === 'item' ? player.inv[pendingAim.i] : null;
       for (const [dx, dy] of DIRS) {
         const sel = dx === aimDir[0] && dy === aimDir[1];
-        const tiles = itemRange(it, dx, dy);
+        const tiles = it ? itemRange(it, dx, dy) : techRange(pendingAim.id, dx, dy);
         ctx.fillStyle = COL.aim;
         tiles.forEach(([x, y], n) => {
           ctx.globalAlpha = sel ? 0.55 : 0.14;
@@ -1613,6 +1774,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       ctx.beginPath(); ctx.moveTo(cx - ts * 0.2, cy - ts * 0.22); ctx.lineTo(cx + ts * 0.2, cy - ts * 0.22);
       ctx.lineTo(cx + ts * 0.2, cy + ts * 0.02); ctx.lineTo(cx, cy + ts * 0.24); ctx.lineTo(cx - ts * 0.2, cy + ts * 0.02); ctx.closePath(); ctx.fill();
       ctx.fillStyle = COL.wall; ctx.fillRect(cx - g, cy - ts * 0.16, g * 2, ts * 0.3);
+    } else if (it.icon === 'book') {
+      ctx.fillRect(cx - ts * 0.2, cy - ts * 0.22, ts * 0.4, ts * 0.44);
+      ctx.fillStyle = COL.wall; ctx.fillRect(cx - ts * 0.13, cy - ts * 0.22, g * 1.5, ts * 0.44);
+      ctx.fillStyle = COL.acc; ctx.fillRect(cx - ts * 0.04, cy - ts * 0.06, ts * 0.16, g * 2);
     } else if (it.icon === 'staff') {
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.8);
       ctx.fillRect(-ts * 0.3, -g, ts * 0.52, g * 2.5);
@@ -1658,13 +1823,16 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 
   const ARROWS = { '1,0': '→', '1,1': '↘', '0,1': '↓', '-1,1': '↙', '-1,0': '←', '-1,-1': '↖', '0,-1': '↑', '1,-1': '↗' };
   function updateBar() {
+    document.getElementById('mpName').textContent = gaugeShort();
+    document.getElementById('mp').textContent = `${player.mp}/${player.maxMp}`;
+    document.getElementById('mpbar').style.width = `${player.mp / player.maxMp * 100}%`;
     renderEqBar();
     document.getElementById('atkDir').textContent = ARROWS[(aimDir || player.dir).join(',')];
     document.getElementById('floor').textContent = `B${floor}F`;
     document.getElementById('best').textContent = `B${best}F`;
     document.getElementById('lv').textContent = player.lv;
     const spb = document.getElementById('spBtn'); spb.hidden = !player.sp; spb.textContent = `SP ${player.sp}`;
-    const skb = document.getElementById('skillBtn'); skb.classList.toggle('has-sp', player.sp > 0); skb.textContent = player.sp > 0 ? `スキル（SP${player.sp}）` : 'スキル';
+    const skb = document.getElementById('skillBtn'); skb.classList.toggle('has-sp', player.sp > 0); skb.textContent = player.sp > 0 ? `スキル${player.sp}` : 'スキル';
     document.getElementById('seedTxt').textContent = seed;
     document.getElementById('turn').textContent = turn;
     document.getElementById('ecount').textContent = enemies.length;
@@ -1708,13 +1876,14 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 
   function newGame(s) {
     skillBranch = 0;
-    cancelWalk(); stopRepeat(); hideOverlay(); closeInv(); if (pendingAim) finishAim();
+    cancelWalk(); stopRepeat(); hideOverlay(); closeInv(); closeTechPanel(); if (pendingAim) finishAim();
     seed = s ? normSeed(s) : newSeed();
     floor = 1; turn = 0; logs = []; dead = false; fx = []; newRecord = false;
     const ch = CHARS[charSel];
     player = { x: -1, y: -1, dir: [0, 1], lv: 1, exp: 0, inv: [], eq: {}, sp: 0, skills: new Map(),
                guts: 0, barrier: 0, phoenixUsed: false, reviveUsed: false, fury: false, fortify: false,
-               char: charSel, maxHp: ch.maxHp, hp: ch.maxHp, atk: ch.atk, def: ch.def };
+               char: charSel, maxHp: ch.maxHp, hp: ch.maxHp, atk: ch.atk, def: ch.def,
+               maxMp: ch.mp, mp: ch.mp, techs: [...ch.techs] };
     for (const id of ch.start) { const it = makeItem(id, rnd); boostStaff(it); player.inv.push(it); }
     brokenSlots.clear();
     addLog(`${ch.name}でシード ${seed} のダンジョンに挑む。`);
@@ -1728,6 +1897,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     player.guts = R('w_def4') + R('m_tm4');   // 不屈・延命：各階の回数
     player.barrier = R('m_gd3b');             // 障壁：各階の回数
     if (floor > 1) {
+      const mpGain = Math.min(player.maxMp - player.mp, Math.ceil(player.maxMp * 0.1));   // 階を降りるとゲージが最大値の1割回復
+      if (mpGain > 0) { player.mp += mpGain; addLog(`${gaugeName()}が${mpGain}回復した。`); }
       if (has('w_tec2')) for (const k in player.eq) { const it = player.eq[k]; if (it) it.durNow = Math.min(it.durMax, it.durNow + 2 * R('w_tec2')); } // 修理術
       if (has('m_mp3b')) { const st = player.inv.filter(i => i.charges != null); for (let n = 0; n < R('m_mp3b') && st.length; n++) st[rnd(0, st.length - 1)].charges++; } // 魔力の泉
     }
@@ -1907,13 +2078,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     k: [0,-1], j: [0,1], h: [-1,0], l: [1,0], y: [-1,-1], u: [1,-1], b: [-1,1], n: [1,1], '.': [0,0],
     '8': [0,-1], '2': [0,1], '4': [-1,0], '6': [1,0], '7': [-1,-1], '9': [1,-1], '1': [-1,1], '3': [1,1], '5': [0,0]
   };
-  window.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || paused) return; if (pendingAim) { const d = KEYS[e.key]; if (e.key === 'Escape') cancelAim(); else if (d) { e.preventDefault(); resolveAim(d[0], d[1]); } return; } if (e.key === '>' || e.key === 'Enter') { descend(); return; } if (e.key === 'f' || e.key === ' ') { e.preventDefault(); attack(...player.dir); return; } const d = KEYS[e.key]; if (d) { e.preventDefault(); cancelWalk(); act(d[0], d[1]); } });
+  window.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || paused) return; if (pendingAim) { const d = KEYS[e.key]; if (e.key === 'Escape') cancelAim(); else if (d) { e.preventDefault(); resolveAim(d[0], d[1]); } return; } if (e.key === '>' || e.key === 'Enter') { descend(); return; } if (e.key === 'f' || e.key === ' ') { e.preventDefault(); attack(...player.dir); return; } if (e.key === 't') { openTechPanel('use'); return; } const d = KEYS[e.key]; if (d) { e.preventDefault(); cancelWalk(); act(d[0], d[1]); } });
 
   // メニューボタン：開いているときにもう一度押すとゲームに戻る
   document.getElementById('menuBtn').addEventListener('click', () => {
     if (dead) return;
     if (!document.getElementById('over').hidden) { hideOverlay(); return; }
-    closeInv(); showOverlay('menu');
+    closeInv(); closeTechPanel(); showOverlay('menu');
   });
   const toggleSheet = mode => { if (pendingAim) { cancelAim(); return; } if (document.getElementById('inv').hidden) openInv(mode); else if (invMode === mode) closeInv(); else { invMode = mode; invSel = -1; eqSel = null; if (mode === 'equip') brokenSlots.clear(); renderInv(); renderEqBar(); } };
   document.getElementById('bagBtn').addEventListener('click', () => toggleSheet('items'));
@@ -1972,9 +2143,32 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     if (invSel < 0) return;
     const i = invSel; closeInv();
     if (player.inv[i].aim) { startAim(i); return; } // 方向指定アイテムは、使ったあとに方向を選ぶ
+    const bk = player.inv[i];
+    if (bk.id === 'book' && !player.techs.includes(bk.tech) && player.techs.length >= TECH_MAX) { openTechPanel('forget', i); return; }
     useItem(i); endTurn(false); // 使うと1ターン経過
   });
   document.getElementById('aimCancel').addEventListener('click', cancelAim);
+  document.getElementById('techBtn').addEventListener('click', () => {
+    if (pendingAim) { cancelAim(); return; }
+    if (!document.getElementById('techPanel').hidden) { closeTechPanel(); return; }
+    if (paused) return;
+    openTechPanel('use');
+  });
+  document.getElementById('techClose').addEventListener('click', closeTechPanel);
+  document.getElementById('techSkip').addEventListener('click', () => { closeTechPanel(); addLog('覚えるのをやめた。'); draw(); });
+  document.getElementById('techGrid').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.tech) {
+      const id = b.dataset.tech; closeTechPanel();
+      if (TECHS[id].aim) startTechAim(id); else { useTech(id, player.dir); endTurn(false); }
+    } else if (b.dataset.forget) {
+      const old = b.dataset.forget, book = player.inv[techBook];
+      player.techs[player.techs.indexOf(old)] = book.tech;
+      player.inv.splice(techBook, 1);
+      addLog(`「${TECHS[old].name}」を忘れて、「${TECHS[book.tech].name}」を覚えた！`);
+      closeTechPanel(); endTurn(false);
+    }
+  });
   document.getElementById('invDrop').addEventListener('click', () => {
     if (invSel < 0) return;
     const i = invSel; closeInv();
@@ -1996,7 +2190,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   // デバッグ・自動テスト用の窓口（DEBUG時のみ）
   if (DEBUG) window.__erd = {
     snap: () => JSON.stringify({ map: map.map(r => Array.from(r).join('')), stairs, enemies: enemies.map(e => [e.id, e.x, e.y, e.hp, e.atk]), items: items.map(it => [it.id, it.x, it.y, it.charges]), start: [player.x, player.y] }),
-    player: () => player, enemies: () => enemies, setChar: c => { charSel = c; }, gainExp: n => gainExp(n), learn: id => learnSkill(id), R: id => R(id), setRank: (id, r) => player.skills.set(id, r), state: id => { const f = findNode(id); return nodeState(f.b, f.n); }, spent: name => spentIn(branches().find(b => b.name === name)), items: () => items, makeItem: id => makeItem(id, rnd), give: id => { player.inv.push(makeItem(id, rnd)); }, useItem: i => { useItem(i); endTurn(false); }, pickUp,
+    player: () => player, enemies: () => enemies, useTech: (id, d) => { useTech(id, d || player.dir); endTurn(false); }, techRange: (id, dx, dy) => techRange(id, dx, dy), setChar: c => { charSel = c; }, gainExp: n => gainExp(n), learn: id => learnSkill(id), R: id => R(id), setRank: (id, r) => player.skills.set(id, r), state: id => { const f = findNode(id); return nodeState(f.b, f.n); }, spent: name => spentIn(branches().find(b => b.name === name)), items: () => items, makeItem: id => makeItem(id, rnd), give: id => { player.inv.push(makeItem(id, rnd)); }, useItem: i => { useItem(i); endTurn(false); }, pickUp,
     newGame, warp: () => { player.x = stairs.x; player.y = stairs.y; descend(); },
     info: () => ({ floor, seed, best, hp: player.hp }),
   };
