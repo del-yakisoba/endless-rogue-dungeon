@@ -173,7 +173,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .skill-tier .tier-note { font-size: 12px; color: var(--muted); }
 .skill-step b em { font-style: normal; font-size: 12px; color: var(--accent); margin-left: 4px; font-variant-numeric: tabular-nums; }
 .skill-step .tag { font-style: normal; font-size: 11px; color: var(--bg); background: var(--muted); border-radius: 3px; padding: 0 4px; }
-.skill-step.wip, .skill-step.blocked { opacity: 0.55; }
+.skill-step.wip, .skill-step.blocked, .skill-step.full { opacity: 0.55; }
 .skill-step .tier { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; border: 2px solid var(--line); color: var(--muted); }
 .skill-step.learned .tier { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 .skill-step.ready:not(.learned) .tier { border-color: var(--accent); color: var(--accent); }
@@ -245,7 +245,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     <button id="descend" class="stairs-btn" type="button" hidden>階段を降りる</button>
     <button id="aimCancel" class="aim-cancel" type="button" hidden>やめる</button>
     <div class="techpanel" id="techPanel" hidden>
-      <div class="techhead"><b id="techTitle">技</b><span id="techGauge"></span><button id="techSkip" type="button" hidden>覚えない</button><button id="techClose" type="button">閉じる</button></div>
+      <div class="techhead"><b id="techTitle">技</b><span id="techGauge"></span><button id="techClose" type="button">閉じる</button></div>
       <div class="techgrid" id="techGrid"></div>
       <p class="technote" id="techNote"></p>
     </div>
@@ -1101,7 +1101,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       it.tech = TECH_IDS[rng(0, TECH_IDS.length - 1)];
       const tt = TECHS[it.tech];
       it.name = `技の書：${tt.name}`;
-      it.desc = `読むと技「${tt.name}」を覚える。${tt.desc}（コスト${tt.cost}）。覚えられる技は4つまで。`;
+      it.desc = `読むと技「${tt.name}」を覚える。${tt.desc}（コスト${tt.cost}）。覚えられる技は4つまで（忘れることはできない）。`;
     }
     if (t.slot) {
       const [lo, hi] = bonusRange(floor);
@@ -1153,6 +1153,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     } else if (it.id === 'book') {
       const tt = TECHS[it.tech];
       if (player.techs.includes(it.tech)) { consumed = false; addLog(`「${tt.name}」はもう覚えている。`); }
+      else if (player.techs.length >= TECH_MAX) { consumed = false; addLog(`技はもう${TECH_MAX}つ覚えている。これ以上は覚えられない。`); }
       else { player.techs.push(it.tech); addLog(`技の書を読んだ。技「${tt.name}」を覚えた！`); }
     } else if (it.id === 'herb') {
       if (player.hp >= player.maxHp) { player.maxHp++; player.hp++; addLog('薬草を飲んだ。最大HPが1上がった。'); }
@@ -1351,29 +1352,18 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   }
 
   // ===== 技パネル：4つの技から選ぶ／技の書で5つ目を覚えるときに忘れる技を選ぶ =====
-  let techMode = null, techBook = -1, techNode = null;
-  const pendingNewTech = () => techNode ? findNode(techNode).n.tech : player.inv[techBook].tech;
-  function openTechPanel(mode = 'use', bookIdx = -1, nodeId = null) {
-    techNode = nodeId;
+  let techMode = null;
+  function openTechPanel() {
     if (dead) return;
     cancelWalk(); stopRepeat();
-    techMode = mode; techBook = bookIdx; paused = true;
+    techMode = 'use'; paused = true;
     renderTechPanel();
     document.getElementById('techPanel').hidden = false;
   }
-  function closeTechPanel() { document.getElementById('techPanel').hidden = true; if (techMode) paused = false; techMode = null; techBook = -1; techNode = null; }
+  function closeTechPanel() { document.getElementById('techPanel').hidden = true; if (techMode) paused = false; techMode = null; }
   function renderTechPanel() {
-    const forget = techMode === 'forget';
     document.getElementById('techGauge').textContent = `${gaugeName()} ${player.mp}/${player.maxMp}`;
-    document.getElementById('techSkip').hidden = !forget;
     const card = (id, attr, dis) => { const t = TECHS[id]; return `<button type="button" ${attr}="${id}" ${dis ? 'disabled' : ''}><span>${t.name}<em>${gaugeShort()} ${t.cost}</em></span><small>${t.desc}</small></button>`; };
-    if (forget) {
-      const nt = TECHS[pendingNewTech()];
-      document.getElementById('techTitle').textContent = `「${nt.name}」を覚えるなら、忘れる技を選ぶ`;
-      document.getElementById('techGrid').innerHTML = player.techs.map(id => card(id, 'data-forget', false)).join('');
-      document.getElementById('techNote').textContent = `${nt.name}：${nt.desc}（コスト${nt.cost}）。` + (techNode ? '「覚えない」ならSPは使わない。' : '「覚えない」なら技の書は残る。');
-      return;
-    }
     document.getElementById('techTitle').textContent = '技';
     let html = '';
     for (let k = 0; k < TECH_MAX; k++) { const id = player.techs[k]; html += id ? card(id, 'data-tech', player.mp < TECHS[id].cost) : '<div class="empty">空き（技の書で覚える）</div>'; }
@@ -1443,6 +1433,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   const nextCost = n => R(n.id) + 1;                                                          // 次のランクに必要なSP
   function nodeState(b, n) {
     if (n.wip) return 'wip';
+    if (n.tech && !player.techs.includes(n.tech) && player.techs.length >= TECH_MAX) return 'full';
     const sib = sibling(b, n);
     if (sib && has(sib.id)) return 'blocked';
     if (R(n.id) >= n.max) return 'max';
@@ -1479,6 +1470,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
         if (st === 'wip') right = '<span class="state">準備中</span>';
         else if (st === 'blocked') right = `<span class="state">${sibling(b, n).name}を選択</span>`;
         else if (st === 'max') right = '<span class="state">最大</span>';
+        else if (st === 'full') right = '<span class="state">技の枠がいっぱい</span>';
         else if (st === 'locked') right = '<span class="state">未解放</span>';
         else right = `<button type="button" data-learn="${n.id}" ${player.sp >= cost ? '' : 'disabled'}>${r ? '強化' : '習得'} ${cost}SP</button>`;
         const cls = r ? 'learned' : st === 'ready' ? 'ready' : 'locked';
@@ -1488,15 +1480,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     document.getElementById('skillSteps').innerHTML = html;
   }
   // 習得・強化はターンを使わない
-  function learnSkill(id, forgetTech = null) {
+  function learnSkill(id) {
     const { b, n } = findNode(id);
     if (!canLearn(b, n)) return;
-    if (n.tech && !player.techs.includes(n.tech)) {
-      if (forgetTech) player.techs[player.techs.indexOf(forgetTech)] = n.tech;
-      else if (player.techs.length < TECH_MAX) player.techs.push(n.tech);
-      else { closeInv(); openTechPanel('forget', -1, id); return; }
-      addLog(forgetTech ? `「${TECHS[forgetTech].name}」を忘れて、技「${TECHS[n.tech].name}」を覚えた！` : `技「${TECHS[n.tech].name}」を覚えた！`);
-    }
+    if (n.tech && !player.techs.includes(n.tech)) { player.techs.push(n.tech); addLog(`技「${TECHS[n.tech].name}」を覚えた！`); }
     const cost = nextCost(n);
     player.sp -= cost; player.skills.set(id, R(id) + 1);
     if (id === 'c_sv1') { player.maxHp += 4; player.hp += 4; }                // 頑健
@@ -2096,7 +2083,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     k: [0,-1], j: [0,1], h: [-1,0], l: [1,0], y: [-1,-1], u: [1,-1], b: [-1,1], n: [1,1], '.': [0,0],
     '8': [0,-1], '2': [0,1], '4': [-1,0], '6': [1,0], '7': [-1,-1], '9': [1,-1], '1': [-1,1], '3': [1,1], '5': [0,0]
   };
-  window.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || paused) return; if (pendingAim) { const d = KEYS[e.key]; if (e.key === 'Escape') cancelAim(); else if (d) { e.preventDefault(); resolveAim(d[0], d[1]); } return; } if (e.key === '>' || e.key === 'Enter') { descend(); return; } if (e.key === 'f' || e.key === ' ') { e.preventDefault(); attack(...player.dir); return; } if (e.key === 't') { openTechPanel('use'); return; } const d = KEYS[e.key]; if (d) { e.preventDefault(); cancelWalk(); act(d[0], d[1]); } });
+  window.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || paused) return; if (pendingAim) { const d = KEYS[e.key]; if (e.key === 'Escape') cancelAim(); else if (d) { e.preventDefault(); resolveAim(d[0], d[1]); } return; } if (e.key === '>' || e.key === 'Enter') { descend(); return; } if (e.key === 'f' || e.key === ' ') { e.preventDefault(); attack(...player.dir); return; } if (e.key === 't') { openTechPanel(); return; } const d = KEYS[e.key]; if (d) { e.preventDefault(); cancelWalk(); act(d[0], d[1]); } });
 
   // メニューボタン：開いているときにもう一度押すとゲームに戻る
   document.getElementById('menuBtn').addEventListener('click', () => {
@@ -2162,7 +2149,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     const i = invSel; closeInv();
     if (player.inv[i].aim) { startAim(i); return; } // 方向指定アイテムは、使ったあとに方向を選ぶ
     const bk = player.inv[i];
-    if (bk.id === 'book' && !player.techs.includes(bk.tech) && player.techs.length >= TECH_MAX) { openTechPanel('forget', i); return; }
+    if (bk.id === 'book' && (player.techs.includes(bk.tech) || player.techs.length >= TECH_MAX)) { useItem(i); draw(); return; } // 読めないときはターンを使わない
     useItem(i); endTurn(false); // 使うと1ターン経過
   });
   document.getElementById('aimCancel').addEventListener('click', cancelAim);
@@ -2170,23 +2157,14 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     if (pendingAim) { cancelAim(); return; }
     if (!document.getElementById('techPanel').hidden) { closeTechPanel(); return; }
     if (paused) return;
-    openTechPanel('use');
+    openTechPanel();
   });
   document.getElementById('techClose').addEventListener('click', closeTechPanel);
-  document.getElementById('techSkip').addEventListener('click', () => { closeTechPanel(); addLog('覚えるのをやめた。'); draw(); });
   document.getElementById('techGrid').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.tech) {
       const id = b.dataset.tech; closeTechPanel();
       if (TECHS[id].aim) startTechAim(id); else { useTech(id, player.dir); endTurn(false); }
-    } else if (b.dataset.forget && techNode) {                                         // スキルで覚える（ターンは使わない）
-      const node = techNode; closeTechPanel(); learnSkill(node, b.dataset.forget); draw();
-    } else if (b.dataset.forget) {
-      const old = b.dataset.forget, book = player.inv[techBook];
-      player.techs[player.techs.indexOf(old)] = book.tech;
-      player.inv.splice(techBook, 1);
-      addLog(`「${TECHS[old].name}」を忘れて、「${TECHS[book.tech].name}」を覚えた！`);
-      closeTechPanel(); endTurn(false);
     }
   });
   document.getElementById('invDrop').addEventListener('click', () => {
