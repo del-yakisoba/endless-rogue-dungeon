@@ -450,13 +450,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
         N('c_sv5a', 5, '経験豊富', '得られる経験値+10%', 5, { opt: 'A' }),
         N('c_sv5b', 5, '再起', '1回の挑戦で1度だけ、倒れてもHP30%で立ち上がる', 1, { opt: 'B' }) ] },
       { name: '技', common: true, nodes: [
-        N('c_tq1', 1, '強打',     '技「強打」を覚える。ランクごとに強打の威力+10%', 5, { tech: 'smash' }),
-        N('c_tq2', 2, '魔力弾',   '技「魔力弾」を覚える。ランクごとに魔力弾の威力+10%', 5, { tech: 'bolt' }),
-        N('c_tq3a', 3, '突進',    '技「突進」を覚える。ランクごとに突進の威力+10%', 5, { opt: 'A', tech: 'rush' }),
-        N('c_tq3b', 3, '鎌鼬',    '技「鎌鼬」を覚える。ランクごとに鎌鼬の威力+10%', 5, { opt: 'B', tech: 'blade' }),
-        N('c_tq4', 4, '二段突き', '技「二段突き」を覚える。ランクごとに二段突きの威力+10%', 5, { tech: 'thrust' }),
-        N('c_tq5a', 5, '回転斬り', '技「回転斬り」を覚える。ランクごとに回転斬りの威力+10%', 5, { opt: 'A', tech: 'spin' }),
-        N('c_tq5b', 5, '衝撃波',  '技「衝撃波」を覚える。ランクごとに衝撃波の威力+10%', 5, { opt: 'B', tech: 'wave' }) ] },
+        N('c_tq1', 1, '強打',     '技「強打」を覚える（覚えていれば強化だけ）。ランクごとに強打の威力+10%', 5, { tech: 'smash' }),
+        N('c_tq2', 2, '魔力弾',   '技「魔力弾」を覚える（覚えていれば強化だけ）。ランクごとに魔力弾の威力+10%', 5, { tech: 'bolt' }),
+        N('c_tq3a', 3, '突進',    '技「突進」を覚える（覚えていれば強化だけ）。ランクごとに突進の威力+10%', 5, { opt: 'A', tech: 'rush' }),
+        N('c_tq3b', 3, '鎌鼬',    '技「鎌鼬」を覚える（覚えていれば強化だけ）。ランクごとに鎌鼬の威力+10%', 5, { opt: 'B', tech: 'blade' }),
+        N('c_tq4', 4, '二段突き', '技「二段突き」を覚える（覚えていれば強化だけ）。ランクごとに二段突きの威力+10%', 5, { tech: 'thrust' }),
+        N('c_tq5a', 5, '回転斬り', '技「回転斬り」を覚える（覚えていれば強化だけ）。ランクごとに回転斬りの威力+10%', 5, { opt: 'A', tech: 'spin' }),
+        N('c_tq5b', 5, '衝撃波',  '技「衝撃波」を覚える（覚えていれば強化だけ）。ランクごとに衝撃波の威力+10%', 5, { opt: 'B', tech: 'wave' }) ] },
       { name: '耐性', common: true, nodes: [
         N('c_rs1', 1, '心頭滅却', '状態異常にかかる確率-3%', 5, { wip: true }),
         N('c_rs2', 2, '早期回復', '状態異常の続くターン-1', 3, { wip: true }),
@@ -1105,7 +1105,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       it.tech = TECH_IDS[rng(0, TECH_IDS.length - 1)];
       const tt = TECHS[it.tech];
       it.name = `技の書：${tt.name}`;
-      it.desc = `読むと技「${tt.name}」を覚える。${tt.desc}（コスト${tt.cost}）。覚えられる技は4つまで（忘れることはできない）。`;
+      it.desc = `読むと技「${tt.name}」を覚える。もう覚えていれば威力+10%（技の書での強化は5回まで）。${tt.desc}（コスト${tt.cost}）。覚えられる技は4つまで（忘れることはできない）。`;
     }
     if (t.slot) {
       const [lo, hi] = bonusRange(floor);
@@ -1156,7 +1156,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
       addLog('気力の秘薬を飲んだ。スタミナと魔力が全回復し、最大値がそれぞれ2上がった。'); popup(player.x, player.y, '+ST/MP', COL.heal);
     } else if (it.id === 'book') {
       const tt = TECHS[it.tech];
-      if (player.techs.includes(it.tech)) { consumed = false; addLog(`「${tt.name}」はもう覚えている。`); }
+      if (player.techs.includes(it.tech)) {                                         // 覚えている技なら強化（最大5回）
+        player.techBook = player.techBook || {};
+        const n = player.techBook[it.tech] || 0;
+        if (n >= BOOK_BOOST_MAX) { consumed = false; addLog(`「${tt.name}」は技の書でこれ以上強化できない。`); }
+        else { player.techBook[it.tech] = n + 1; addLog(`技の書を読んだ。「${tt.name}」の威力が上がった！（+${Math.round((techBoost(it.tech) - 1) * 100)}%）`); }
+      }
       else if (player.techs.length >= TECH_MAX) { consumed = false; addLog(`技はもう${TECH_MAX}つ覚えている。これ以上は覚えられない。`); }
       else { player.techs.push(it.tech); addLog(`技の書を読んだ。技「${tt.name}」を覚えた！`); }
     } else if (it.id === 'herb') {
@@ -1314,7 +1319,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     return [];
   }
   const TECH_NODE = {}; SKILLS.common.forEach(b => b.nodes.forEach(n => { if (n.tech) TECH_NODE[n.tech] = n.id; }));
-  const techBoost = id => 1 + 0.1 * R(TECH_NODE[id]);                               // スキルツリー「技」のランク
+  const BOOK_BOOST_MAX = 5;
+  const techBoost = id => 1 + 0.1 * (R(TECH_NODE[id]) + ((player.techBook || {})[id] || 0)); // スキルツリー「技」のランク＋技の書での強化
   function techHit(e, mult, magic, label) {
     if (!e || !enemies.includes(e)) return;
     let base = effAtk() * mult;
@@ -1370,10 +1376,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   function closeTechPanel() { document.getElementById('techPanel').hidden = true; if (techMode) paused = false; techMode = null; }
   function renderTechPanel() {
     document.getElementById('techGauge').textContent = `ST ${player.st}/${player.maxSt}　MP ${player.mp}/${player.maxMp}`;
-    const card = (id, attr, dis) => { const t = TECHS[id]; return `<button type="button" ${attr}="${id}" ${dis ? 'disabled' : ''}><span>${t.name}<em>${GAUGES[techGauge(t)].short} ${t.cost}</em></span><small>${t.desc}</small></button>`; };
+    const card = (id, attr, dis) => { const t = TECHS[id]; return `<button type="button" ${attr}="${id}" ${dis ? 'disabled' : ''}><span>${t.name}${techBoost(id) > 1 ? ` +${Math.round((techBoost(id) - 1) * 100)}%` : ''}<em>${GAUGES[techGauge(t)].short} ${t.cost}</em></span><small>${t.desc}</small></button>`; };
     document.getElementById('techTitle').textContent = '技';
     let html = '';
-    for (let k = 0; k < TECH_MAX; k++) { const id = player.techs[k]; html += id ? card(id, 'data-tech', !canPay(TECHS[id])) : '<div class="empty">空き（技の書で覚える）</div>'; }
+    for (let k = 0; k < TECH_MAX; k++) { const id = player.techs[k]; html += id ? card(id, 'data-tech', !canPay(TECHS[id])) : '<div class="empty">空き（技の書かスキルツリーの「技」で覚える）</div>'; }
     document.getElementById('techGrid').innerHTML = html;
     document.getElementById('techNote').textContent = '技を使うと1ターン経過。物理の技はスタミナ、魔法の技は魔力を使う。どちらも自然には回復せず、階を降りると最大値の1割、気力の水などで回復する。';
   }
@@ -1480,7 +1486,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
         else if (st === 'blocked') right = `<span class="state">${sibling(b, n).name}を選択</span>`;
         else if (st === 'max') right = '<span class="state">最大</span>';
         else if (st === 'full') right = '<span class="state">技の枠がいっぱい</span>';
-        else if (st === 'locked') right = '<span class="state">まだ開いていない</span>';
+        else if (st === 'locked') right = '<span class="state">未開放</span>';
         else right = `<button type="button" data-learn="${n.id}" ${player.sp >= cost ? '' : 'disabled'}>${r ? '強化' : '習得'}（${cost}SP）</button>`;
         const cls = r ? 'learned' : st === 'ready' ? 'ready' : 'locked';
         html += `<li class="skill-step ${cls} ${st}"><span class="tier">${r ? '✓' : (n.opt || '・')}</span><div class="txt"><b>${n.name} <em>ランク${r}/${n.max === INF ? '∞' : n.max}</em>${n.active ? ' <i class="tag">手動</i>' : ''}</b><small>${n.desc}${n.max > 1 && !n.desc.includes('ランク') ? '（ランクが1上がるごとに、この効果が加わる）' : ''}</small></div>${right}</li>`;
@@ -1898,7 +1904,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     player = { x: -1, y: -1, dir: [0, 1], lv: 1, exp: 0, inv: [], eq: {}, sp: 0, skills: new Map(),
                guts: 0, barrier: 0, phoenixUsed: false, reviveUsed: false, fury: false, fortify: false,
                char: charSel, maxHp: ch.maxHp, hp: ch.maxHp, atk: ch.atk, def: ch.def,
-               maxSt: ch.st, st: ch.st, maxMp: ch.mp, mp: ch.mp, techs: [...ch.techs] };
+               maxSt: ch.st, st: ch.st, maxMp: ch.mp, mp: ch.mp, techs: [...ch.techs], techBook: {} };
     for (const id of ch.start) { const it = makeItem(id, rnd); boostStaff(it); player.inv.push(it); }
     brokenSlots.clear();
     addLog(`${ch.name}でシード ${seed} のダンジョンに挑む。`);
@@ -2159,7 +2165,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     const i = invSel; closeInv();
     if (player.inv[i].aim) { startAim(i); return; } // 方向指定アイテムは、使ったあとに方向を選ぶ
     const bk = player.inv[i];
-    if (bk.id === 'book' && (player.techs.includes(bk.tech) || player.techs.length >= TECH_MAX)) { useItem(i); draw(); return; } // 読めないときはターンを使わない
+    const bookBlocked = bk.id === 'book' && (player.techs.includes(bk.tech) ? ((player.techBook || {})[bk.tech] || 0) >= BOOK_BOOST_MAX : player.techs.length >= TECH_MAX);
+    if (bookBlocked) { useItem(i); draw(); return; } // 読めないときはターンを使わない
     useItem(i); endTurn(false); // 使うと1ターン経過
   });
   document.getElementById('aimCancel').addEventListener('click', cancelAim);
