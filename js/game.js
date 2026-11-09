@@ -126,7 +126,7 @@ function enterFloor() {
     if (has('m_mp3b')) { const st = player.inv.filter(i => i.charges != null); for (let n = 0; n < R('m_mp3b') && st.length; n++) st[rnd(0, st.length - 1)].charges++; } // 魔力の泉
   }
   generate();
-  seen = new Set(); enemies = []; items = [];
+  seen = new Set(); enemies = []; items = []; floorTurns = 0;
   player.x = player.y = -1; stairs = { x: -1, y: -1 };
   const order = gshuffle(rooms.map((_, i) => i));
   const pr = order[0];
@@ -191,6 +191,23 @@ function spawnEnemy(pos) {
   const e = { ...t, ...pos, hp, maxHp: hp, atk, tx: null, ty: null, eq: {}, bag: [], chase: 0 };
   if (t.start && bagRand() < t.start[1]) e.bag.push(makeItem(t.start[0], (a, b) => a + Math.floor(bagRand() * (b - a + 1))));
   return e;
+}
+
+// 敵の湧き：見えない部屋の空いている床に1体
+let floorTurns = 0;
+function respawnTick() {
+  floorTurns++;
+  if (floorTurns % respawnTurns(floor) !== 0 || enemies.length >= respawnCap(floor)) return;
+  const prid = roomOf[player.y][player.x];
+  const cands = rooms.map((_, i) => i).filter(i => i !== prid);
+  for (let t = 0; t < 20 && cands.length; t++) {
+    const r = rooms[cands[rnd(0, cands.length - 1)]];
+    const x = rnd(r.x, r.x + r.w - 1), y = rnd(r.y, r.y + r.h - 1);
+    if (occupied(x, y) || vis.has(idx(x, y)) || (x === stairs.x && y === stairs.y)) continue;
+    enemies.push(spawnEnemy({ x, y }));
+    if (DEBUG) addLog('（どこかで敵が湧いた）');
+    return;
+  }
 }
 
 function descend(force = false) {

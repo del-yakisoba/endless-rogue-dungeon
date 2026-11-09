@@ -177,6 +177,7 @@ function endTurn(moved) {
   computeVis();
   if (skipEnemyTurn) skipEnemyTurn = false; else enemiesAct();
   if (player.hp <= 0) { gameOver(); return; }
+  respawnTick();
   const after = visibleEnemies();
   const newcomer = after.find(e => !before.includes(e));
   if (newcomer) { addLog(`${newcomer.name}が現れた！`); interrupt = true; }

@@ -5,6 +5,9 @@
 const W = 48, H = 36, WALL = 0, FLOOR = 1;
 const VIEW_TILES = 11;      // 画面の横に表示するマス数
 const ENEMY_BASE = 4;       // 1階の敵の数（3階ごとに+1、最大9）
+// 敵の湧き：一定ターンごとに、プレイヤーから見えない部屋に1体湧く。深い階ほど間隔が短い
+const respawnTurns = f => Math.max(12, 40 - f);              // B1F 40ターン → B28F以降 12ターン
+const respawnCap = f => Math.min(14, ENEMY_BASE + 4 + Math.floor(f / 3)); // フロアにいられる敵の上限
 const CORRIDOR_VIEW = 2;    // 通路での視界（周囲何マス見えるか）
 const WALK_MS = 90;         // 自動移動の1歩の間隔
 const DEBUG = true;         // 本番では false（敵の数などを隠す）
@@ -27,7 +30,7 @@ const SHOP_ITEMS = [
   { id: 'stick', price: 60 }, { id: 'sword', price: 160 }, { id: 'wshield', price: 120 }, { id: 'lbody', price: 120 },
 ];
 const SHOP_SP_MAX = 5;                                        // 1回の挑戦で買える初期SP
-const spPrice = n => 100 * (n + 1);                           // n＝すでに買った数（100, 200, 300…）
+const spPrice = n => 500 * 2 ** n;                            // n＝すでに買った数（500, 1000, 2000, 4000, 8000）
 const BANK_KEY = 'erd.gold', CART_KEY = 'erd.cart', LAST_SEED_KEY = 'erd.lastSeed';
 // ===== スキルツリー =====
 // 各系統は5段。3段目と5段目は二択（opt: 'A'/'B'、片方を取るともう片方は取れない）
