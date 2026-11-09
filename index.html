@@ -84,6 +84,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .hpbar i { display: block; height: 100%; background: var(--slime); transition: width .15s; }
 .hpbar i.low { background: var(--hp); }
 .hpbar i.mpfill { background: var(--heal); }
+.hpbar i.stfill { background: var(--accent); }
+.hpbar.sm { width: 36px; }
 .techpanel {
   position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 5; display: flex; flex-direction: column; gap: 8px;
   padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
@@ -152,13 +154,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .sp { padding: 3px 8px; font-size: 13px; background: var(--accent); color: var(--bg); border-color: var(--accent); }
 .skill-view { display: flex; flex-direction: column; gap: 10px; }
 .skill-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.skill-head .sp-left { font-size: 16px; }
+.skill-head .sp-left { font-size: 16px; white-space: nowrap; }
 .skill-head .sp-left b { color: var(--accent); font-weight: normal; font-size: 20px; }
 .skill-head small { color: var(--muted); font-size: 12px; text-align: right; }
 .skill-tabs { display: flex; flex-direction: column; gap: 4px; }
 .skill-tabrow { display: grid; gap: 4px; align-items: stretch; }
-.skill-tabrow.own { grid-template-columns: 2.6em repeat(5, 1fr); }
-.skill-tabrow.common { grid-template-columns: 2.6em repeat(4, 1fr) 1fr; }
+.skill-tabrow.own { grid-template-columns: 3.2em repeat(5, 1fr); }
+.skill-tabrow.common { grid-template-columns: 3.2em repeat(4, 1fr) 1fr; }
 .skill-tabrow > span { font-size: 11px; color: var(--muted); align-self: center; }
 .skill-tabs button { position: relative; padding: 6px 1px; font-size: 13px; min-width: 0; }
 .skill-tabs button small { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; font-variant-numeric: tabular-nums; }
@@ -232,7 +234,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     <span class="stat">Lv<b id="lv">1</b></span>
     <button id="spBtn" class="sp" type="button" hidden>SP 0</button>
     <span class="hp">HP <b id="hp">30/30</b><span class="hpbar"><i id="hpbar" style="width:100%"></i></span></span>
-    <span class="hp"><span id="mpName">ST</span> <b id="mp">20/20</b><span class="hpbar"><i id="mpbar" class="mpfill" style="width:100%"></i></span></span>
+    <span class="hp">ST <b id="st">20/20</b><span class="hpbar sm"><i id="stbar" class="stfill" style="width:100%"></i></span></span>
+    <span class="hp">MP <b id="mp">10/10</b><span class="hpbar sm"><i id="mpbar" class="mpfill" style="width:100%"></i></span></span>
     <span class="stat">最高 <b id="best">B1F</b></span>
     <button id="menuBtn" type="button" aria-label="メニュー">≡</button>
     <span class="stat" id="turnStat">T <b id="turn">0</b></span>
@@ -332,10 +335,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   const PLAYER = { maxHp: 30, atk: 5, def: 0 };
   // キャラ。固有パッシブは passive に、開始時の持ち物は start に
   const CHARS = {
-    warrior: { name: '戦士',     maxHp: 40, atk: 6, def: 0, gauge: 'スタミナ', gaugeShort: 'ST', mp: 20, techs: [],
-               passive: '最大HP+10、攻撃+1', start: [] },
-    mage:    { name: '魔法使い', maxHp: 25, atk: 5, def: 0, gauge: '魔力', gaugeShort: 'MP', mp: 30, techs: [],
-               passive: '拾った杖の回数+1、杖のダメージ1.5倍、魔法の技のダメージ1.3倍、最大HP-5。雷の杖を持って始まる', start: ['thunder'] },
+    warrior: { name: '戦士',     maxHp: 40, atk: 6, def: 0, st: 20, mp: 10, techs: [],
+               passive: '最大HP+10、攻撃+1。スタミナが多い（20／魔力10）', start: [] },
+    mage:    { name: '魔法使い', maxHp: 25, atk: 5, def: 0, st: 10, mp: 30, techs: [],
+               passive: '拾った杖の回数+1、杖のダメージ1.5倍、魔法の技のダメージ1.3倍、最大HP-5。魔力が多い（30／スタミナ10）。雷の杖を持って始まる', start: ['thunder'] },
   };
   // ===== スキルツリー =====
   // 各系統は5段。3段目と5段目は二択（opt: 'A'/'B'、片方を取るともう片方は取れない）
@@ -465,10 +468,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     ],
   };
   // ===== 技（通常攻撃より少し強い特殊攻撃） =====
-  // キャラごとの共有ゲージ（戦士＝スタミナ、魔法使い＝魔力）を消費。自然回復はしない（階を降りると最大値の1割回復）
+  // 物理の技はスタミナ、魔法の技は魔力を消費。どちらも自然回復はしない（階を降りると最大値の1割回復）
   // 覚えられるのは4つまで。技の書を読んで覚える。phys＝敵の防御で軽減、magic＝防御を無視
   const TECH_MAX = 4;
   const TECHS = {
+    // 物理の技はスタミナ、魔法の技は魔力を使う（後で1つのゲージに統合するかもしれない）
     smash:  { name: '強打',     cost: 3, kind: 'phys',  aim: true,  desc: '正面の敵に1.6倍のダメージ' },
     rush:   { name: '突進',     cost: 4, kind: 'phys',  aim: true,  desc: '最大2マス踏み込んでから、正面の敵に1.3倍のダメージ' },
     thrust: { name: '二段突き', cost: 4, kind: 'phys',  aim: true,  desc: '正面とその奥の敵に1.2倍のダメージ' },
@@ -503,8 +507,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     { id: 'potion',  icon: 'potion', name: '回復の薬',     w: 10, desc: 'HPを全回復し、最大HPが2上がる。' },
     { id: 'blast',   icon: 'scroll', name: '爆発の巻物',   w: 12, desc: '見えている敵すべてに、最大HPの半分のダメージを与える。' },
     { id: 'warp',    icon: 'scroll', name: 'ワープの巻物', w: 12, desc: 'このフロアのどこかへ瞬間移動する。' },
-    { id: 'ether',   icon: 'potion', col: 'heal', name: '気力の水',   w: 12, desc: 'スタミナ・魔力を15回復する。' },
-    { id: 'elixir',  icon: 'potion', col: 'heal', name: '気力の秘薬', w: 4, from: 3, desc: 'スタミナ・魔力を全回復し、最大値が2上がる。' },
+    { id: 'ether',   icon: 'potion', col: 'heal', name: '気力の水',   w: 12, desc: 'スタミナと魔力をそれぞれ10回復する。' },
+    { id: 'elixir',  icon: 'potion', col: 'heal', name: '気力の秘薬', w: 4, from: 3, desc: 'スタミナと魔力を全回復し、最大値がそれぞれ2上がる。' },
     { id: 'book',    icon: 'book',   col: 'book', name: '技の書',     w: 3,  desc: '読むと技を覚える。' },
     { id: 'thunder', icon: 'staff',  name: '雷の杖',       w: 10, aim: true, desc: '選んだ方向にいちばん近い敵へ、雷を落とす。使える回数に限りがある。' },
   ];
@@ -966,7 +970,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     player.exp += n;
     while (player.exp >= expToNext(player.lv)) {
       player.exp -= expToNext(player.lv);
-      player.lv++; player.maxHp += LV_UP.hp; player.hp += LV_UP.hp; player.atk += LV_UP.atk; player.sp++; player.maxMp++; player.mp++;
+      player.lv++; player.maxHp += LV_UP.hp; player.hp += LV_UP.hp; player.atk += LV_UP.atk; player.sp++; player.maxSt++; player.st++; player.maxMp++; player.mp++;
       addLog(`レベルが上がった！ Lv${player.lv}　スキルポイントを1獲得。`);
       popup(player.x, player.y, 'LV UP', COL.accent);
     }
@@ -1145,11 +1149,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
         addLog(prev ? `${itemName(prev)}を外して、${itemName(it)}を装備した。` : `${itemName(it)}を装備した。`);
       }
     } else if (it.id === 'ether') {
-      const h = Math.min(15, player.maxMp - player.mp); player.mp += h;
-      addLog(`気力の水を飲んだ。${gaugeName()}が${h}回復した。`); popup(player.x, player.y, '+' + gaugeShort(), COL.heal);
+      const a = restoreGauge('st', 10), b = restoreGauge('mp', 10);
+      addLog(`気力の水を飲んだ。スタミナが${a}、魔力が${b}回復した。`); popup(player.x, player.y, '+ST/MP', COL.heal);
     } else if (it.id === 'elixir') {
-      player.maxMp += 2; player.mp = player.maxMp;
-      addLog(`気力の秘薬を飲んだ。${gaugeName()}が全回復し、最大値が2上がった。`); popup(player.x, player.y, '+' + gaugeShort(), COL.heal);
+      player.maxSt += 2; player.st = player.maxSt; player.maxMp += 2; player.mp = player.maxMp;
+      addLog('気力の秘薬を飲んだ。スタミナと魔力が全回復し、最大値がそれぞれ2上がった。'); popup(player.x, player.y, '+ST/MP', COL.heal);
     } else if (it.id === 'book') {
       const tt = TECHS[it.tech];
       if (player.techs.includes(it.tech)) { consumed = false; addLog(`「${tt.name}」はもう覚えている。`); }
@@ -1284,8 +1288,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   function cancelAim() { if (!pendingAim) return; finishAim(); addLog('使うのをやめた。'); draw(); }
 
   // ===== 技 =====
-  const gaugeName = () => CHARS[player.char].gauge;
-  const gaugeShort = () => CHARS[player.char].gaugeShort;
+  const GAUGES = { st: { name: 'スタミナ', short: 'ST', max: 'maxSt' }, mp: { name: '魔力', short: 'MP', max: 'maxMp' } };
+  const techGauge = t => t.kind === 'magic' ? 'mp' : 'st';
+  const canPay = t => player[techGauge(t)] >= t.cost;
+  function restoreGauge(g, n) { const max = player[GAUGES[g].max]; const h = Math.max(0, Math.min(n, max - player[g])); player[g] += h; return h; }
   function rushPath(dx, dy) {                       // 突進：踏み込めるマス（最大2）
     const out = []; let x = player.x, y = player.y;
     for (let n = 0; n < 2; n++) {
@@ -1320,8 +1326,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   }
   function useTech(id, dir) {
     const t = TECHS[id];
-    if (player.mp < t.cost) { addLog(`${gaugeName()}が足りない。`); return; }
-    player.mp -= t.cost;
+    const gk = techGauge(t);
+    if (!canPay(t)) { addLog(`${GAUGES[gk].name}が足りない。`); return; }
+    player[gk] -= t.cost;
     if (t.kind === 'phys' && !(has('w_tec1') && chance(0.1 * R('w_tec1')))) wear('weapon');
     const [dx, dy] = dir;
     const around = () => DIRS.filter(([ax, ay]) => canStep(player.x, player.y, ax, ay)).map(([ax, ay]) => enemyAt(player.x + ax, player.y + ay)).filter(Boolean);
@@ -1362,13 +1369,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   }
   function closeTechPanel() { document.getElementById('techPanel').hidden = true; if (techMode) paused = false; techMode = null; }
   function renderTechPanel() {
-    document.getElementById('techGauge').textContent = `${gaugeName()} ${player.mp}/${player.maxMp}`;
-    const card = (id, attr, dis) => { const t = TECHS[id]; return `<button type="button" ${attr}="${id}" ${dis ? 'disabled' : ''}><span>${t.name}<em>${gaugeShort()} ${t.cost}</em></span><small>${t.desc}</small></button>`; };
+    document.getElementById('techGauge').textContent = `ST ${player.st}/${player.maxSt}　MP ${player.mp}/${player.maxMp}`;
+    const card = (id, attr, dis) => { const t = TECHS[id]; return `<button type="button" ${attr}="${id}" ${dis ? 'disabled' : ''}><span>${t.name}<em>${GAUGES[techGauge(t)].short} ${t.cost}</em></span><small>${t.desc}</small></button>`; };
     document.getElementById('techTitle').textContent = '技';
     let html = '';
-    for (let k = 0; k < TECH_MAX; k++) { const id = player.techs[k]; html += id ? card(id, 'data-tech', player.mp < TECHS[id].cost) : '<div class="empty">空き（技の書で覚える）</div>'; }
+    for (let k = 0; k < TECH_MAX; k++) { const id = player.techs[k]; html += id ? card(id, 'data-tech', !canPay(TECHS[id])) : '<div class="empty">空き（技の書で覚える）</div>'; }
     document.getElementById('techGrid').innerHTML = html;
-    document.getElementById('techNote').textContent = `技を使うと1ターン経過。${gaugeName()}は自然には回復せず、階を降りると最大値の1割、気力の水などで回復する。`;
+    document.getElementById('techNote').textContent = '技を使うと1ターン経過。物理の技はスタミナ、魔法の技は魔力を使う。どちらも自然には回復せず、階を降りると最大値の1割、気力の水などで回復する。';
   }
 
   // ===== 持ち物画面 =====
@@ -1425,7 +1432,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 
   // ===== スキルツリーのルール =====
   let skillBranch = 0;
-  const branches = () => [...SKILLS[player.char], ...SKILLS.common];
+  const branches = () => [...SKILLS.warrior, ...SKILLS.mage, ...SKILLS.common]; // どのキャラでも全系統を取れる
   const findNode = id => { for (const b of branches()) { const n = b.nodes.find(n => n.id === id); if (n) return { b, n }; } return null; };
   const spentIn = b => b.nodes.reduce((a, n) => a + R(n.id) * (R(n.id) + 1) / 2, 0);        // 系統に使ったSP（ランクkまでの合計＝1+2+…+k）
   const tierOpen = (b, tier) => spentIn(b) >= TIER_SP[tier - 1] && (tier === 1 || b.nodes.some(n => n.tier === tier - 1 && has(n.id)));
@@ -1445,14 +1452,15 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 
   // ===== スキル画面：系統タブ（キャラ専用の段・共通の段）と、選んだ系統の段の一覧 =====
   function renderSkills() {
-    const bs = branches(), nOwn = SKILLS[player.char].length;
+    const bs = branches(), nW = SKILLS.warrior.length, nM = SKILLS.mage.length;
     if (skillBranch >= bs.length) skillBranch = 0;
     document.getElementById('skillSp').textContent = player.sp;
     document.getElementById('skillPassive').textContent = `${CHARS[player.char].name}の固有：${CHARS[player.char].passive}`;
     const tab = (b, k) => `<button type="button" data-branch="${k}" class="${branchCan(b) ? 'can' : ''}" aria-pressed="${k === skillBranch}">${b.name}<small>${spentIn(b)}SP</small></button>`;
     document.getElementById('skillTabs').innerHTML =
-      `<div class="skill-tabrow own"><span>${CHARS[player.char].name}</span>${bs.slice(0, nOwn).map((b, k) => tab(b, k)).join('')}</div>` +
-      `<div class="skill-tabrow common"><span>共通</span>${bs.slice(nOwn).map((b, k) => tab(b, k + nOwn)).join('')}</div>`;
+      `<div class="skill-tabrow own"><span>戦士系</span>${bs.slice(0, nW).map((b, k) => tab(b, k)).join('')}</div>` +
+      `<div class="skill-tabrow own"><span>魔法系</span>${bs.slice(nW, nW + nM).map((b, k) => tab(b, k + nW)).join('')}</div>` +
+      `<div class="skill-tabrow common"><span>共通</span>${bs.slice(nW + nM).map((b, k) => tab(b, k + nW + nM)).join('')}</div>`;
     const b = bs[skillBranch], spent = spentIn(b);
     const nextTier = [2, 3, 4, 5].find(t => spent < TIER_SP[t - 1]);
     document.getElementById('skillBranchInfo').textContent =
@@ -1828,7 +1836,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 
   const ARROWS = { '1,0': '→', '1,1': '↘', '0,1': '↓', '-1,1': '↙', '-1,0': '←', '-1,-1': '↖', '0,-1': '↑', '1,-1': '↗' };
   function updateBar() {
-    document.getElementById('mpName').textContent = gaugeShort();
+    document.getElementById('st').textContent = `${player.st}/${player.maxSt}`;
+    document.getElementById('stbar').style.width = `${player.st / player.maxSt * 100}%`;
     document.getElementById('mp').textContent = `${player.mp}/${player.maxMp}`;
     document.getElementById('mpbar').style.width = `${player.mp / player.maxMp * 100}%`;
     renderEqBar();
@@ -1888,7 +1897,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     player = { x: -1, y: -1, dir: [0, 1], lv: 1, exp: 0, inv: [], eq: {}, sp: 0, skills: new Map(),
                guts: 0, barrier: 0, phoenixUsed: false, reviveUsed: false, fury: false, fortify: false,
                char: charSel, maxHp: ch.maxHp, hp: ch.maxHp, atk: ch.atk, def: ch.def,
-               maxMp: ch.mp, mp: ch.mp, techs: [...ch.techs] };
+               maxSt: ch.st, st: ch.st, maxMp: ch.mp, mp: ch.mp, techs: [...ch.techs] };
     for (const id of ch.start) { const it = makeItem(id, rnd); boostStaff(it); player.inv.push(it); }
     brokenSlots.clear();
     addLog(`${ch.name}でシード ${seed} のダンジョンに挑む。`);
@@ -1902,8 +1911,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     player.guts = R('w_def4') + R('m_tm4');   // 不屈・延命：各階の回数
     player.barrier = R('m_gd3b');             // 障壁：各階の回数
     if (floor > 1) {
-      const mpGain = Math.min(player.maxMp - player.mp, Math.ceil(player.maxMp * 0.1));   // 階を降りるとゲージが最大値の1割回復
-      if (mpGain > 0) { player.mp += mpGain; addLog(`${gaugeName()}が${mpGain}回復した。`); }
+      const a = restoreGauge('st', Math.ceil(player.maxSt * 0.1)), b = restoreGauge('mp', Math.ceil(player.maxMp * 0.1)); // 階を降りると最大値の1割回復
+      if (a || b) addLog(`スタミナが${a}、魔力が${b}回復した。`);
       if (has('w_tec2')) for (const k in player.eq) { const it = player.eq[k]; if (it) it.durNow = Math.min(it.durMax, it.durNow + 2 * R('w_tec2')); } // 修理術
       if (has('m_mp3b')) { const st = player.inv.filter(i => i.charges != null); for (let n = 0; n < R('m_mp3b') && st.length; n++) st[rnd(0, st.length - 1)].charges++; } // 魔力の泉
     }
