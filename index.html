@@ -332,10 +332,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   const PLAYER = { maxHp: 30, atk: 5, def: 0 };
   // キャラ。固有パッシブは passive に、開始時の持ち物は start に
   const CHARS = {
-    warrior: { name: '戦士',     maxHp: 40, atk: 6, def: 0, gauge: 'スタミナ', gaugeShort: 'ST', mp: 20, techs: ['smash'],
-               passive: '最大HP+10、攻撃+1。技「強打」を覚えて始まる', start: [] },
-    mage:    { name: '魔法使い', maxHp: 25, atk: 5, def: 0, gauge: '魔力', gaugeShort: 'MP', mp: 30, techs: ['bolt'],
-               passive: '拾った杖の回数+1、杖のダメージ1.5倍、魔法の技のダメージ1.3倍、最大HP-5。雷の杖と技「魔力弾」で始まる', start: ['thunder'] },
+    warrior: { name: '戦士',     maxHp: 40, atk: 6, def: 0, gauge: 'スタミナ', gaugeShort: 'ST', mp: 20, techs: [],
+               passive: '最大HP+10、攻撃+1', start: [] },
+    mage:    { name: '魔法使い', maxHp: 25, atk: 5, def: 0, gauge: '魔力', gaugeShort: 'MP', mp: 30, techs: [],
+               passive: '拾った杖の回数+1、杖のダメージ1.5倍、魔法の技のダメージ1.3倍、最大HP-5。雷の杖を持って始まる', start: ['thunder'] },
   };
   // ===== スキルツリー =====
   // 各系統は5段。3段目と5段目は二択（opt: 'A'/'B'、片方を取るともう片方は取れない）
