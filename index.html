@@ -1456,7 +1456,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     if (skillBranch >= bs.length) skillBranch = 0;
     document.getElementById('skillSp').textContent = player.sp;
     document.getElementById('skillPassive').textContent = `${CHARS[player.char].name}の固有：${CHARS[player.char].passive}`;
-    const tab = (b, k) => `<button type="button" data-branch="${k}" class="${branchCan(b) ? 'can' : ''}" aria-pressed="${k === skillBranch}">${b.name}<small>${spentIn(b)}SP</small></button>`;
+    const tab = (b, k) => `<button type="button" data-branch="${k}" class="${branchCan(b) ? 'can' : ''}" aria-pressed="${k === skillBranch}">${b.name}<small>使用${spentIn(b)}</small></button>`;
     document.getElementById('skillTabs').innerHTML =
       `<div class="skill-tabrow own"><span>戦士系</span>${bs.slice(0, nW).map((b, k) => tab(b, k)).join('')}</div>` +
       `<div class="skill-tabrow own"><span>魔法系</span>${bs.slice(nW, nW + nM).map((b, k) => tab(b, k + nW)).join('')}</div>` +
@@ -1464,25 +1464,26 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     const b = bs[skillBranch], spent = spentIn(b);
     const nextTier = [2, 3, 4, 5].find(t => spent < TIER_SP[t - 1]);
     document.getElementById('skillBranchInfo').textContent =
-      `${b.name}に使ったSP ${spent}` + (nextTier ? `　次は${nextTier}段目：${TIER_SP[nextTier - 1]}SPで解放` : '　全段の条件を満たしている');
+      `${b.name}に使ったSPの合計：${spent}` + (nextTier ? `　→ あと${TIER_SP[nextTier - 1] - spent}SP使うと${nextTier}段目が開く` : '　→ 全段が開いている');
     let html = '';
     for (let t = 1; t <= 5; t++) {
       const ns = b.nodes.filter(n => n.tier === t);
       const open = tierOpen(b, t);
-      html += `<li class="skill-tier ${open ? '' : 'closed'}"><span class="tier">${t}</span><span class="tier-note">${
-        ns.length > 1 ? 'どちらか1つ' : ''}${open ? '' : (ns.length > 1 ? '・' : '') + `${TIER_SP[t - 1]}SPで解放`}</span></li>`;
+      const need = Math.max(0, TIER_SP[t - 1] - spent);
+      const lock = open ? '' : need > 0 ? `この系統にあと${need}SP使うと開く` : `${t - 1}段目を取ると開く`;
+      html += `<li class="skill-tier ${open ? '' : 'closed'}"><span class="tier">${t}</span><span class="tier-note">${t}段目${
+        ns.length > 1 ? '（どちらか1つだけ）' : ''}${lock ? '　' + lock : ''}</span></li>`;
       for (const n of ns) {
         const st = nodeState(b, n), r = R(n.id), cost = nextCost(n);
-        const lv = `<em>${r}/${n.max === INF ? '∞' : n.max}</em>`;
         let right;
         if (st === 'wip') right = '<span class="state">準備中</span>';
         else if (st === 'blocked') right = `<span class="state">${sibling(b, n).name}を選択</span>`;
         else if (st === 'max') right = '<span class="state">最大</span>';
         else if (st === 'full') right = '<span class="state">技の枠がいっぱい</span>';
-        else if (st === 'locked') right = '<span class="state">未解放</span>';
-        else right = `<button type="button" data-learn="${n.id}" ${player.sp >= cost ? '' : 'disabled'}>${r ? '強化' : '習得'} ${cost}SP</button>`;
+        else if (st === 'locked') right = '<span class="state">まだ開いていない</span>';
+        else right = `<button type="button" data-learn="${n.id}" ${player.sp >= cost ? '' : 'disabled'}>${r ? '強化' : '習得'}（${cost}SP）</button>`;
         const cls = r ? 'learned' : st === 'ready' ? 'ready' : 'locked';
-        html += `<li class="skill-step ${cls} ${st}"><span class="tier">${r ? '✓' : (n.opt || '・')}</span><div class="txt"><b>${n.name} ${lv}${n.active ? ' <i class="tag">手動</i>' : ''}</b><small>${n.desc}${n.max > 1 && !n.desc.includes('ランク') ? '（ランクごと）' : ''}</small></div>${right}</li>`;
+        html += `<li class="skill-step ${cls} ${st}"><span class="tier">${r ? '✓' : (n.opt || '・')}</span><div class="txt"><b>${n.name} <em>ランク${r}/${n.max === INF ? '∞' : n.max}</em>${n.active ? ' <i class="tag">手動</i>' : ''}</b><small>${n.desc}${n.max > 1 && !n.desc.includes('ランク') ? '（ランクが1上がるごとに、この効果が加わる）' : ''}</small></div>${right}</li>`;
       }
     }
     document.getElementById('skillSteps').innerHTML = html;
