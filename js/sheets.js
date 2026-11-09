@@ -58,7 +58,9 @@ let skillBranch = 0;
 const branches = () => [...SKILLS.warrior, ...SKILLS.mage, ...SKILLS.common]; // どのキャラでも全系統を取れる
 const findNode = id => { for (const b of branches()) { const n = b.nodes.find(n => n.id === id); if (n) return { b, n }; } return null; };
 const spentIn = b => b.nodes.reduce((a, n) => a + R(n.id) * (R(n.id) + 1) / 2, 0);        // 系統に使ったSP（ランクkまでの合計＝1+2+…+k）
-const tierOpen = (b, tier) => spentIn(b) >= TIER_SP[tier - 1] && (tier === 1 || b.nodes.some(n => n.tier === tier - 1 && has(n.id)));
+// 上の段を1つ以上取っていること（上の段が全部「準備中」のときは免除）
+const prevTierDone = (b, tier) => tier === 1 || b.nodes.some(n => n.tier === tier - 1 && has(n.id)) || b.nodes.filter(n => n.tier === tier - 1).every(n => n.wip);
+const tierOpen = (b, tier) => spentIn(b) >= TIER_SP[tier - 1] && prevTierDone(b, tier);
 const sibling = (b, n) => n.opt ? b.nodes.find(m => m.tier === n.tier && m.opt && m.id !== n.id) : null;
 const nextCost = n => R(n.id) + 1;                                                          // 次のランクに必要なSP
 function nodeState(b, n) {
