@@ -1,19 +1,34 @@
 // Endless Rogue Dungeon — バイオームのタイルとマス目
 // 各ファイルは index.html の順に読み込まれ、トップレベルの宣言を共有する（ビルド不要）
 //
-// 世界観：深く潜るほど世界から命が吸い取られていく（草原 → 洞窟 → 火山 → 砂漠＝すべて焼き尽くされた果て）
+// 世界観：深く潜るほど世界から命が吸い取られていく（草原から乾いていき、地下を経て、熱さえ失われた雪原砂漠へ）
 // タイルは img/tiles.png（tools/tiles_sprite.py で生成、1マス＝24ドット）。
 // 階ごとに、マップ全体を1マス24ドットの裏キャンバスへ一度だけ描き、毎フレームは見えているマスを拡大して写す。
 
 // ===== バイオーム =====
-// row：img/tiles.png の行。sh/hl：マス目の影と草むらの先の色
+// 深く潜る順。ボス階（10・25・50・75…）で切り替わる。草原だけ10階まで、あとは25階ずつ。
+// 雪原砂漠（B226-250F）の次は洞窟に戻り、洞窟〜雪原砂漠の6つを25階ずつ繰り返す。
+// row：img/tiles.png の行。sh/hl：マス目の影と草むらの先の色。lip：壁の縁の光
 const BIOMES = [
-  { name: '草原', to: 10, row: 0, sh: '#4b863b', hl: '#73b05a', lip: '#6aae58', tuft: true },
-  { name: '洞窟', to: 25, row: 1, sh: '#54473b', hl: '#7b6a5a', lip: '#7d6b58' },
-  { name: '火山', to: 50, row: 2, sh: '#3b2f2e', hl: '#5d4b49', lip: '#5e4845' },
-  { name: '砂漠', to: Infinity, row: 3, sh: '#b48e57', hl: '#e2c28a', lip: '#dca66a' },
-];
-const biomeOf = f => BIOMES.find(b => f <= b.to);
+  { name: '草原', sh: '#4b863b', hl: '#73b05a', lip: '#6aae58', tuft: true },
+  { name: '森林', sh: '#33592f', hl: '#4f8446', lip: '#4e7a3e', tuft: true },
+  { name: '沼地', sh: '#3e482e', hl: '#5f6c47', lip: '#5d6a3f', tuft: true },
+  { name: 'サバンナ', sh: '#98823f', hl: '#c9b062', lip: '#c4ab5c', tuft: true },
+  { name: '荒野', sh: '#77664f', hl: '#a08c72', lip: '#a38f74' },
+  { name: '洞窟', sh: '#54473b', hl: '#7b6a5a', lip: '#7d6b58' },
+  { name: '火山', sh: '#3b2f2e', hl: '#5d4b49', lip: '#5e4845' },
+  { name: 'メサ', sh: '#9a5333', hl: '#cc7b50', lip: '#d98a5c' },
+  { name: '礫砂漠', sh: '#857d6b', hl: '#b8af9a', lip: '#bdb49e' },
+  { name: '砂砂漠', sh: '#b48e57', hl: '#e2c28a', lip: '#dca66a' },
+  { name: '雪原砂漠', sh: '#b6c4d1', hl: '#f1f5f8', lip: '#eef3f7' },
+].map((b, row) => ({ ...b, row }));
+const LOOP_FROM = 5;   // ループの始まり（洞窟）
+function biomeIndex(f) {
+  if (f <= 10) return 0;
+  const i = 1 + Math.floor((f - 1) / 25);                     // 11-25F→1、26-50F→2 …
+  return i < BIOMES.length ? i : LOOP_FROM + (i - LOOP_FROM) % (BIOMES.length - LOOP_FROM);
+}
+const biomeOf = f => BIOMES[biomeIndex(f)];
 
 // ===== マス目の濃さ（メニューで切り替え、端末に保存） =====
 const GRID_LEVELS = [
