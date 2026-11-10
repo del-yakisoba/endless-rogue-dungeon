@@ -111,7 +111,7 @@ function gainExp(n) {
     player.exp -= expToNext(player.lv);
     player.lv++; player.maxHp += LV_UP.hp; player.hp += LV_UP.hp; player.atk += LV_UP.atk; player.sp++; player.maxSt++; player.st++; player.maxMp++; player.mp++;
     addLog(`レベルが上がった！ Lv${player.lv}　スキルポイントを1獲得。`);
-    popup(player.x, player.y, 'LV UP', COL.accent);
+    popup(player.x, player.y, 'LV UP', COL.accent); fxLevelUp();
   }
 }
 

@@ -71,14 +71,14 @@ const nearLava = (x, y) => DIRS.some(([dx, dy]) => inb(x + dx, y + dy) && map[y 
 function lavaBurn() {
   if (player.hp > 0 && nearLava(player.x, player.y)) {
     const d = Math.max(1, Math.ceil(player.maxHp * LAVA_BURN));
-    popup(player.x, player.y, d, COL.hp);
+    popup(player.x, player.y, d, COL.hp); fxBurn(player);
     addLog(`溶岩の熱で${d}のダメージを受けた。`);
     hurtPlayer(d);
   }
   for (const e of [...enemies]) {
     if (e.fly || !nearLava(e.x, e.y)) continue;
     const d = Math.max(1, Math.ceil(e.maxHp * LAVA_BURN));
-    e.hp -= d; popup(e.x, e.y, d, COL.fg);
+    e.hp -= d; popup(e.x, e.y, d, COL.fg); fxBurn(e);
     if (e.hp <= 0) killEnemy(e, '溶岩の熱で');
   }
 }

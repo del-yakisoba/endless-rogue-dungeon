@@ -3,7 +3,7 @@
 //
 // エフェクトは「1マス = 24ドット」の低解像度バッファに描き、ドットのまま拡大してマップの上に重ねる。
 // 位置はマス座標で持つので、カメラが動いてもマスに付いてくる。
-// ターンの進行は止めない（演出は0.5〜0.9秒で、その間も操作できる）。
+// ターンの進行は止めない（演出は0.5〜1.5秒ほどで、その間も操作できる）。
 
 const PFX_TILE = 24;                       // 1マスあたりのエフェクトのドット数
 const PFX_ON = typeof PixelFX !== 'undefined';
@@ -21,13 +21,16 @@ function pfxAnchor(tx, ty, lx, ly, flip, angle) {
   return { ax: -(lx * f * c - ly * s), ay: -(lx * f * s + ly * c), tx, ty };
 }
 
-function spawnPfx(mod, tx, ty, opts = {}, anchor = [0, 0]) {
+// extra：{ delay：開始を遅らせるms、life：このmsで止める（ループするものに）、
+//          move：{ x, y, ms, then }＝msかけてマス(x, y)まで動き、着いたら止めて then() を呼ぶ }
+function spawnPfx(mod, tx, ty, opts = {}, anchor = [0, 0], extra = {}) {
   if (!PFX_ON) return;
   const flip = !!opts.flip, angle = opts.angle || 0;
   const a = pfxAnchor(tx, ty, anchor[0], anchor[1], flip, angle);
   const inst = PixelFX.createFx(mod, { ...opts, seed: (Math.random() * 1e6) | 0 });
   if (!pfxList.length) pfxLast = performance.now();
-  pfxList.push({ inst, ...a });
+  pfxList.push({ inst, ...a, wait: (extra.delay || 0) / 1000, age: 0, life: extra.life ? extra.life / 1000 : 0,
+                 move: extra.move ? { fx: tx, fy: ty, ...extra.move } : null });
   if (!fxRaf) fxRaf = requestAnimationFrame(fxLoop);
 }
 
@@ -47,6 +50,54 @@ function fxHit(e, dx, dy, crit) {
   else spawnPfx(PixelFX.FX.hitSpark, e.x + 0.5, e.y + 0.5, { aim, height: 6, light: 0.8 }, [0, -6]);
 }
 
+// ===== 技の演出（techs.js の useTech から呼ぶ） =====
+// tiles：効果範囲のマス、targets：当たった敵
+const PAL_WIND = ['#0b2a1a', '#145a35', '#1f8a4c', '#4fc36e', '#9ee7a8', '#d8ffe0', '#ffffff'];
+const PAL_ARCANE = ['#1a0b2a', '#3b1466', '#6b2cc0', '#9a5cec', '#c9a0ff', '#f0e2ff', '#ffffff'];
+function fxTech(id, dir, tiles, targets) {
+  if (!PFX_ON) return;
+  const [dx, dy] = dir, o = pfxDirOpts(dx, dy), F = PixelFX.FX;
+  const hit = (e, delay = 0, mod = F.hitSpark, opts = { aim: Math.atan2(dy, dx), height: 6, light: 0.8 }, anchor = [0, -6]) =>
+    spawnPfx(mod, e.x + 0.5, e.y + 0.5, opts, anchor, { delay });
+  if (id === 'smash') {                                             // 強打：大きな斬撃と重い衝撃
+    spawnPfx(F.swordSlash, player.x + dx + 0.5, player.y + dy + 0.5, { ...o, radius: 24, light: 1 }, [18, -32]);
+    targets.forEach(e => hit(e, 60, F.bluntHit, { light: 0.9 }, [0, -24]));
+  } else if (id === 'rush' || id === 'thrust') {                    // 突進・二段突き：前へ伸びる突き
+    spawnPfx(F.thrust, player.x + 0.5, player.y + 0.5, { ...o, reach: id === 'thrust' ? 46 : 26, light: 0.9 }, [0, -21]);
+    targets.forEach((e, k) => hit(e, 50 + k * 60, id === 'rush' ? F.bluntHit : F.hitSpark,
+      id === 'rush' ? { light: 0.9 } : { aim: Math.atan2(dy, dx), height: 6, light: 0.8 }, id === 'rush' ? [0, -24] : [0, -6]));
+  } else if (id === 'spin') {                                       // 回転斬り：自分を囲む輪
+    spawnPfx(F.spinSlash, player.x + 0.5, player.y + 0.5, { radius: 30, light: 0.9 }, [0, -18]);
+    targets.forEach((e, k) => hit(e, 80 + k * 30));
+  } else if (id === 'wave') {                                       // 衝撃波：魔力の輪が広がる
+    spawnPfx(F.manaBurst, player.x + 0.5, player.y + 0.5, { light: 0.8 }, [0, -33]);
+    targets.forEach((e, k) => hit(e, 250 + k * 30, F.hitSpark, { height: 6, light: 0.8, palette: PAL_ARCANE }));
+  } else if (id === 'bolt') {                                       // 魔力弾：光の円盤が飛んでいく
+    const [ex, ey] = tiles.length ? tiles[tiles.length - 1] : [player.x + dx, player.y + dy];
+    const dist = Math.max(1, cheb(player.x, player.y, ex, ey));
+    const t = targets[0];
+    spawnPfx(F.energyDisc, player.x + 0.5, player.y + 0.5, { ...o, light: 0.9, palette: PAL_ARCANE }, [0, 0],
+      { move: { x: ex + 0.5, y: ey + 0.5, ms: 70 * dist, then: () => { if (t) spawnPfx(F.critHit, ex + 0.5, ey + 0.5, { light: 0.8, palette: PAL_ARCANE }, [0, -27]); } } });
+  } else if (id === 'blade') {                                      // 鎌鼬：風の刃が一直線に走る
+    tiles.forEach(([x, y], k) => spawnPfx(F.doubleSlash, x + 0.5, y + 0.5, { ...o, light: 0.8, palette: PAL_WIND }, [30, -24], { delay: k * 70 }));
+  }
+}
+
+// ===== 回復・成長・杖・状態の演出 =====
+const PAL_MANA = ['#020c1a', '#06244a', '#0d4180', '#1d6cc0', '#3fa0ff', '#86c8ff', '#d2ecff', '#ffffff'];
+function fxHeal(kind) {
+  if (!PFX_ON) return;
+  const F = PixelFX.FX, x = player.x + 0.5, y = player.y + 0.5;
+  if (kind === 'big') { spawnPfx(F.healAoe, x, y, { reach: 56, light: 0.8 }, [0, -3]); spawnPfx(F.heartPickup, x, y, {}, [0, -19], { delay: 300 }); }
+  else if (kind === 'stmp') spawnPfx(F.collectBurst, x, y, { palette: PAL_MANA, light: 0.9 }, [0, -32]);
+  else spawnPfx(F.heartPickup, x, y, {}, [0, -19]);
+}
+function fxLevelUp() { if (PFX_ON) spawnPfx(PixelFX.FX.powerStar, player.x + 0.5, player.y + 0.5, { light: 0.9 }, [0, -25], { life: 1200 }); }
+function fxZap(e) { if (PFX_ON) spawnPfx(PixelFX.FX.zapHit, e.x + 0.5, e.y + 0.5, { light: 0.9 }, [0, 0]); }       // 雷が落ちたマス
+function fxWeak(e) { if (PFX_ON) spawnPfx(PixelFX.FX.hexSigil, e.x + 0.5, e.y + 0.5, { light: 0.8 }, [0, -47], { life: 900 }); }   // 弱体
+function fxDoom(e) { if (PFX_ON) spawnPfx(PixelFX.FX.necroSkulls, e.x + 0.5, e.y + 0.5, { light: 0.9 }, [0, -44], { life: 900 }); } // 死の宣告
+function fxBurn(e) { if (PFX_ON) spawnPfx(PixelFX.FX.hitSpark, e.x + 0.5, e.y + 0.5, { aim: -Math.PI / 2, height: 4, light: 0.7 }, [0, -4]); } // 溶岩の火傷
+
 // ===== 描画（render.js の draw から呼ぶ） =====
 function drawPfx() {
   if (!pfxList.length || !view) return;
@@ -61,13 +112,20 @@ function drawPfx() {
   const { frame, img } = pfxBuf;
   PixelFX.clearFrame(frame);
   for (const p of pfxList) {
-    p.inst.update(dt);
+    if (p.wait > 0) { p.wait -= dt; continue; }                    // 遅らせて出す
+    p.inst.update(dt); p.age += dt;
+    if (p.life && p.age >= p.life) p.inst.stop();
+    if (p.move) {                                                   // 飛んでいく弾
+      const k = Math.min(1, p.age / (p.move.ms / 1000));
+      p.tx = p.move.fx + (p.move.x - p.move.fx) * k; p.ty = p.move.fy + (p.move.y - p.move.fy) * k;
+      if (k >= 1) { p.inst.stop(); const then = p.move.then; p.move = null; p.dead = true; if (then) then(); }
+    }
     const o = p.inst.options;
     o.x = (view.ox + p.tx * view.ts) / sc + p.ax;
     o.y = (view.oy + p.ty * view.ts) / sc + p.ay;
     p.inst.draw(frame);
   }
-  pfxList = pfxList.filter(p => !p.inst.done());
+  pfxList = pfxList.filter(p => !p.dead && (p.wait > 0 || !p.inst.done()));
   PixelFX.composite(frame, img.data, null);
   pfxBuf.cx.putImageData(img, 0, 0);
   ctx.save();

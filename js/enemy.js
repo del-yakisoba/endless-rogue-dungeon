@@ -123,7 +123,7 @@ function enemyZap(e) {
     if (e.hp <= 0) killEnemy(e, `鏡の守り！ 雷を跳ね返し、${e.name}に${d}のダメージ。`); else addLog(`鏡の守り！ 雷を跳ね返し、${e.name}に${d}のダメージ。`);
   } else {
     const d = reduceDamage(Math.floor((18 + floor * 2) / 2));
-    popup(player.x, player.y, d, COL.aim);
+    popup(player.x, player.y, d, COL.aim); fxZap(player);
     addLog(`${e.name}は雷の杖を振った！　雷が落ちて${d}のダメージを受けた。`);
     hurtPlayer(d);
   }

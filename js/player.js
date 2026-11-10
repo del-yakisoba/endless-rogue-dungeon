@@ -118,10 +118,10 @@ function useItem(i) {
     }
   } else if (it.id === 'ether') {
     const a = restoreGauge('st', 10), b = restoreGauge('mp', 10);
-    addLog(`気力の水を飲んだ。スタミナが${a}、魔力が${b}回復した。`); popup(player.x, player.y, '+ST/MP', COL.heal);
+    addLog(`気力の水を飲んだ。スタミナが${a}、魔力が${b}回復した。`); popup(player.x, player.y, '+ST/MP', COL.heal); fxHeal('stmp');
   } else if (it.id === 'elixir') {
     player.maxSt += 2; player.st = player.maxSt; player.maxMp += 2; player.mp = player.maxMp;
-    addLog('気力の秘薬を飲んだ。スタミナと魔力が全回復し、最大値がそれぞれ2上がった。'); popup(player.x, player.y, '+ST/MP', COL.heal);
+    addLog('気力の秘薬を飲んだ。スタミナと魔力が全回復し、最大値がそれぞれ2上がった。'); popup(player.x, player.y, '+ST/MP', COL.heal); fxHeal('stmp');
   } else if (it.id === 'book') {
     const tt = TECHS[it.tech];
     if (player.techs.includes(it.tech)) {                                         // 覚えている技なら強化（最大5回）
@@ -135,10 +135,10 @@ function useItem(i) {
   } else if (it.id === 'herb') {
     if (player.hp >= player.maxHp) { player.maxHp++; player.hp++; addLog('薬草を飲んだ。最大HPが1上がった。'); }
     else { const h = Math.min(Math.round(25 * (1 + 0.2 * R('c_sv3a'))), player.maxHp - player.hp); player.hp += h; addLog(`薬草を飲んだ。HPが${h}回復した。`); } // 薬師
-    popup(player.x, player.y, '+HP', COL.heal);
+    popup(player.x, player.y, '+HP', COL.heal); fxHeal('hp');
   } else if (it.id === 'potion') {
     player.maxHp += 2 + Math.floor(2 * 0.2 * R('c_sv3a')); player.hp = player.maxHp;      // 薬師で最大HPの伸びも少し増える
-    addLog('回復の薬を飲んだ。HPが全回復し、最大HPが2上がった。'); popup(player.x, player.y, '+HP', COL.heal);
+    addLog('回復の薬を飲んだ。HPが全回復し、最大HPが2上がった。'); popup(player.x, player.y, '+HP', COL.heal); fxHeal('big');
   } else if (it.id === 'blast') {
     const boom = () => {
       const targets = visibleEnemies();
@@ -217,10 +217,10 @@ function zap(dir, power) {
 }
 function boltHit(e, d, label) {
   if (!enemies.includes(e)) return;
-  e.hp -= d; popup(e.x, e.y, d, COL.accent);
-  if (has('m_cu1')) e.weak = Math.max(e.weak || 0, R('m_cu1'));                  // 弱体
+  e.hp -= d; popup(e.x, e.y, d, COL.accent); fxZap(e);
+  if (has('m_cu1')) { e.weak = Math.max(e.weak || 0, R('m_cu1')); if (e.hp > 0) fxWeak(e); }   // 弱体
   if (has('m_cu3b')) { const h = Math.max(1, Math.round(d * 0.05 * R('m_cu3b'))); player.hp = Math.min(player.maxHp, player.hp + h); } // 吸収
-  if (e.hp > 0 && !e.boss && has('m_cu5b') && e.hp <= e.maxHp * 0.2) { e.hp = 0; addLog(`死の宣告！ ${e.name}は倒れた。`); } // 死の宣告
+  if (e.hp > 0 && !e.boss && has('m_cu5b') && e.hp <= e.maxHp * 0.2) { e.hp = 0; addLog(`死の宣告！ ${e.name}は倒れた。`); fxDoom(e); } // 死の宣告
   if (e.hp <= 0) killEnemy(e, `${label}が${e.name}に落ちた。${d}のダメージ。`);
   else addLog(`${label}が${e.name}に落ちた。${d}のダメージ。`);
 }

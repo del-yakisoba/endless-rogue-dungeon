@@ -49,6 +49,7 @@ function useTech(id, dir) {
   const hitsBefore = enemies.length;
   if (id === 'spin' || id === 'wave') {
     const targets = around();
+    fxTech(id, dir, [], targets);                                                  // 演出（pfx.js）
     if (!targets.length) addLog(`${t.name}！　しかし周りに敵はいなかった。`);
     for (const e of targets) {
       techHit(e, (id === 'spin' ? 1.0 : 0.9) * techBoost(id), t.kind === 'magic', t.name);
@@ -67,6 +68,7 @@ function useTech(id, dir) {
   const mult = { smash: 1.6, rush: 1.3, thrust: 1.2, bolt: 1.4, blade: 1.0 }[id] * techBoost(id);
   const targets = (id === 'smash' || id === 'rush' || id === 'bolt') ? [enemyAt(...(tiles[tiles.length - 1] || [-1, -1]))].filter(Boolean)
     : tiles.map(([x, y]) => enemyAt(x, y)).filter(Boolean);
+  fxTech(id, [dx, dy], tiles, targets);                                           // 演出（pfx.js）
   if (!targets.length) addLog(`${t.name}！　しかし何にも当たらなかった。`);
   for (const e of targets) techHit(e, mult, t.kind === 'magic', t.name);
   if (id === 'rush') pickUp();
