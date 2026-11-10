@@ -204,7 +204,7 @@ def side(eyeBack=1):   # 右向き。左向きは左右反転
     for x,y in ((10,3),(11,3),(12,3)): put(x,y,P['hairH'])
     for x,y in ((13,6),(13,7),(15,6),(15,7),(8,8),(8,9),(10,6),(10,7)): put(x,y,P['hairS'])
     for y in range(8,13): put(9,y,P['hairD']) if g[y][9]==P['hairS'] else None
-    for x,y in ((15,8),(14,9),(15,9)): put(x,y,P['skin'])           # 目の上だけ前髪を元の長さに
+    for x,y in ((15,8),(14,9),(15,9),(12,9),(13,9)): put(x,y,P['skin'])   # 目の上と目の白の左上は前髪を元の長さに
     # 首元の襟
     for y in range(13,15):
         for x in range(N):
