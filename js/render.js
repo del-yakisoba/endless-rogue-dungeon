@@ -25,6 +25,11 @@ const css = getComputedStyle(document.documentElement);
 const C = k => css.getPropertyValue(k).trim();
 const COL = { floor: C('--floor'), cor: C('--floor-cor'), wall: C('--wall'), edge: C('--wall-edge'), accent: C('--accent'), slime: C('--slime'), bat: C('--e-bat'), goblin: C('--e-goblin'), skel: C('--e-skel'), golem: C('--e-golem'), herb: C('--i-herb'), potion: C('--i-potion'), scroll: C('--i-scroll'), staff: C('--i-staff'), weapon: C('--i-weapon'), shield: C('--i-shield'), leather: C('--i-leather'), iron: C('--i-iron'), acc: C('--i-acc'), book: C('--i-book'), heal: C('--heal'), aim: C('--aim'), fg: C('--fg'), hp: C('--hp'), muted: C('--muted') };
 
+// 主人公の画像（tools/hero_sprite.py で作る）。読み込めたら描き直す
+const heroImg = new Image();
+heroImg.onload = () => { if (typeof draw === 'function' && map) draw(); };
+heroImg.src = 'img/hero.png';
+
 function resize() {
   const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
   cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
@@ -129,10 +134,16 @@ function draw() {
 
   // プレイヤー
   const pcx = ox + (player.x + 0.5) * ts, pcy = oy + (player.y + 0.5) * ts;
-  ctx.fillStyle = COL.accent;
-  ctx.beginPath(); ctx.arc(pcx, pcy, ts * 0.34, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = COL.wall; ctx.font = `${Math.round(ts * 0.42)}px DotGothic16, monospace`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('@', pcx, pcy + g);
+  if (heroImg.complete && heroImg.naturalWidth) {                      // 主人公のドット絵（24x24、正面のみ）
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(heroImg, ox + player.x * ts, oy + player.y * ts, ts, ts);
+  } else {                                                              // 読み込み前は今までの丸と@
+    ctx.fillStyle = COL.accent;
+    ctx.beginPath(); ctx.arc(pcx, pcy, ts * 0.34, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = COL.wall; ctx.font = `${Math.round(ts * 0.42)}px DotGothic16, monospace`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('@', pcx, pcy + g);
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   // 向き（小さな三角）
   {
     const [fx_, fy_] = player.dir, len = Math.hypot(fx_, fy_), ux = fx_ / len, uy = fy_ / len;
