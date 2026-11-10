@@ -9,15 +9,17 @@ def draw(v):
     def put(x,y,c):
         if 0<=x<N and 0<=y<N: g[y][x]=c
     P={k:hexc(c) for k,c in v['pal'].items()}
+    st=v.get('step',0)                         # 歩き：0=直立、1/-1=左右の足を出したコマ。すそと髪先が揺れる
     # 背中側のマント
     for y in range(13,22):
-        w=4+ (y-13)//2
-        for x in range(12-w,12+w):
-            put(x,y,P['cloak'] if x not in (12-w,12+w-1) else P['cloakS'])
+        w=4+ (y-13)//2; o=st if y>=20 else 0
+        for x in range(12-w+o,12+w+o):
+            put(x,y,P['cloak'] if x not in (12-w+o,12+w-1+o) else P['cloakS'])
     # ポニーテール
     if v.get('pony'):
         for y in range(5,14):
-            for x in range(18,21 if y<11 else 20):
+            o=st if y>=10 else 0
+            for x in range(18+o,(21 if y<11 else 20)+o):
                 put(x,y,P['hairS'] if y>9 else P['hair'])
     # 頭（顔）
     cx,cy,rx,ry=11.5,8.5,6.6,6.2
@@ -61,8 +63,8 @@ def draw(v):
             for y in range(6,10):
                 if isH(19,y): put(19,y,H)
             for y in range(10,14):
-                for x in (18,19,20):
-                    if isH(x,y) and x==19: put(x,y,D)
+                x=19+st
+                if isH(x,y): put(x,y,D)
             Rb=hexc(v['pal']['ribbon']); Rs=hexc(v['pal']['ribbonS'])
             for x,y in ((17,4),(17,5),(17,6),(19,4),(19,5),(19,6),(20,5)): put(x,y,Rb)   # 蝶結びの輪
             for x,y in ((17,6),(19,6)): put(x,y,Rs)
@@ -88,8 +90,10 @@ def draw(v):
     for x in range(9,15): put(x,18,P['belt'])
     # 手（右手は体の横、左手は剣の柄を握る）
     put(16,18,P['skin'])
-    # 足（ブーツ）
-    for x in (9,10,13,14): put(x,21,P['boot']); put(x,22,P['boot'])
+    # 足（ブーツ）：歩きのコマでは片足を上げる
+    for x in (9,10,13,14):
+        put(x,21,P['boot'])
+        if not ((st==1 and x<12) or (st==-1 and x>12)): put(x,22,P['boot'])
     if v.get('grip'):
         # 剣：刃をまっすぐ立て、つば→柄→柄頭。柄を手で握る
         for y in range(9,16): put(4,y,P['blade'] if y>9 else hexc('#ffffff')); put(3,y,P['bladeS']) if y>10 else None
@@ -138,18 +142,19 @@ def outline(g):
     return out
 def ell(cx,cy,rx,ry,x,y): return ((x-cx)/rx)**2+((y-cy)/ry)**2<=1
 
-def back():
+def back(st=0):
     g=canvas()
     def put(x,y,c):
         if 0<=x<N and 0<=y<N: g[y][x]=c
     # マント（背中全体を覆い、足元まで隠す）
     for y in range(13,23):
-        w=4+(y-13)//2
-        for x in range(12-w,12+w): put(x,y,P['cloakS'] if x in (12-w,12+w-1) else P['cloak'])
+        w=4+(y-13)//2; o=st if y>=20 else 0
+        for x in range(12-w+o,12+w+o): put(x,y,P['cloakS'] if x in (12-w+o,12+w-1+o) else P['cloak'])
     for y in range(15,22): put(12,y,P['cloakS'])                 # 背中のひだ
     # ポニーテール（正面と左右反対＝向かって左の後頭部）※頭より先に描いて頭の後ろへ
     for y in range(5,14):
-        for x in range(3,6 if y<11 else 5):
+        o=-st if y>=10 else 0
+        for x in range(3+o,(6 if y<11 else 5)+o):
             put(x,y,P['hair'] if y<=9 else P['hairS'])
     for y in range(6,10): put(4,y,P['hairH'])
     # 頭：全部髪
@@ -177,20 +182,23 @@ def back():
     put(17,18,P['cloakS'])
     return outline(g)
 
-def side(eyeBack=1):   # 右向き。左向きは左右反転
+def side(eyeBack=1, st=0):   # 右向き。左向きは左右反転。st：歩きのコマ
     g=canvas()
     def put(x,y,c):
         if 0<=x<N and 0<=y<N: g[y][x]=c
     # 後ろにたなびくマント
     for y in range(13,22):
-        x0=8-(y-13)//2
+        x0=8-(y-13)//2 + (st if y>=19 else 0)                     # すそがはためく
         for x in range(x0,13): put(x,y,P['cloakS'] if x==x0 else P['cloak'])
     # 体（前側は白い服）
     for y in range(15,21):
         for x in range(11,15): put(x,y,P['cloth'] if x<14 else P['clothS'])
     for x in range(11,15): put(x,18,P['belt'])
-    # 足
-    for x in (10,11,13,14): put(x,21,P['boot']); put(x,22,P['boot'])
+    # 足：1＝前後に開く、-1＝後ろ足を上げる
+    legs={0:(10,11,13,14),1:(9,10,14,15),-1:(10,11,13,14)}[st]
+    for x in legs:
+        put(x,21,P['boot'])
+        if not (st==-1 and x<12): put(x,22,P['boot'])
     # 頭
     cx,cy,rx,ry=11.5,8.5,6.6,6.2
     for y in range(N):
@@ -216,8 +224,9 @@ def side(eyeBack=1):   # 右向き。左向きは左右反転
     put(e-2,12,P['blush']); put(e-3,12,P['blush'])   # ほっぺは目より後頭部側に横2ドット
     # ポニーテール（後ろへ）
     for y in range(4,14):
-        for x in range(3,6):
-            if not (y>11 and x==3): put(x,y,P['hair'] if y<9 else P['hairS'])
+        o=-st if y>=9 else 0                                          # 髪先が揺れる
+        for x in range(3+o,6+o):
+            if not (y>11 and x==3+o): put(x,y,P['hair'] if y<9 else P['hairS'])
     for y in range(5,9): put(4,y,P['hairH'])
     for x,y in ((5,3),(6,3),(5,4),(6,4),(6,5),(5,5),(7,4)): put(x,y,P['ribbon'])
     put(6,4,P['ribbonS'])
@@ -235,10 +244,11 @@ def side(eyeBack=1):   # 右向き。左向きは左右反転
 
 
 def sheet():
-    """img/hero.png：24x24を横に4つ（正面・背面・左・右）"""
-    fr=draw(HERO); bk=back(); rt=side(1); lf=rt.transpose(Image.FLIP_LEFT_RIGHT)
-    out=Image.new('RGBA',(N*4,N),(0,0,0,0))
-    for i,im in enumerate((fr,bk,lf,rt)): out.paste(im,(i*N,0))
+    """img/hero.png：24x24。横に4つ（正面・背面・左・右）、縦に3段（直立・歩きA・歩きB）"""
+    out=Image.new('RGBA',(N*4,N*3),(0,0,0,0))
+    for row,st in enumerate((0,1,-1)):
+        fr=draw(dict(HERO,step=st)); bk=back(st); rt=side(1,st); lf=rt.transpose(Image.FLIP_LEFT_RIGHT)
+        for i,im in enumerate((fr,bk,lf,rt)): out.paste(im,(i*N,row*N))
     return out
 
 if __name__=='__main__':

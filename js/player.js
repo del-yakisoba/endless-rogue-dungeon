@@ -11,7 +11,7 @@ function act(dx, dy) {
     if (!canStep(player.x, player.y, dx, dy)) { interrupt = true; draw(); return; }
     const e = enemyAt(player.x + dx, player.y + dy);
     if (e) { fxSwing(dx, dy); playerAttack(e); } // 敵がいれば攻撃（1ターン消費）
-    else { player.x += dx; player.y += dy; pickUp(); }
+    else { player.x += dx; player.y += dy; heroStepped(); pickUp(); }
   }
   if (!dx && !dy && has('w_def5b')) player.fortify = true; // 要塞：足踏みで次のダメージを軽減
   endTurn(!!(dx || dy));

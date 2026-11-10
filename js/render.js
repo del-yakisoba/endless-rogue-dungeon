@@ -29,6 +29,13 @@ const COL = { floor: C('--floor'), cor: C('--floor-cor'), wall: C('--wall'), edg
 const heroImg = new Image();
 heroImg.onload = () => { if (typeof draw === 'function' && map) draw(); };
 heroImg.src = 'img/hero.png';
+// 歩き：1歩ごとに左右の足を交互に出し、少しして直立に戻す（img/hero.png の2段目・3段目）
+const HERO_STEP_MS = 170;
+let heroStepT = -1e9, heroStepAlt = false;
+function heroStepped() {
+  heroStepAlt = !heroStepAlt; heroStepT = performance.now();
+  setTimeout(() => { if (performance.now() - heroStepT >= HERO_STEP_MS) draw(); }, HERO_STEP_MS + 10);
+}
 
 function resize() {
   const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
@@ -138,7 +145,8 @@ function draw() {
     ctx.imageSmoothingEnabled = false;
     const [hdx, hdy] = player.dir;                                      // 向き：横（斜めも）→左右、上→背面、下→正面
     const fr = hdx < 0 ? 2 : hdx > 0 ? 3 : hdy < 0 ? 1 : 0;
-    ctx.drawImage(heroImg, fr * 24, 0, 24, 24, ox + player.x * ts, oy + player.y * ts, ts, ts);
+    const row = performance.now() - heroStepT < HERO_STEP_MS ? (heroStepAlt ? 1 : 2) : 0; // 歩いた直後は足を出したコマ
+    ctx.drawImage(heroImg, fr * 24, row * 24, 24, 24, ox + player.x * ts, oy + player.y * ts, ts, ts);
   } else {                                                              // 読み込み前は今までの丸と@
     ctx.fillStyle = COL.accent;
     ctx.beginPath(); ctx.arc(pcx, pcy, ts * 0.34, 0, Math.PI * 2); ctx.fill();
