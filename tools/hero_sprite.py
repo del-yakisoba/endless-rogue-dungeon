@@ -1,4 +1,4 @@
-# 主人公のドット絵（24x24・正面）をコードで描く。
+# 主人公のドット絵（24x24、正面・背面・左・右）をコードで描く。
 # 実行：python3 tools/hero_sprite.py  → img/hero.png を書き出す（要 Pillow）
 from PIL import Image, ImageDraw
 N=24
@@ -121,7 +121,121 @@ B['pal']['grip']='#5a3a28'
 # 確定版（正面）：B案＋目と口を1ドット下げ・前髪+1・髪の影とリボン・口なし・首元の襟・拳で握る剣
 HERO=dict(B,eyeDown=1,mouthDown=1,bangDown=1,noMouth=True,collar=True,grip=True)
 
+# ===== 背面・横向き =====
+P={k:hexc(c) for k,c in HERO['pal'].items()}
+W_=hexc('#ffffff')
+def canvas(): return [[None]*N for _ in range(N)]
+def outline(g):
+    img=Image.new('RGBA',(N,N),(0,0,0,0))
+    for y in range(N):
+        for x in range(N):
+            if g[y][x]: img.putpixel((x,y),g[y][x])
+    out=img.copy()
+    for y in range(N):
+        for x in range(N):
+            if not g[y][x] and any(0<=x+dx<N and 0<=y+dy<N and g[y+dy][x+dx] for dx,dy in ((1,0),(-1,0),(0,1),(0,-1))):
+                out.putpixel((x,y),OUT)
+    return out
+def ell(cx,cy,rx,ry,x,y): return ((x-cx)/rx)**2+((y-cy)/ry)**2<=1
+
+def back():
+    g=canvas()
+    def put(x,y,c):
+        if 0<=x<N and 0<=y<N: g[y][x]=c
+    # マント（背中全体を覆い、足元まで隠す）
+    for y in range(13,23):
+        w=4+(y-13)//2
+        for x in range(12-w,12+w): put(x,y,P['cloakS'] if x in (12-w,12+w-1) else P['cloak'])
+    for y in range(15,22): put(12,y,P['cloakS'])                 # 背中のひだ
+    # ポニーテール（正面と左右反対＝向かって左の後頭部）※頭より先に描いて頭の後ろへ
+    for y in range(5,14):
+        for x in range(3,6 if y<11 else 5):
+            put(x,y,P['hair'] if y<=9 else P['hairS'])
+    for y in range(6,10): put(4,y,P['hairH'])
+    # 頭：全部髪
+    cx,cy,rx,ry=11.5,8.5,6.9,6.6
+    for y in range(N):
+        for x in range(N):
+            if ell(cx,cy,rx,ry,x,y) and y<=14: put(x,y,P['hair'])
+    for y in range(N):
+        for x in range(N):
+            if g[y][x]==P['hair'] and x>=6 and (x>=16 or y>=12): put(x,y,P['hairS'])
+    for x,y in ((9,4),(10,3),(11,3)): put(x,y,P['hairH'])        # つや
+    for x,y in ((9,6),(9,7),(12,5),(12,6),(12,7),(14,7),(14,8)): put(x,y,P['hairS'])  # 毛束の筋
+    # 首元の襟
+    for x in range(9,15): put(x,14,P['cloak'])
+    # リボン（ポニーテールの根元）
+    for x,y in ((3,4),(3,5),(3,6),(5,4),(5,5),(5,6),(2,5)): put(x,y,P['ribbon'])
+    for x,y in ((3,6),(5,6)): put(x,y,P['ribbonS'])
+    put(4,5,P['ribbonS'])
+    for x,y in ((4,6),(4,7),(3,7)): put(x,y,P['ribbon'])
+    # 手と剣（正面の反対側＝向かって右）
+    for y in range(9,16): put(19,y,P['blade'] if y>9 else W_); put(20,y,P['bladeS']) if y>10 else None
+    for x in (18,19,20,21): put(x,16,P['hilt'])
+    put(19,17,P['grip']); put(19,19,P['hilt'])
+    for x in (18,19,20): put(x,18,P['skin'])
+    put(17,18,P['cloakS'])
+    return outline(g)
+
+def side(eyeBack=1):   # 右向き。左向きは左右反転
+    g=canvas()
+    def put(x,y,c):
+        if 0<=x<N and 0<=y<N: g[y][x]=c
+    # 後ろにたなびくマント
+    for y in range(13,22):
+        x0=8-(y-13)//2
+        for x in range(x0,13): put(x,y,P['cloakS'] if x==x0 else P['cloak'])
+    # 体（前側は白い服）
+    for y in range(15,21):
+        for x in range(11,15): put(x,y,P['cloth'] if x<14 else P['clothS'])
+    for x in range(11,15): put(x,18,P['belt'])
+    # 足
+    for x in (10,11,13,14): put(x,21,P['boot']); put(x,22,P['boot'])
+    # 頭
+    cx,cy,rx,ry=11.5,8.5,6.6,6.2
+    for y in range(N):
+        for x in range(N):
+            if ell(cx,cy,rx,ry,x,y): put(x,y,P['skin'])
+    for y in range(N):
+        for x in range(N):
+            if ell(cx,cy,rx+0.6,ry+0.6,x,y):
+                hair = y<=7 or (y==8 and x in (12,14,16)) or (x<=9 and y<=13) or (x<=10 and y<=10)
+                if hair: put(x,y,P['hairS'] if (x<=6 and y>=6) or y>=12 else P['hair'])
+    for x,y in ((10,3),(11,3),(12,3)): put(x,y,P['hairH'])
+    for x,y in ((13,6),(13,7),(15,6),(15,7),(8,8),(8,9),(10,6),(10,7)): put(x,y,P['hairS'])
+    for y in range(8,13): put(9,y,P['hairD']) if g[y][9]==P['hairS'] else None
+    # 首元の襟
+    for y in range(13,15):
+        for x in range(N):
+            if g[y][x]==P['skin'] and y>=14: put(x,y,P['cloak'])
+    # 目・ほお
+    e=16-eyeBack
+    put(e,10,P['eye']); put(e,11,P['eye']); put(e-1,11,P['eye']); put(e-1,10,W_)
+    put(e-2,12,P['blush'])   # ほっぺは目より後頭部側
+    # ポニーテール（後ろへ）
+    for y in range(4,14):
+        for x in range(3,6):
+            if not (y>11 and x==3): put(x,y,P['hair'] if y<9 else P['hairS'])
+    for y in range(5,9): put(4,y,P['hairH'])
+    for x,y in ((5,3),(6,3),(5,4),(6,4),(6,5),(5,5),(7,4)): put(x,y,P['ribbon'])
+    put(6,4,P['ribbonS'])
+    # 前に出した手と剣
+    for y in range(9,16): put(17,y,P['blade'] if y>9 else W_); put(18,y,P['bladeS']) if y>10 else None
+    for x in (16,17,18,19): put(x,16,P['hilt'])
+    put(17,17,P['grip']); put(17,19,P['hilt'])
+    for x in (16,17,18): put(x,18,P['skin'])
+    put(15,18,P['cloth'])
+    return outline(g)
+
+
+def sheet():
+    """img/hero.png：24x24を横に4つ（正面・背面・左・右）"""
+    fr=draw(HERO); bk=back(); rt=side(1); lf=rt.transpose(Image.FLIP_LEFT_RIGHT)
+    out=Image.new('RGBA',(N*4,N),(0,0,0,0))
+    for i,im in enumerate((fr,bk,lf,rt)): out.paste(im,(i*N,0))
+    return out
+
 if __name__=='__main__':
     import sys, os
     out=sys.argv[1] if len(sys.argv)>1 else os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','img','hero.png')
-    draw(HERO).save(out)
+    sheet().save(out)

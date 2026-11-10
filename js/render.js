@@ -134,9 +134,11 @@ function draw() {
 
   // プレイヤー
   const pcx = ox + (player.x + 0.5) * ts, pcy = oy + (player.y + 0.5) * ts;
-  if (heroImg.complete && heroImg.naturalWidth) {                      // 主人公のドット絵（24x24、正面のみ）
+  if (heroImg.complete && heroImg.naturalWidth) {                      // 主人公のドット絵（24x24、正面・背面・左・右）
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(heroImg, ox + player.x * ts, oy + player.y * ts, ts, ts);
+    const [hdx, hdy] = player.dir;                                      // 向き：横（斜めも）→左右、上→背面、下→正面
+    const fr = hdx < 0 ? 2 : hdx > 0 ? 3 : hdy < 0 ? 1 : 0;
+    ctx.drawImage(heroImg, fr * 24, 0, 24, 24, ox + player.x * ts, oy + player.y * ts, ts, ts);
   } else {                                                              // 読み込み前は今までの丸と@
     ctx.fillStyle = COL.accent;
     ctx.beginPath(); ctx.arc(pcx, pcy, ts * 0.34, 0, Math.PI * 2); ctx.fill();

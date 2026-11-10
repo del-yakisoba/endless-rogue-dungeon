@@ -31,7 +31,7 @@
 | `js/render.js` | ダメージ表示・ログ・描画 |
 | `js/vendor/pixelfx.js` | ドット絵エフェクト集 [pixelfx](https://github.com/patch-gg/pixelfx)（MIT）から使う分だけ1ファイルにまとめたもの。ライセンスは `js/vendor/pixelfx-LICENSE.txt` |
 | `js/pfx.js` | エフェクトの再生と描画（攻撃の斬撃・命中の火花・会心） |
-| `img/hero.png` | 主人公のドット絵（24×24、正面）。`tools/hero_sprite.py` で生成 |
+| `img/hero.png` | 主人公のドット絵（24×24を4つ：正面・背面・左・右）。`tools/hero_sprite.py` で生成 |
 | `js/game.js` | 新規ゲーム・階の生成・メニュー・タイトルとショップ |
 | `js/save.js` | 中断セーブ（毎ターン自動保存・続きから） |
 | `js/input.js` | 入力・ボタン・起動（最後に読み込む） |
