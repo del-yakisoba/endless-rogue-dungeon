@@ -37,6 +37,10 @@ function resumeRun() {
   const eq = {};
   for (const k in p.eq) if (p.eq[k] >= 0) eq[k] = p.inv[p.eq[k]];
   player = { ...p, eq, skills: new Map(p.skills) };
+  // なくなったスキル（スキルツリーの「技」系統など）に使っていたSPは返す。覚えた技はそのまま
+  let refund = 0;
+  for (const [id, r] of player.skills) if (!findNode(id)) { refund += r * (r + 1) / 2; player.skills.delete(id); }
+  if (refund) { player.sp += refund; setTimeout(() => addLog(`スキルツリーの変更で、${refund}SPを返却した。`), 0); }
   enemies = d.enemies; items = d.items; stairs = d.stairs; seen = new Set(d.seen);
   brokenSlots.clear();
   // ボス階の形が変わった古い中断データは、ボス階の最初からやり直す（プレイヤーの状態はそのまま）

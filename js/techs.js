@@ -27,9 +27,8 @@ function techRange(id, dx, dy) {
   if (id === 'blade') return rayTiles(dx, dy, 3, true);
   return [];
 }
-const TECH_NODE = {}; SKILLS.common.forEach(b => b.nodes.forEach(n => { if (n.tech) TECH_NODE[n.tech] = n.id; }));
 const BOOK_BOOST_MAX = 5;
-const techBoost = id => 1 + 0.1 * (R(TECH_NODE[id]) + ((player.techBook || {})[id] || 0)); // スキルツリー「技」のランク＋技の書での強化
+const techBoost = id => 1 + 0.1 * ((player.techBook || {})[id] || 0);           // 技の書での強化（1冊ごとに+10%、5冊まで）
 function techHit(e, mult, magic, label) {
   if (!e || !enemies.includes(e)) return;
   let base = effAtk() * mult;
@@ -89,7 +88,7 @@ function renderTechPanel() {
   const card = (id, attr, dis) => { const t = TECHS[id]; return `<button type="button" ${attr}="${id}" ${dis ? 'disabled' : ''}><span>${t.name}${techBoost(id) > 1 ? ` +${Math.round((techBoost(id) - 1) * 100)}%` : ''}<em>${GAUGES[techGauge(t)].short} ${t.cost}</em></span><small>${t.desc}</small></button>`; };
   document.getElementById('techTitle').textContent = '技';
   let html = '';
-  for (let k = 0; k < TECH_MAX; k++) { const id = player.techs[k]; html += id ? card(id, 'data-tech', !canPay(TECHS[id])) : '<div class="empty">空き（技の書かスキルツリーの「技」で覚える）</div>'; }
+  for (let k = 0; k < TECH_MAX; k++) { const id = player.techs[k]; html += id ? card(id, 'data-tech', !canPay(TECHS[id])) : '<div class="empty">空き（技の書で覚える）</div>'; }
   document.getElementById('techGrid').innerHTML = html;
   document.getElementById('techNote').textContent = '技を使うと1ターン経過。物理の技はスタミナ、魔法の技は魔力を使う。どちらも自然には回復せず、階を降りると最大値の1割、気力の水などで回復する。';
 }

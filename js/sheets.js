@@ -65,7 +65,6 @@ const sibling = (b, n) => n.opt ? b.nodes.find(m => m.tier === n.tier && m.opt &
 const nextCost = n => R(n.id) + 1;                                                          // 次のランクに必要なSP
 function nodeState(b, n) {
   if (n.wip) return 'wip';
-  if (n.tech && !player.techs.includes(n.tech) && player.techs.length >= TECH_MAX) return 'full';
   const sib = sibling(b, n);
   if (sib && has(sib.id)) return 'blocked';
   if (R(n.id) >= n.max) return 'max';
@@ -117,7 +116,6 @@ function renderSkills() {
 function learnSkill(id) {
   const { b, n } = findNode(id);
   if (!canLearn(b, n)) return;
-  if (n.tech && !player.techs.includes(n.tech)) { player.techs.push(n.tech); addLog(`技「${TECHS[n.tech].name}」を覚えた！`); }
   const cost = nextCost(n);
   player.sp -= cost; player.skills.set(id, R(id) + 1);
   if (id === 'c_sv1') { player.maxHp += 4; player.hp += 4; }                // 頑健
