@@ -172,7 +172,6 @@ def ice(b,s):
     for _ in range(2):                                     # 細いひび
         x,y=R.randint(2,18),R.randint(2,18)
         for i in range(4): p[min(23,x+i),min(23,y+(i%2))]=hx('#8fc3da')
-    for i in range(N): p[N-1,i]=hx('#a6d2e6'); p[i,N-1]=hx('#a6d2e6')   # マス目：ごく薄く
     return im
 
 EDGES=False

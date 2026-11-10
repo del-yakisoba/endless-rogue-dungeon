@@ -71,12 +71,8 @@ function buildMapLayer() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const h = cellHash(x, y);
     const m = map[y][x];
-    if (m === WATER || m === LAVA) {                                          // 水・溶岩：岸側の上に影を落として低く見せる
-      tile((m === WATER ? 24 : 26) + h % 2, x, y);
-      if (!inb(x, y - 1) || (map[y - 1][x] !== m)) { g.fillStyle = 'rgba(10,8,14,0.4)'; g.fillRect(x * TS, y * TS, TS, 3); }
-      if (inb(x - 1, y) && map[y][x - 1] !== m) { g.fillStyle = 'rgba(10,8,14,0.2)'; g.fillRect(x * TS, y * TS, 1, TS); }
-      if (inb(x + 1, y) && map[y][x + 1] !== m) { g.fillStyle = 'rgba(10,8,14,0.2)'; g.fillRect(x * TS + TS - 1, y * TS, 1, TS); }
-    } else if (m === ICE) tile(28 + h % 2, x, y);                             // 氷
+    if (m === WATER || m === LAVA) tile((m === WATER ? 24 : 26) + h % 2, x, y); // 水・溶岩（形と影は shapeTerrain で整える）
+    else if (m === ICE) tile(28 + h % 2, x, y);                             // 氷
     else if (m === FLOOR && roomOf[y][x] >= 0) tile(h % 8, x, y);             // 部屋の床
     else if (m !== WALL) tile(8 + h % 8, x, y);                               // 通路・扉の下
     else {
@@ -86,6 +82,7 @@ function buildMapLayer() {
       if (isGround(x + 1, y)) g.fillRect(x * TS + TS - 1, y * TS, 1, TS);
     }
   }
+  shapeTerrain(g, b);
   // マス目：角のかたまりと、途切れ途切れの辺の影（床どうしの境目だけ）
   if (lv.a > 0) {
     const dots = [];
@@ -119,6 +116,64 @@ function buildMapLayer() {
     g.globalAlpha = 1;
   }
 }
+// ===== 水・溶岩・氷の形を丸く自然に（見た目だけ。通れるかどうかはマス単位のまま） =====
+// 外側の角を丸く削り、内側の角も少し丸め、岸のふちをゆるく波打たせる。削ったところには下の床の絵をのぞかせる。
+// そのあと、水と溶岩は岸の下側に影（低く見せる）、氷はふちを明るく光らせる。
+const isTerrain = m => m === WATER || m === LAVA || m === ICE;
+function shapeTerrain(g, b) {
+  const cells = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isTerrain(map[y][x])) cells.push([x, y]);
+  if (!cells.length) return;
+  // 画像の読み戻し（getImageData）は file:// で開くと使えないので、計算だけで形を決めて1ドットずつ描く
+  const LW = W * TS;
+  const mask = new Uint8Array(LW * H * TS);                       // 地形の絵になっているドット（種類の番号）
+  const R = 9;                                                     // 外側の角の丸み（ドット）
+  for (const [cx, cy] of cells) {
+    const m = map[cy][cx], same = (dx, dy) => inb(cx + dx, cy + dy) && map[cy + dy][cx + dx] === m;
+    const fcol = cellHash(cx, cy) % 8;                            // 削ったところに見せる床の絵
+    const wave = (n, k) => { const v = Math.sin(n * 0.55 + k * 1.7) + Math.sin(n * 0.23 + k * 3.1); return v > 0.9 ? 2 : v > -0.2 ? 1 : 0; };
+    const gx0 = cx * TS, gy0 = cy * TS;
+    for (let py = 0; py < TS; py++) for (let px = 0; px < TS; px++) {
+      let ground = false;
+      for (const [sx, sy, cxp, cyp] of [[-1, -1, 0, 0], [1, -1, TS, 0], [-1, 1, 0, TS], [1, 1, TS, TS]]) {
+        const inX = sx < 0 ? px < R : px >= TS - R, inY = sy < 0 ? py < R : py >= TS - R;
+        if (!same(sx, 0) && !same(0, sy)) {                        // 外側の角
+          if (inX && inY) { const ox = sx < 0 ? R : TS - R, oy = sy < 0 ? R : TS - R; if (Math.hypot(px + 0.5 - ox, py + 0.5 - oy) > R) ground = true; }
+        } else if (same(sx, 0) && same(0, sy) && !same(sx, sy)) {   // 内側の角：床が少し入り込む
+          if (Math.hypot(px + 0.5 - cxp, py + 0.5 - cyp) < 3.5) ground = true;
+        }
+      }
+      if (!same(0, -1) && py < wave(gx0 + px, cy * 7 + 1)) ground = true;          // 岸のふちを波打たせる
+      if (!same(0, 1) && TS - 1 - py < wave(gx0 + px, cy * 7 + 5)) ground = true;
+      if (!same(-1, 0) && px < wave(gy0 + py, cx * 7 + 3)) ground = true;
+      if (!same(1, 0) && TS - 1 - px < wave(gy0 + py, cx * 7 + 9)) ground = true;
+      const gi = (gy0 + py) * LW + gx0 + px;
+      if (ground) g.drawImage(tilesImg, fcol * TS + px, b.row * TS + py, 1, 1, gx0 + px, gy0 + py, 1, 1);
+      else mask[gi] = m;
+    }
+  }
+  // 影と光：地形のドットごとに、上・左右が地形でなければ暗く（氷は明るく）
+  const shade = {};
+  const at = (x, y) => (x < 0 || y < 0 || x >= LW || y >= H * TS) ? 0 : mask[y * LW + x];
+  for (const [cx, cy] of cells) for (let py = 0; py < TS; py++) for (let px = 0; px < TS; px++) {
+    const x = cx * TS + px, y = cy * TS + py, m = at(x, y); if (!m) continue;
+    let k = 1;
+    if (m === ICE) {
+      if (at(x, y - 1) !== m || at(x - 1, y) !== m) k = 1.12;
+      else if (at(x, y + 1) !== m || at(x + 1, y) !== m) k = 0.9;
+    } else {
+      if (at(x, y - 1) !== m) k = 0.55; else if (at(x, y - 2) !== m) k = 0.72; else if (at(x, y - 3) !== m) k = 0.86;
+      if (k === 1 && (at(x - 1, y) !== m || at(x + 1, y) !== m)) k = 0.85;
+      if (at(x, y + 1) !== m) k = Math.max(k, 1.15);               // 手前の岸は少し明るく（水面の反射）
+    }
+    if (k !== 1) (shade[k] = shade[k] || []).push(x, y);
+  }
+  for (const k in shade) {                                        // 同じ濃さのドットをまとめて描く
+    g.fillStyle = k < 1 ? `rgba(8,6,12,${1 - k})` : `rgba(255,255,255,${(k - 1) * 1.6})`;
+    const a = shade[k]; for (let i = 0; i < a.length; i += 2) g.fillRect(a[i], a[i + 1], 1, 1);
+  }
+}
+
 // 階・地図・マス目の濃さが変わったら描き直す
 function ensureMapLayer() {
   if (!tilesImg.complete || !tilesImg.naturalWidth) return false;
