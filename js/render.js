@@ -291,6 +291,7 @@ function updateBar() {
   document.getElementById('mp').textContent = `${player.mp}/${player.maxMp}`;
   document.getElementById('mpbar').style.width = `${player.mp / player.maxMp * 100}%`;
   renderEqBar();
+  if (typeof renderTechBar === 'function') renderTechBar(); // 技ボタン（input.js）
   document.getElementById('atkDir').textContent = ARROWS[(aimDir || player.dir).join(',')];
   document.getElementById('floor').textContent = `B${floor}F`;
   document.getElementById('best').textContent = `B${best}F`;

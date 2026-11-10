@@ -50,6 +50,63 @@ atkBtn.addEventListener('pointerup', () => {
 atkBtn.addEventListener('pointercancel', endAim);
 atkBtn.addEventListener('contextmenu', e => e.preventDefault());
 
+// ===== 入力：技ボタン（ワンタップで技を出す。攻撃ボタンと同じフリック入力式） =====
+// タップ＝向いている方向に出す / 少し長押し＝効果範囲を表示 / 指をずらして離す＝その方向に出す
+// 方向のない技（回転斬り・衝撃波）はタップで即発動
+let techBarSig = '', tbHold = null;
+function renderTechBar() {
+  if (!player) return;
+  const bar = document.getElementById('techBar');
+  const sig = player.techs.map(id => id + (canPay(TECHS[id]) ? 1 : 0)).join(',') + (tbHold ? '|' + tbHold.id : '');
+  if (sig === techBarSig) return;
+  techBarSig = sig;
+  let html = '';
+  for (let k = 0; k < TECH_MAX; k++) {
+    const id = player.techs[k];
+    if (!id) { html += '<span class="tb-empty"></span>'; continue; }
+    const t = TECHS[id];
+    html += `<button type="button" data-tb="${id}" class="${t.kind === 'magic' ? 'mag' : ''}${tbHold && tbHold.id === id ? ' aiming' : ''}" ${canPay(t) ? '' : 'disabled'}>${t.name}<small>${GAUGES[techGauge(t)].short}${t.cost}</small></button>`;
+  }
+  bar.innerHTML = html;
+}
+function tbEnd(keepPreview) {
+  if (!tbHold) return;
+  clearTimeout(tbHold.t);
+  tbHold = null;
+  if (!keepPreview) { pendingAim = null; aimDir = null; }
+  draw();
+}
+const techBarEl = document.getElementById('techBar');
+techBarEl.addEventListener('pointerdown', e => {
+  const b = e.target.closest('button[data-tb]'); if (!b) return;
+  e.preventDefault();
+  if (dead || paused || b.disabled) return;
+  stopRepeat(); cancelWalk();
+  if (pendingAim) finishAim();                                       // アイテムの方向選択中なら取り消す
+  const id = b.dataset.tb;
+  try { techBarEl.setPointerCapture(e.pointerId); } catch (_) {}
+  tbHold = { id, x: e.clientX, y: e.clientY, moved: false, t: null };
+  if (TECHS[id].aim) tbHold.t = setTimeout(() => { if (!tbHold) return; pendingAim = { kind: 'tech', id }; aimDir = player.dir; draw(); }, HOLD_MS);
+  draw();
+});
+techBarEl.addEventListener('pointermove', e => {
+  if (!tbHold || !TECHS[tbHold.id].aim) return;
+  const vx = e.clientX - tbHold.x, vy = e.clientY - tbHold.y;
+  if (Math.hypot(vx, vy) < FLICK_PX) return;
+  clearTimeout(tbHold.t);
+  tbHold.moved = true; pendingAim = { kind: 'tech', id: tbHold.id }; aimDir = dirFromVec(vx, vy); draw();
+});
+techBarEl.addEventListener('pointerup', () => {
+  if (!tbHold) return;
+  const id = tbHold.id, dir = tbHold.moved ? aimDir : player.dir;
+  tbEnd();
+  player.dir = dir;
+  useTech(id, dir);
+  endTurn(false);
+});
+techBarEl.addEventListener('pointercancel', () => tbEnd());
+techBarEl.addEventListener('contextmenu', e => e.preventDefault());
+
 // ===== 自動移動：既知の床だけを通る最短経路（BFS） =====
 function findPath(tx, ty) {
   const prev = new Int32Array(W * H).fill(-1), start = idx(player.x, player.y);
