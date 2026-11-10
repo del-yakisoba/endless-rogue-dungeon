@@ -8,9 +8,9 @@ function act(dx, dy) {
   if (dead || paused) return;
   if (dx || dy) {
     player.dir = [dx, dy];           // 壁に向かって押しても向きは変わる
-    if (!canStep(player.x, player.y, dx, dy)) { interrupt = true; draw(); return; }
     const e = enemyAt(player.x + dx, player.y + dy);
-    if (e) { fxSwing(dx, dy); playerAttack(e); } // 敵がいれば攻撃（1ターン消費）
+    if (e && canShoot(player.x, player.y, dx, dy)) { fxSwing(dx, dy); playerAttack(e); } // 敵がいれば攻撃（1ターン消費）。水・溶岩の上を飛ぶ敵にも届く
+    else if (!canStep(player.x, player.y, dx, dy)) { interrupt = true; draw(); return; }
     else { player.x += dx; player.y += dy; heroStepped(); if (slideOnIce(player, dx, dy)) { interrupt = true; cancelWalk(); } pickUp(); }
   }
   if (!dx && !dy && has('w_def5b')) player.fortify = true; // 要塞：足踏みで次のダメージを軽減
@@ -25,7 +25,7 @@ function attack(dx, dy) {
   player.dir = [dx, dy];
   fxSwing(dx, dy);                                                              // 斬撃の演出（pfx.js）
   const e = enemyAt(player.x + dx, player.y + dy);
-  if (e && canStep(player.x, player.y, dx, dy)) playerAttack(e);
+  if (e && canShoot(player.x, player.y, dx, dy)) playerAttack(e);              // 水・溶岩の上を飛ぶ敵にも届く
   else addLog('空振りした。');
   endTurn(false);
 }

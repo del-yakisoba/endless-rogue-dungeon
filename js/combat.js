@@ -38,7 +38,7 @@ function cleave(target, d) {
   for (const off of [-1, 1]) {
     const [dx, dy] = DIRS[(di + off + 8) % 8];
     const e = enemyAt(player.x + dx, player.y + dy);
-    if (!e || e === target || !canStep(player.x, player.y, dx, dy)) continue;
+    if (!e || e === target || !canShoot(player.x, player.y, dx, dy)) continue;
     e.hp -= d; popup(e.x, e.y, d, COL.fg);
     if (e.hp <= 0) killEnemy(e, `薙ぎ払い！ ${e.name}に${d}のダメージ。`); else addLog(`薙ぎ払い！ ${e.name}に${d}のダメージ。`);
   }

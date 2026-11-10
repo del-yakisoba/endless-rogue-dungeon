@@ -16,9 +16,10 @@ function rushPath(dx, dy) {                       // 突進：踏み込めるマ
 }
 // 効果範囲（方向を選ぶ間だけ表示）。最後のマスに敵がいれば当たる敵として枠を付ける
 function techRange(id, dx, dy) {
-  const fx = player.x + dx, fy = player.y + dy, front = canStep(player.x, player.y, dx, dy) ? [[fx, fy]] : [];
+  // 近接の技も、水・溶岩の上を飛ぶ敵には届く（投擲物と同じ通り方）
+  const fx = player.x + dx, fy = player.y + dy, front = canShoot(player.x, player.y, dx, dy) ? [[fx, fy]] : [];
   if (id === 'smash') return front;
-  if (id === 'thrust') return front.length && canStep(fx, fy, dx, dy) ? [[fx, fy], [fx + dx, fy + dy]] : front;
+  if (id === 'thrust') return front.length && canShoot(fx, fy, dx, dy) ? [[fx, fy], [fx + dx, fy + dy]] : front;
   if (id === 'rush') {
     const p = rushPath(dx, dy), [lx, ly] = p.length ? p[p.length - 1] : [player.x, player.y];
     return canStep(lx, ly, dx, dy) ? [...p, [lx + dx, ly + dy]] : p;
@@ -44,7 +45,7 @@ function useTech(id, dir) {
   player[gk] -= t.cost;
   if (t.kind === 'phys' && !(has('w_tec1') && chance(0.1 * R('w_tec1')))) wear('weapon');
   const [dx, dy] = dir;
-  const around = () => DIRS.filter(([ax, ay]) => canStep(player.x, player.y, ax, ay)).map(([ax, ay]) => enemyAt(player.x + ax, player.y + ay)).filter(Boolean);
+  const around = () => DIRS.filter(([ax, ay]) => canShoot(player.x, player.y, ax, ay)).map(([ax, ay]) => enemyAt(player.x + ax, player.y + ay)).filter(Boolean);
   const hitsBefore = enemies.length;
   if (id === 'spin' || id === 'wave') {
     const targets = around();
@@ -63,7 +64,7 @@ function useTech(id, dir) {
     const p = rushPath(dx, dy);
     if (p.length) { [player.x, player.y] = p[p.length - 1]; computeVis(); }
   }
-  const tiles = id === 'rush' ? (canStep(player.x, player.y, dx, dy) ? [[player.x + dx, player.y + dy]] : []) : techRange(id, dx, dy);
+  const tiles = id === 'rush' ? (canShoot(player.x, player.y, dx, dy) ? [[player.x + dx, player.y + dy]] : []) : techRange(id, dx, dy);
   const mult = { smash: 1.6, rush: 1.3, thrust: 1.2, bolt: 1.4, blade: 1.0 }[id] * techBoost(id);
   const targets = (id === 'smash' || id === 'rush' || id === 'bolt') ? [enemyAt(...(tiles[tiles.length - 1] || [-1, -1]))].filter(Boolean)
     : tiles.map(([x, y]) => enemyAt(x, y)).filter(Boolean);
