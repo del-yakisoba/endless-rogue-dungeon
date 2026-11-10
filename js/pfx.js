@@ -93,7 +93,7 @@ function fxHeal(kind) {
   else if (kind === 'stmp') spawnPfx(F.collectBurst, x, y, { palette: PAL_MANA, light: 0.9 }, [0, -32]);
   else spawnPfx(F.heartPickup, x, y, {}, [0, -19], { life: HEART_MS });
 }
-function fxLevelUp() { if (PFX_ON) spawnPfx(PixelFX.FX.powerStar, player.x + 0.5, player.y + 0.5, { light: 0.9 }, [0, -25], { life: 1200 }); }
+function fxLevelUp() { if (PFX_ON) spawnPfx(PixelFX.FX.powerStar, player.x + 0.5, player.y - 0.3, { light: 0.9 }, [0, -25], { life: 1200 }); } // 頭上に星
 function fxZap(e) { if (PFX_ON) spawnPfx(PixelFX.FX.zapHit, e.x + 0.5, e.y + 0.5, { light: 0.9 }, [0, 0]); }       // 雷が落ちたマス
 function fxWeak(e) { if (PFX_ON) spawnPfx(PixelFX.FX.hexSigil, e.x + 0.5, e.y + 0.5, { light: 0.8 }, [0, -47], { life: 900 }); }   // 弱体
 function fxDoom(e) { if (PFX_ON) spawnPfx(PixelFX.FX.necroSkulls, e.x + 0.5, e.y + 0.5, { light: 0.9 }, [0, -44], { life: 900 }); } // 死の宣告
