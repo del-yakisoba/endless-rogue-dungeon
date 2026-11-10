@@ -42,7 +42,8 @@ function addLog(t) { logs.push(t); if (logs.length > 3) logs.shift(); renderLog(
 function renderLog() { document.getElementById('log').innerHTML = logs.map(t => `<div>${t}</div>`).join(''); }
 
 // ===== 描画 =====
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const cv = document.getElementById('cv');
+let ctx = cv.getContext('2d');   // 縁取りした絵を作る間だけ一時的に別のキャンバスへ向ける（outlinedSprite）
 const css = getComputedStyle(document.documentElement);
 const C = k => css.getPropertyValue(k).trim();
 const COL = { floor: C('--floor'), cor: C('--floor-cor'), wall: C('--wall'), edge: C('--wall-edge'), accent: C('--accent'), slime: C('--slime'), bat: C('--e-bat'), goblin: C('--e-goblin'), skel: C('--e-skel'), golem: C('--e-golem'), herb: C('--i-herb'), potion: C('--i-potion'), scroll: C('--i-scroll'), staff: C('--i-staff'), weapon: C('--i-weapon'), shield: C('--i-shield'), leather: C('--i-leather'), iron: C('--i-iron'), acc: C('--i-acc'), book: C('--i-book'), heal: C('--heal'), aim: C('--aim'), fg: C('--fg'), hp: C('--hp'), muted: C('--muted') };
@@ -111,7 +112,12 @@ function draw() {
   // アイテム（一度見た場所のもの）
   for (const it of items) {
     if (!seen.has(idx(it.x, it.y))) continue;
-    drawItem(it, ox + it.x * ts, oy + it.y * ts, ts, g, vis.has(idx(it.x, it.y)));
+    const ix = ox + it.x * ts, iy = oy + it.y * ts, lit = vis.has(idx(it.x, it.y));
+    ctx.globalAlpha = lit ? 1 : 0.5;
+    groundShadow(ix, iy, ts, 0.24);
+    const sp = outlinedSprite(`i|${it.icon}|${it.col || ''}|${ts}`, ts, g, () => drawItem(it, 0, 0, ts, g, true));
+    ctx.drawImage(sp, ix - sp.pad, iy - sp.pad);
+    ctx.globalAlpha = 1;
   }
 
   // 敵（見えているものだけ）
@@ -119,7 +125,9 @@ function draw() {
     const [eax, eay] = animPos(e, now);
     if (!vis.has(idx(e.x, e.y))) continue;
     const ex = Math.round(ox + eax * ts), ey = Math.round(oy + eay * ts);
-    drawEnemy(e, ex, ey, ts, g);
+    groundShadow(ex, ey, ts, 0.32);
+    const esp = outlinedSprite(`e|${e.id}|${ts}`, ts, g, () => drawEnemy(e, 0, 0, ts, g));
+    ctx.drawImage(esp, ex - esp.pad, ey - esp.pad);
     drawEnemyGear(e, ex, ey, ts, g);
     if (has('m_tm2') && canZapPlayer(e)) { ctx.strokeStyle = COL.aim; ctx.lineWidth = g * 2; ctx.strokeRect(ex + g, ey + g, ts - g * 2, ts - g * 2); } // 予知
     if (e.boss) {                                                       // ボス：王冠と赤い枠
@@ -186,14 +194,6 @@ function draw() {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('@', pcx, pcy + g);
   }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  // 向き（小さな三角）
-  {
-    const [fx_, fy_] = player.dir, len = Math.hypot(fx_, fy_), ux = fx_ / len, uy = fy_ / len;
-    const tipX = pcx + ux * ts * 0.48, tipY = pcy + uy * ts * 0.48, bx = pcx + ux * ts * 0.34, by2 = pcy + uy * ts * 0.34;
-    ctx.fillStyle = COL.accent; ctx.beginPath();
-    ctx.moveTo(tipX, tipY); ctx.lineTo(bx - uy * ts * 0.1, by2 + ux * ts * 0.1); ctx.lineTo(bx + uy * ts * 0.1, by2 - ux * ts * 0.1);
-    ctx.closePath(); ctx.fill();
-  }
 
   drawPfx(); // ドット絵エフェクト（pfx.js）
 
@@ -209,6 +209,30 @@ function draw() {
   ctx.globalAlpha = 1;
 
   drawMinimap(cw);
+}
+
+// ===== 敵とアイテムの縁取り：タイルの上でも見分けやすいよう、主人公と同じ濃い色で1ドット縁取りし、足元に影 =====
+const spriteCache = new Map();
+function outlinedSprite(key, ts, g, paint) {
+  let c = spriteCache.get(key); if (c) return c;
+  const pad = g * 2, size = ts + pad * 2;
+  const base = document.createElement('canvas'); base.width = base.height = size;
+  const main = ctx; ctx = base.getContext('2d');
+  try { ctx.translate(pad, pad); paint(); } finally { ctx = main; }
+  const sil = document.createElement('canvas'); sil.width = sil.height = size;
+  const s2 = sil.getContext('2d'); s2.drawImage(base, 0, 0);
+  s2.globalCompositeOperation = 'source-in'; s2.fillStyle = '#1a1422'; s2.fillRect(0, 0, size, size);
+  c = document.createElement('canvas'); c.width = c.height = size; c.pad = pad;
+  const c2 = c.getContext('2d');
+  for (const [dx, dy] of [[-g, 0], [g, 0], [0, -g], [0, g]]) c2.drawImage(sil, dx, dy);
+  c2.drawImage(base, 0, 0);
+  if (spriteCache.size > 200) spriteCache.clear();
+  spriteCache.set(key, c);
+  return c;
+}
+function groundShadow(px, py, ts, a) {
+  ctx.fillStyle = `rgba(10,8,14,${a})`;
+  ctx.beginPath(); ctx.ellipse(px + ts / 2, py + ts * 0.86, ts * 0.3, ts * 0.08, 0, 0, Math.PI * 2); ctx.fill();
 }
 
 function drawEnemy(e, px, py, ts, g) {
