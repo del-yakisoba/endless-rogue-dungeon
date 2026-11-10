@@ -96,7 +96,16 @@ def draw(v):
     for x in (9,10,13,14):
         put(x,21,P['boot'])
         if not ((st==1 and x<12) or (st==-1 and x>12)): put(x,22,P['boot'])
-    if v.get('grip'):
+    if v.get('turn') and v.get('diagSword'):
+        # 斜め前：剣先を向く方向（右下）へ突き出して構える。左手は体の横
+        put(7,18,P['skin'])
+        for x,y in ((17,18),(18,19),(19,20),(20,21)): put(x,y,P['blade'])
+        for x,y in ((17,19),(18,20),(19,21)): put(x,y,P['bladeS'])
+        put(21,22,hexc('#ffffff'))                                          # 剣先
+        for x,y in ((15,18),(16,17),(17,16)): put(x,y,P['hilt'])            # つば
+        for x,y in ((14,16),(15,16),(15,15)): put(x,y,P['skin'])            # 拳
+        put(14,15,P['hilt'])                                                # 柄頭
+    elif v.get('grip'):
         # 剣：刃をまっすぐ立て、つば→柄→柄頭。柄を手で握る
         for y in range(9,16): put(4,y,P['blade'] if y>9 else hexc('#ffffff')); put(3,y,P['bladeS']) if y>10 else None
         for x in (2,3,4,5): put(x,16,P['hilt'])
@@ -144,7 +153,7 @@ def outline(g):
     return out
 def ell(cx,cy,rx,ry,x,y): return ((x-cx)/rx)**2+((y-cy)/ry)**2<=1
 
-def back(st=0, turn=0):
+def back(st=0, turn=0, diagSword=False):
     g=canvas()
     def put(x,y,c):
         if 0<=x<N and 0<=y<N: g[y][x]=c
@@ -179,6 +188,15 @@ def back(st=0, turn=0):
     for x,y in ((3,6),(5,6)): put(x,y,P['ribbonS'])
     put(4,5,P['ribbonS'])
     for x,y in ((4,6),(4,7),(3,7)): put(x,y,P['ribbon'])
+    if turn and diagSword:
+        # 斜め後ろ：剣先を向く方向（右上）へ突き出して構える
+        for x,y in ((18,14),(19,13),(20,12),(21,11)): put(x,y,P['blade'])
+        for x,y in ((19,14),(20,13),(21,12)): put(x,y,P['bladeS'])
+        put(22,10,W_)                                                       # 剣先
+        for x,y in ((16,14),(17,15),(18,16)): put(x,y,P['hilt'])            # つば
+        for x,y in ((16,16),(15,16),(16,17)): put(x,y,P['skin'])            # 拳
+        put(15,17,P['hilt'])                                                # 柄頭
+        return outline(g)
     # 手と剣（正面の反対側＝向かって右）
     for y in range(9,16): put(19,y,P['blade'] if y>9 else W_); put(20,y,P['bladeS']) if y>10 else None
     for x in (18,19,20,21): put(x,16,P['hilt'])
@@ -248,17 +266,22 @@ def side(eyeBack=1, st=0):   # 右向き。左向きは左右反転。st：歩�
     return outline(g)
 
 
-def sheet():
+# 斜めの絵で剣を向きへ突き出す構えにするか（試作中。True で img/hero.png に反映）
+DIAG_SWORD=False
+
+def sheet(diag_sword=None):
     """img/hero.png：24x24。横に8つ（下・上・左・右・左下・右下・左上・右上）、縦に3段（直立・歩きA・歩きB）"""
     out=Image.new('RGBA',(N*8,N*3),(0,0,0,0))
     for row,st in enumerate((0,1,-1)):
         fr=draw(dict(HERO,step=st)); bk=back(st); rt=side(1,st); lf=rt.transpose(Image.FLIP_LEFT_RIGHT)
-        dr=draw(dict(HERO,step=st,turn=1)); dl=dr.transpose(Image.FLIP_LEFT_RIGHT)   # 右下・左下
-        ur=back(st,1); ul=ur.transpose(Image.FLIP_LEFT_RIGHT)                         # 右上・左上
+        ds=DIAG_SWORD if diag_sword is None else diag_sword
+        dr=draw(dict(HERO,step=st,turn=1,diagSword=ds)); dl=dr.transpose(Image.FLIP_LEFT_RIGHT)   # 右下・左下
+        ur=back(st,1,ds); ul=ur.transpose(Image.FLIP_LEFT_RIGHT)                                  # 右上・左上
         for i,im in enumerate((fr,bk,lf,rt,dl,dr,ul,ur)): out.paste(im,(i*N,row*N))
     return out
 
 if __name__=='__main__':
     import sys, os
-    out=sys.argv[1] if len(sys.argv)>1 else os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','img','hero.png')
-    sheet().save(out)
+    args=[a for a in sys.argv[1:] if not a.startswith('--')]
+    out=args[0] if args else os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','img','hero.png')
+    sheet('--diag-sword' in sys.argv or None).save(out)
