@@ -83,7 +83,7 @@ def draw(v):
             put(4,5,Rs); put(4,4,Rs)
         else:                                  # 正面：頭の後ろからリボンの輪が左右にのぞく
             k=v.get('ribbonIn',2)               # 輪を頭の中心へ寄せる量
-            up=(1 if k>=2 else 0)+(1 if st else 0)   # 歩くと左右の輪が同時にぴょこっと上がる
+            up=1 if k>=2 else 0                 # 正面のリボンは歩いても揺らさない
             for x,y in ((4,4),(5,3),(4,3),(3,3),(3,4),(4,2),(5,2)): put(x+k,y-up,Rb); put(23-x-k,y-up,Rb)
             put(4+k,4-(1 if k>=2 else 0),Rs); put(19-k,4-(1 if k>=2 else 0),Rs)
             tuft=v.get('tuft',0)                # 頭の上からポニーテールの根元がのぞく（1＝低め、2＝高め）
@@ -219,8 +219,7 @@ def back(st=0, turn=0, diagSword=False, ponyC=False):
         for y in range(7,10): put(c,y,P['hairH'])
         for x,y in ((c-2,3),(c-3,4),(c-2,4),(c-4,5),(c-3,5),(c-2,5),(c-3,6),(c-2,6),
                     (c+2,3),(c+3,4),(c+2,4),(c+4,5),(c+3,5),(c+2,5),(c+3,6),(c+2,6),(c-1,7),(c+1,7)):
-            if y==7: put(x+st,y,P['ribbon'])                                    # 垂れは左右に揺れる
-            else: put(x,y-(1 if st and x!=c else 0),P['ribbon'])   # 輪は左右同時に上がる
+            put(x,y,P['ribbon'])                                                # 背面のリボンは歩いても揺らさない
         for x,y in ((c-1,5),(c,5),(c+1,5),(c,4),(c,6)): put(x,y,P['ribbonS'])
     else:
         # リボン（ポニーテールの根元）
