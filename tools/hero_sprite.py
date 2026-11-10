@@ -199,8 +199,8 @@ def side(eyeBack=1):   # 右向き。左向きは左右反転
     for y in range(N):
         for x in range(N):
             if ell(cx,cy,rx+0.6,ry+0.6,x,y):
-                hair = y<=7 or (y==8 and x in (12,14,16)) or (x<=9 and y<=13) or (x<=10 and y<=10)
-                if hair: put(x,y,P['hairS'] if (x<=6 and y>=6) or y>=12 else P['hair'])
+                hair = y<=8 or (y==9 and x in (12,13,15,16)) or (x<=9 and y<=13) or (x<=10 and y<=10)   # 前髪を1ドット長く
+                if hair: put(x,y,P['hairS'] if (x<=6 and y>=6) or y>=12 or (y==9 and x>=11) else P['hair'])
     for x,y in ((10,3),(11,3),(12,3)): put(x,y,P['hairH'])
     for x,y in ((13,6),(13,7),(15,6),(15,7),(8,8),(8,9),(10,6),(10,7)): put(x,y,P['hairS'])
     for y in range(8,13): put(9,y,P['hairD']) if g[y][9]==P['hairS'] else None
@@ -223,7 +223,6 @@ def side(eyeBack=1):   # 右向き。左向きは左右反転
     for y in (8,9):
         if g[y][18]==P['skin']: put(18,y,P['hair'])
     if g[8][17]==P['skin']: put(17,8,P['hair'])                     # 剣先の上も前髪
-    for x,y in ((10,11),(11,11),(10,12),(11,12),(10,13)): put(x,y,P['hairS'] if y>11 else P['hair'])  # もみあげ
     # 前に出した手と剣
     for y in range(9,16): put(17,y,P['blade'] if y>9 else W_); put(18,y,P['bladeS']) if y>10 else None
     for x in (16,17,18,19): put(x,16,P['hilt'])
