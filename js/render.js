@@ -11,7 +11,29 @@ function fxLoop() {
   const now = performance.now();
   fx = fx.filter(f => now - f.t0 < 700);
   draw();
-  fxRaf = (fx.length || pfxList.length) ? requestAnimationFrame(fxLoop) : null; // pfxList は pfx.js
+  fxRaf = (fx.length || pfxList.length || now < moveAnimUntil) ? requestAnimationFrame(fxLoop) : null; // pfxList は pfx.js
+}
+
+// ===== 移動アニメーション：マスを移ったキャラを前の位置から滑らかに動かす =====
+// 位置が変わったら自動で補間する（歩き・敵の移動・押し返し・突進など）。2マスより遠い移動（ワープ・階の移動）は一瞬で切り替える
+const MOVE_MS = 110;
+let moveAnimUntil = 0;
+const moveTw = new WeakMap();
+function animPos(ent, now) {
+  let a = moveTw.get(ent);
+  if (!a) { a = { fx: ent.x, fy: ent.y, tx: ent.x, ty: ent.y, t0: -1e9 }; moveTw.set(ent, a); }
+  const p0 = Math.min(1, (now - a.t0) / MOVE_MS);
+  if (a.tx !== ent.x || a.ty !== ent.y) {
+    const cx = a.fx + (a.tx - a.fx) * p0, cy = a.fy + (a.ty - a.fy) * p0;   // 動いている途中ならそこから
+    if (Math.max(Math.abs(ent.x - cx), Math.abs(ent.y - cy)) > 2.5) { a.fx = a.tx = ent.x; a.fy = a.ty = ent.y; a.t0 = -1e9; }
+    else {
+      a.fx = cx; a.fy = cy; a.tx = ent.x; a.ty = ent.y; a.t0 = now;
+      moveAnimUntil = Math.max(moveAnimUntil, now + MOVE_MS);
+      if (!fxRaf) fxRaf = requestAnimationFrame(fxLoop);
+    }
+  }
+  const p = Math.min(1, (now - a.t0) / MOVE_MS), k = 1 - (1 - p) * (1 - p);  // 少し減速して止まる
+  return [a.fx + (a.tx - a.fx) * k, a.fy + (a.ty - a.fy) * k];
 }
 const visibleEnemies = () => enemies.filter(e => vis.has(idx(e.x, e.y)));
 
@@ -50,7 +72,9 @@ function draw() {
   const cw = cv.width, ch = cv.height;
   ctx.fillStyle = COL.wall; ctx.fillRect(0, 0, cw, ch);
   const ts = Math.floor(cw / VIEW_TILES);
-  const ox = Math.round(cw / 2 - (player.x + 0.5) * ts), oy = Math.round(ch / 2 - (player.y + 0.5) * ts);
+  const now = performance.now();
+  const [plx, ply] = animPos(player, now);                              // カメラは主人公の見た目の位置についていく
+  const ox = Math.round(cw / 2 - (plx + 0.5) * ts), oy = Math.round(ch / 2 - (ply + 0.5) * ts);
   const x0 = Math.max(0, Math.floor(-ox / ts)), x1 = Math.min(W - 1, Math.ceil((cw - ox) / ts));
   const y0 = Math.max(0, Math.floor(-oy / ts)), y1 = Math.min(H - 1, Math.ceil((ch - oy) / ts));
   const g = Math.max(1, Math.round(ts / 24));
@@ -88,12 +112,14 @@ function draw() {
 
   // 敵（見えているものだけ）
   for (const e of enemies) {
+    const [eax, eay] = animPos(e, now);
     if (!vis.has(idx(e.x, e.y))) continue;
-    drawEnemy(e, ox + e.x * ts, oy + e.y * ts, ts, g);
-    drawEnemyGear(e, ox + e.x * ts, oy + e.y * ts, ts, g);
-    if (has('m_tm2') && canZapPlayer(e)) { ctx.strokeStyle = COL.aim; ctx.lineWidth = g * 2; ctx.strokeRect(ox + e.x * ts + g, oy + e.y * ts + g, ts - g * 2, ts - g * 2); } // 予知
+    const ex = Math.round(ox + eax * ts), ey = Math.round(oy + eay * ts);
+    drawEnemy(e, ex, ey, ts, g);
+    drawEnemyGear(e, ex, ey, ts, g);
+    if (has('m_tm2') && canZapPlayer(e)) { ctx.strokeStyle = COL.aim; ctx.lineWidth = g * 2; ctx.strokeRect(ex + g, ey + g, ts - g * 2, ts - g * 2); } // 予知
     if (e.boss) {                                                       // ボス：王冠と赤い枠
-      const bx = ox + e.x * ts, by = oy + e.y * ts;
+      const bx = ex, by = ey;
       ctx.strokeStyle = COL.hp; ctx.lineWidth = g * 2; ctx.strokeRect(bx + g, by + g, ts - g * 2, ts - g * 2);
       ctx.fillStyle = COL.acc; ctx.beginPath();
       ctx.moveTo(bx + ts * 0.3, by + ts * 0.14); ctx.lineTo(bx + ts * 0.36, by - ts * 0.04); ctx.lineTo(bx + ts * 0.44, by + ts * 0.08);
@@ -101,7 +127,7 @@ function draw() {
       ctx.closePath(); ctx.fill();
     }
     if (e.hp < e.maxHp || e.boss) { // 傷ついた敵とボスはHPバー
-      const bw = ts * 0.7, bx = ox + e.x * ts + (ts - bw) / 2, bby = oy + e.y * ts + g * 2;
+      const bw = ts * 0.7, bx = ex + (ts - bw) / 2, bby = ey + g * 2;
       ctx.fillStyle = COL.wall; ctx.fillRect(bx, bby, bw, g * 3);
       ctx.fillStyle = COL.hp; ctx.fillRect(bx, bby, bw * e.hp / e.maxHp, g * 3);
     }
@@ -142,13 +168,13 @@ function draw() {
   }
 
   // プレイヤー
-  const pcx = ox + (player.x + 0.5) * ts, pcy = oy + (player.y + 0.5) * ts;
+  const pcx = ox + (plx + 0.5) * ts, pcy = oy + (ply + 0.5) * ts;
   if (heroImg.complete && heroImg.naturalWidth) {                      // 主人公のドット絵（24x24、正面・背面・左・右）
     ctx.imageSmoothingEnabled = false;
     const fr = HERO_COL[player.dir.join(',')] ?? 0;                     // 向きごとの列（8方向）
     const row = performance.now() - heroStepT < HERO_STEP_MS ? (heroStepAlt ? 1 : 2) : 0; // 歩いた直後は足を出したコマ
     const bob = row ? -Math.round(ts / 24) : 0;                         // 一歩ごとに体ごと1ドット弾む
-    ctx.drawImage(heroImg, fr * 24, row * 24, 24, 24, ox + player.x * ts, oy + player.y * ts + bob, ts, ts);
+    ctx.drawImage(heroImg, fr * 24, row * 24, 24, 24, Math.round(ox + plx * ts), Math.round(oy + ply * ts) + bob, ts, ts);
   } else {                                                              // 読み込み前は今までの丸と@
     ctx.fillStyle = COL.accent;
     ctx.beginPath(); ctx.arc(pcx, pcy, ts * 0.34, 0, Math.PI * 2); ctx.fill();
@@ -168,7 +194,7 @@ function draw() {
   drawPfx(); // ドット絵エフェクト（pfx.js）
 
   // ダメージの数字（上に浮かんで消える）
-  const now = performance.now();
+  // （now は draw の先頭で取得済み）
   ctx.font = `${Math.round(ts * 0.4)}px DotGothic16, monospace`;
   for (const f of fx) {
     const p = Math.min(1, (now - f.t0) / 700);
