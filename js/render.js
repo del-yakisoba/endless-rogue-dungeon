@@ -48,6 +48,11 @@ function draw() {
     if (map[y][x] === FLOOR) {
       ctx.fillStyle = roomOf[y][x] >= 0 ? COL.floor : COL.cor;
       ctx.fillRect(px + g, py + g, ts - g * 2, ts - g * 2);
+    } else if (map[y][x] === DOOR) {                                   // 扉：閉まると太い横木が入る
+      ctx.fillStyle = COL.cor; ctx.fillRect(px, py, ts, ts);
+      ctx.fillStyle = COL.staff; ctx.fillRect(px + g * 2, py + g, ts - g * 4, ts - g * 2);
+      ctx.fillStyle = COL.wall; ctx.fillRect(px + ts / 2 - g / 2, py + g, g, ts - g * 2);
+      if (bossLocked) { ctx.fillStyle = COL.hp; ctx.fillRect(px + g, py + ts / 2 - g * 1.5, ts - g * 2, g * 3); }
     } else {
       ctx.fillStyle = COL.wall; ctx.fillRect(px, py, ts, ts);
       // 床に面した側だけ縁を明るく
@@ -73,7 +78,15 @@ function draw() {
     drawEnemy(e, ox + e.x * ts, oy + e.y * ts, ts, g);
     drawEnemyGear(e, ox + e.x * ts, oy + e.y * ts, ts, g);
     if (has('m_tm2') && canZapPlayer(e)) { ctx.strokeStyle = COL.aim; ctx.lineWidth = g * 2; ctx.strokeRect(ox + e.x * ts + g, oy + e.y * ts + g, ts - g * 2, ts - g * 2); } // 予知
-    if (e.hp < e.maxHp) { // 傷ついた敵だけHPバー
+    if (e.boss) {                                                       // ボス：王冠と赤い枠
+      const bx = ox + e.x * ts, by = oy + e.y * ts;
+      ctx.strokeStyle = COL.hp; ctx.lineWidth = g * 2; ctx.strokeRect(bx + g, by + g, ts - g * 2, ts - g * 2);
+      ctx.fillStyle = COL.acc; ctx.beginPath();
+      ctx.moveTo(bx + ts * 0.3, by + ts * 0.14); ctx.lineTo(bx + ts * 0.36, by - ts * 0.04); ctx.lineTo(bx + ts * 0.44, by + ts * 0.08);
+      ctx.lineTo(bx + ts * 0.5, by - ts * 0.08); ctx.lineTo(bx + ts * 0.56, by + ts * 0.08); ctx.lineTo(bx + ts * 0.64, by - ts * 0.04); ctx.lineTo(bx + ts * 0.7, by + ts * 0.14);
+      ctx.closePath(); ctx.fill();
+    }
+    if (e.hp < e.maxHp || e.boss) { // 傷ついた敵とボスはHPバー
       const bw = ts * 0.7, bx = ox + e.x * ts + (ts - bw) / 2, bby = oy + e.y * ts + g * 2;
       ctx.fillStyle = COL.wall; ctx.fillRect(bx, bby, bw, g * 3);
       ctx.fillStyle = COL.hp; ctx.fillRect(bx, bby, bw * e.hp / e.maxHp, g * 3);

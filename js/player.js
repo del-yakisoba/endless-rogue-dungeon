@@ -143,7 +143,7 @@ function useItem(i) {
       const targets = visibleEnemies();
       addLog(targets.length ? '爆発の巻物を読んだ。部屋が爆発した！' : '爆発の巻物を読んだ。しかし何もいなかった。');
       for (const e of targets) {
-        const d = Math.max(1, Math.ceil(e.maxHp / 2 * (1 + 0.2 * R('m_mp2'))));   // 増幅
+        const d = Math.round((20 + floor * 3) * (1 + 0.2 * R('m_mp2')));           // 固定ダメージ（増幅で増える）
         e.hp -= d; popup(e.x, e.y, d, COL.fg);
         if (e.hp <= 0) killEnemy(e);
       }
@@ -151,7 +151,7 @@ function useItem(i) {
     boom();
     if (chance(0.1 * R('m_mp5a')) && visibleEnemies().length) { addLog('魔力暴走！'); boom(); } // 魔力暴走
   } else if (it.id === 'warp') {
-    const r = rooms[rnd(0, rooms.length - 1)];
+    const r = warpRoom();
     for (let t = 0; t < 50; t++) {
       const x = rnd(r.x, r.x + r.w - 1), y = rnd(r.y, r.y + r.h - 1);
       if (!occupied(x, y)) { player.x = x; player.y = y; break; }
@@ -183,7 +183,7 @@ function useItem(i) {
 function rayTiles(dx, dy, max, pierce = false) {
   const out = []; let x = player.x, y = player.y;
   for (let n = 0; n < max; n++) {
-    if (!canStep(x, y, dx, dy)) break;
+    if (!canStep(x, y, dx, dy) || isDoor(x + dx, y + dy)) break;   // 扉の向こうへは届かない
     x += dx; y += dy; out.push([x, y]);
     if (enemyAt(x, y) && !pierce) break;
   }
@@ -219,7 +219,7 @@ function boltHit(e, d, label) {
   e.hp -= d; popup(e.x, e.y, d, COL.accent);
   if (has('m_cu1')) e.weak = Math.max(e.weak || 0, R('m_cu1'));                  // 弱体
   if (has('m_cu3b')) { const h = Math.max(1, Math.round(d * 0.05 * R('m_cu3b'))); player.hp = Math.min(player.maxHp, player.hp + h); } // 吸収
-  if (e.hp > 0 && has('m_cu5b') && e.hp <= e.maxHp * 0.2) { e.hp = 0; addLog(`死の宣告！ ${e.name}は倒れた。`); } // 死の宣告
+  if (e.hp > 0 && !e.boss && has('m_cu5b') && e.hp <= e.maxHp * 0.2) { e.hp = 0; addLog(`死の宣告！ ${e.name}は倒れた。`); } // 死の宣告
   if (e.hp <= 0) killEnemy(e, `${label}が${e.name}に落ちた。${d}のダメージ。`);
   else addLog(`${label}が${e.name}に落ちた。${d}のダメージ。`);
 }

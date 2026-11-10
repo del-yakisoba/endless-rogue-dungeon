@@ -29,7 +29,10 @@ const normSeed = str => String(str).trim().toUpperCase().slice(0, 24);
 const newSeed = () => { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r = ''; for (let i = 0; i < 6; i++) r += c[Math.floor(Math.random() * c.length)]; return r; };
 const idx = (x, y) => y * W + x;
 const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
-const walkable = (x, y) => inb(x, y) && map[y][x] === FLOOR;
+// ボス部屋の扉：開いているときは通れるが、遠距離攻撃（杖・技・敵の雷）は通らない。ボス部屋に入ると閉まる
+let bossLocked = false;
+const isDoor = (x, y) => inb(x, y) && map[y][x] === DOOR;
+const walkable = (x, y) => inb(x, y) && (map[y][x] === FLOOR || (map[y][x] === DOOR && !bossLocked));
 // 斜め移動は、角の両側が床のときだけ可能（シレン式の角抜け禁止）
 const canStep = (x, y, dx, dy) =>
   walkable(x + dx, y + dy) && (dx === 0 || dy === 0 || (walkable(x + dx, y) && walkable(x, y + dy)));

@@ -91,7 +91,7 @@ function canZapPlayer(e) {
   const sx = Math.sign(ddx), sy = Math.sign(ddy);
   let x = e.x, y = e.y;
   for (let n = 0; n < dist; n++) {
-    if (!canStep(x, y, sx, sy)) return false;
+    if (!canStep(x, y, sx, sy) || isDoor(x + sx, y + sy)) return false;
     x += sx; y += sy;
     if (x === player.x && y === player.y) return true;
     if (enemyAt(x, y)) return false;
@@ -107,7 +107,7 @@ function enemyZap(e) {
   const sx = Math.sign(ddx), sy = Math.sign(ddy);
   let x = e.x, y = e.y;
   for (let n = 0; n < dist; n++) {
-    if (!canStep(x, y, sx, sy)) return false;
+    if (!canStep(x, y, sx, sy) || isDoor(x + sx, y + sy)) return false;
     x += sx; y += sy;
     if (x === player.x && y === player.y) break;
     if (enemyAt(x, y)) return false;
@@ -156,6 +156,7 @@ function chaseStep(e, tx, ty) {
 function enemiesAct() {
   for (const e of enemies) {
     e.bag = e.bag || []; e.eq = e.eq || {};
+    if (e.boss && !e.awake) continue;                               // ボスはボス部屋に入るまで動かない
     if (e.slow && (e.rest = !e.rest)) continue;                   // 鈍足：1ターンおきに休む
     if (e.eq.pendant && turn % REGEN_TURNS === 0 && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + 1 + eAcc(e, 'pendant')); eWear(e, 'pendant'); }
     if (enemyHeal(e)) continue;
@@ -168,6 +169,7 @@ function enemiesAct() {
       if (player.hp <= 0) return;
       continue;
     }
+    if (e.boss) { chaseStep(e, player.x, player.y); continue; }   // 目覚めたボスはどこまでも追いかける
     if (e.erratic && Math.random() < 0.4) { wander(e); enemyPickUp(e); continue; } // ふらふら移動（隣にいるときは必ず攻撃）
     // 見えている間は追跡を続け、見失っても CHASE_TURNS ターンはプレイヤーの居場所に向かう
     if (seenBy(e)) e.chase = CHASE_TURNS; else if (e.chase > 0) e.chase--;

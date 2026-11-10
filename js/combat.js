@@ -47,6 +47,7 @@ function cleave(target, d) {
 function killEnemy(e, prefix = '') {
   enemies.splice(enemies.indexOf(e), 1);
   addLog(`${prefix}${e.name}を倒した！`);
+  if (e.boss) bossDefeated(e);
   dropLoot(e);
   if (chance(KILL_GOLD_RATE)) { const g = rnd(2, 6) + floor; player.gold += g; addLog(`${g}ゴールドを手に入れた。`); }
   if (has('w_fur1')) { const h = 3 * R('w_fur1'); player.hp = Math.min(player.maxHp, player.hp + h); popup(player.x, player.y, '+' + h, COL.heal); } // 血の渇き
@@ -138,7 +139,7 @@ function knockBack(e) {
 }
 // 緊急転移：部屋のどこかへワープ
 function emergencyWarp() {
-  const r = rooms[rnd(0, rooms.length - 1)];
+  const r = warpRoom();
   for (let t = 0; t < 50; t++) {
     const x = rnd(r.x, r.x + r.w - 1), y = rnd(r.y, r.y + r.h - 1);
     if (!occupied(x, y)) { player.x = x; player.y = y; addLog('緊急転移！　どこかへ飛んだ。'); computeVis(); return; }

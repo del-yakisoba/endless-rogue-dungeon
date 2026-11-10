@@ -177,6 +177,7 @@ function endTurn(moved) {
   }
   if (!skipEnemyTurn && player.hp <= player.maxHp * 0.5 && chance(0.1 * R('w_fur5a'))) { skipEnemyTurn = true; addLog('鬼神！　もう一度動ける。'); } // 鬼神
   computeVis();
+  bossRoomCheck();
   if (skipEnemyTurn) skipEnemyTurn = false; else enemiesAct();
   if (player.hp <= 0) { gameOver(); return; }
   respawnTick();

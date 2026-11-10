@@ -137,8 +137,9 @@ function enterFloor() {
     if (has('w_tec2')) for (const k in player.eq) { const it = player.eq[k]; if (it) it.durNow = Math.min(it.durMax, it.durNow + 2 * R('w_tec2')); } // 修理術
     if (has('m_mp3b')) { const st = player.inv.filter(i => i.charges != null); for (let n = 0; n < R('m_mp3b') && st.length; n++) st[rnd(0, st.length - 1)].charges++; } // 魔力の泉
   }
+  seen = new Set(); enemies = []; items = []; floorTurns = 0; bossLocked = false;
+  if (isReturnFloor(floor)) { setupBossFloor(); return; }
   generate();
-  seen = new Set(); enemies = []; items = []; floorTurns = 0;
   player.x = player.y = -1; stairs = { x: -1, y: -1 };
   const order = gshuffle(rooms.map((_, i) => i));
   const pr = order[0];
@@ -210,6 +211,7 @@ function spawnEnemy(pos) {
 let floorTurns = 0;
 function respawnTick() {
   floorTurns++;
+  if (isReturnFloor(floor)) return;                          // ボス階は湧かない
   if (floorTurns % respawnTurns(floor) !== 0 || enemies.length >= respawnCap(floor)) return;
   const prid = roomOf[player.y][player.x];
   const cands = rooms.map((_, i) => i).filter(i => i !== prid);
@@ -222,6 +224,45 @@ function respawnTick() {
     return;
   }
 }
+
+// ===== ボス階 =====
+function makeBoss(x, y) {
+  const t = ENEMY_TYPES.filter(t => t.from <= floor).slice(-1)[0];
+  const hp = Math.round(t.hp * (1 + HP_SCALE * (floor - 1)) * BOSS.hp);
+  const atk = Math.round(t.atk * (1 + ATK_SCALE * (floor - 1)) * BOSS.atk);
+  return { ...t, name: `${t.name}の主`, x, y, hp, maxHp: hp, atk, def: t.def + BOSS.def, hit: BOSS.hit,
+           boss: true, awake: false, erratic: false, gear: null, uses: null, eq: {}, bag: [], chase: 0, tx: null, ty: null };
+}
+function setupBossFloor() {
+  generateBoss();
+  bossLocked = false;
+  const sr = rooms[0], br = rooms[BOSS_ROOM];
+  player.x = sr.x + 3; player.y = sr.y + 3;
+  stairs = { x: -9, y: -9 };                                  // 階段はボスを倒すと現れる
+  enemies.push(makeBoss(br.x + br.w - 6, br.y + Math.floor(br.h / 2)));
+  computeVis();
+  document.getElementById('descend').hidden = true;
+  addLog(`B${floor}F ボスの階。通路の先の扉の向こうに、ボスが待っている。`);
+  draw();
+  saveRun();
+}
+// ボス部屋に入ったら扉が閉まり、ボスが目を覚ます
+function bossRoomCheck() {
+  if (!isReturnFloor(floor) || bossLocked) return;
+  const boss = enemies.find(e => e.boss);
+  if (!boss || roomOf[player.y][player.x] !== BOSS_ROOM) return;
+  bossLocked = true; boss.awake = true;
+  addLog(`扉が閉ざされた！ ${boss.name}が目を覚ました！`); interrupt = true;
+}
+function bossDefeated(e) {
+  bossLocked = false;
+  const br = rooms[BOSS_ROOM];
+  stairs = { x: br.x + Math.floor(br.w / 2), y: br.y + Math.floor(br.h / 2) };
+  const g = bossGold(floor); player.gold += g;
+  addLog(`扉が開いた。階段が現れた！ ${g}ゴールドを手に入れた。`);
+}
+// ワープ先：ボス部屋が閉ざされている間は、ボス部屋の中だけ
+const warpRoom = () => bossLocked ? rooms[BOSS_ROOM] : rooms[rnd(0, rooms.length - 1)];
 
 function descend(force = false) {
   if (dead || player.x !== stairs.x || player.y !== stairs.y) return;

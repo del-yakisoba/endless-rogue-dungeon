@@ -2,7 +2,7 @@
 // 各ファイルは index.html の順に読み込まれ、トップレベルの宣言を共有する（ビルド不要）
 
 // ===== 定数 =====
-const W = 48, H = 36, WALL = 0, FLOOR = 1;
+const W = 48, H = 36, WALL = 0, FLOOR = 1, DOOR = 2;
 const VIEW_TILES = 11;      // 画面の横に表示するマス数
 const ENEMY_BASE = 4;       // 1階の敵の数（3階ごとに+1、最大9）
 // 敵の湧き：一定ターンごとに、プレイヤーから見えない部屋に1体湧く。深い階ほど間隔が短い
@@ -17,8 +17,11 @@ const ADVENTURER = { maxHp: 35, atk: 5, def: 0, st: 15, mp: 15 };
 
 // ===== ゴールド・帰還・ショップ =====
 // 倒れたらその挑戦で拾ったゴールドは全損。帰還地点で「帰還」を選んだときだけ持ち帰れる
-// 帰還地点は10階と25階ごと（仮。ボスを作ったら、この階にボスを置く）
+// ボス階は10階と25階ごと。ボスを倒すと階段が現れ、降りるときに帰還か進撃かを選ぶ
 const isReturnFloor = f => f === 10 || f % 25 === 0;
+// ボス（型A：超強化モンスター）。その階で出る敵のうち一番新しい種類を強化する
+const BOSS = { hp: 4, atk: 1.3, def: 2, hit: 0.9 };
+const bossGold = f => 30 + f * 8;                             // 倒したときに手に入るゴールド
 const goldPile = (f, rng) => rng(5, 12) + f * 3;            // 床のゴールド1山の量
 const goldPilesPerFloor = rng => rng(1, 3);
 const KILL_GOLD_RATE = 0.3;                                   // 敵を倒したときにゴールドを落とす確率
@@ -193,7 +196,7 @@ const INV_MAX = 12;
 const ITEM_TYPES = [
   { id: 'herb',    icon: 'herb',   name: '薬草',         w: 30, desc: 'HPを25回復する。HPが満タンなら最大HPが1上がる。' },
   { id: 'potion',  icon: 'potion', name: '回復の薬',     w: 10, desc: 'HPを全回復し、最大HPが2上がる。' },
-  { id: 'blast',   icon: 'scroll', name: '爆発の巻物',   w: 12, desc: '見えている敵すべてに、最大HPの半分のダメージを与える。' },
+  { id: 'blast',   icon: 'scroll', name: '爆発の巻物',   w: 12, desc: '見えている敵すべてに、20＋階数×3のダメージを与える。' },
   { id: 'warp',    icon: 'scroll', name: 'ワープの巻物', w: 12, desc: 'このフロアのどこかへ瞬間移動する。' },
   { id: 'ether',   icon: 'potion', col: 'heal', name: '気力の水',   w: 12, desc: 'スタミナと魔力をそれぞれ10回復する。' },
   { id: 'elixir',  icon: 'potion', col: 'heal', name: '気力の秘薬', w: 4, from: 3, desc: 'スタミナと魔力を全回復し、最大値がそれぞれ2上がる。' },

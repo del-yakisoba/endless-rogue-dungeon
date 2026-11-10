@@ -227,7 +227,7 @@ showTitle();
 if (DEBUG) window.__erd = {
   snap: () => JSON.stringify({ map: map.map(r => Array.from(r).join('')), stairs, enemies: enemies.map(e => [e.id, e.x, e.y, e.hp, e.atk]), items: items.map(it => [it.id, it.x, it.y, it.charges]), start: [player.x, player.y] }),
   player: () => player, enemies: () => enemies, useTech: (id, d) => { useTech(id, d || player.dir); endTurn(false); }, techRange: (id, dx, dy) => techRange(id, dx, dy), bank: () => bank, saveRun, resumeRun, hasSave, clearSave, setBank: n => { bank = n; }, buy, refund, startDive, showTitle, cart: () => cart, descend, gainExp: n => gainExp(n), learn: id => learnSkill(id), R: id => R(id), setRank: (id, r) => player.skills.set(id, r), state: id => { const f = findNode(id); return nodeState(f.b, f.n); }, spent: name => spentIn(branches().find(b => b.name === name)), items: () => items, makeItem: id => makeItem(id, rnd), give: id => { player.inv.push(makeItem(id, rnd)); }, useItem: i => { useItem(i); endTurn(false); }, pickUp,
-  newGame, warp: () => { player.x = stairs.x; player.y = stairs.y; descend(); },
+  newGame, warp: () => { const b = enemies.find(e => e.boss); if (b) killEnemy(b); player.x = stairs.x; player.y = stairs.y; descend(); }, boss: () => enemies.find(e => e.boss), locked: () => bossLocked,
   info: () => ({ floor, seed, best, hp: player.hp }),
 };
 if (document.fonts) document.fonts.ready.then(() => draw());
