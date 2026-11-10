@@ -93,7 +93,7 @@ def draw(v):
                     for x in (11,12): put(x,0,P['hair'])
                     put(11,0,Hh)
                 put(11,1,Hh)
-                put(10,2,Rs); put(13,2,Rs)          # 結び目の両端
+                for x in (10,11,12,13): put(x,2,Rb)     # リボンの青で根元と頭頂部を分ける
     if v.get('ahoge'):
         put(12,1,P['hair']); put(13,0,P['hair']); put(11,2,P['hair'])
     # 目・ハイライト・ほお・口
