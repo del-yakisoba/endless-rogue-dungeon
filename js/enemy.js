@@ -6,11 +6,11 @@ function stepToward(e, tx, ty) {
   let best = null, bestScore = cheb(e.x, e.y, tx, ty) + 0.01 * Math.hypot(e.x - tx, e.y - ty);
   for (const [dx, dy] of DIRS) {
     const nx = e.x + dx, ny = e.y + dy;
-    if (!canStep(e.x, e.y, dx, dy) || occupied(nx, ny)) continue;
+    if (!canStepE(e, e.x, e.y, dx, dy) || occupied(nx, ny)) continue;
     const s = cheb(nx, ny, tx, ty) + 0.01 * Math.hypot(nx - tx, ny - ty);
     if (s < bestScore) { bestScore = s; best = [nx, ny]; }
   }
-  if (best) { e.x = best[0]; e.y = best[1]; return true; }
+  if (best) { const sx = best[0] - e.x, sy = best[1] - e.y; e.x = best[0]; e.y = best[1]; slideOnIce(e, sx, sy); return true; }
   return false;
 }
 
@@ -18,7 +18,7 @@ function wander(e) {
   if (!e.dir || Math.random() < 0.15) e.dir = DIRS[rnd(0, 7)];
   for (let t = 0; t < 8; t++) {
     const [dx, dy] = e.dir;
-    if (canStep(e.x, e.y, dx, dy) && !occupied(e.x + dx, e.y + dy)) { e.x += dx; e.y += dy; return; }
+    if (canStepE(e, e.x, e.y, dx, dy) && !occupied(e.x + dx, e.y + dy)) { e.x += dx; e.y += dy; slideOnIce(e, dx, dy); return; }
     e.dir = DIRS[rnd(0, 7)];
   }
 }
@@ -91,7 +91,7 @@ function canZapPlayer(e) {
   const sx = Math.sign(ddx), sy = Math.sign(ddy);
   let x = e.x, y = e.y;
   for (let n = 0; n < dist; n++) {
-    if (!canStep(x, y, sx, sy) || isDoor(x + sx, y + sy)) return false;
+    if (!canShoot(x, y, sx, sy) || isDoor(x + sx, y + sy)) return false;
     x += sx; y += sy;
     if (x === player.x && y === player.y) return true;
     if (enemyAt(x, y)) return false;
@@ -107,7 +107,7 @@ function enemyZap(e) {
   const sx = Math.sign(ddx), sy = Math.sign(ddy);
   let x = e.x, y = e.y;
   for (let n = 0; n < dist; n++) {
-    if (!canStep(x, y, sx, sy) || isDoor(x + sx, y + sy)) return false;
+    if (!canShoot(x, y, sx, sy) || isDoor(x + sx, y + sy)) return false;
     x += sx; y += sy;
     if (x === player.x && y === player.y) break;
     if (enemyAt(x, y)) return false;
@@ -141,7 +141,7 @@ function chaseStep(e, tx, ty) {
     const x = k % W, y = (k / W) | 0;
     for (const [dx, dy] of DIRS) {
       const nx = x + dx, ny = y + dy, nk = idx(nx, ny);
-      if (prev[nk] !== -1 || !canStep(x, y, dx, dy)) continue;
+      if (prev[nk] !== -1 || !canStepE(e, x, y, dx, dy)) continue;
       if (nk !== goal && occupied(nx, ny)) continue;
       prev[nk] = k; q.push(nk);
     }
@@ -150,7 +150,8 @@ function chaseStep(e, tx, ty) {
   let k = goal; while (prev[k] !== start) k = prev[k];
   const nx = k % W, ny = (k / W) | 0;
   if (occupied(nx, ny)) return false;
-  e.x = nx; e.y = ny; return true;
+  const sx = nx - e.x, sy = ny - e.y;
+  e.x = nx; e.y = ny; slideOnIce(e, sx, sy); return true;
 }
 
 function enemiesAct() {

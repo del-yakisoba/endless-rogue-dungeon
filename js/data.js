@@ -3,6 +3,8 @@
 
 // ===== 定数 =====
 const W = 48, H = 36, WALL = 0, FLOOR = 1, DOOR = 2;
+// 地形：水と溶岩は入れないが投擲物（杖・技の遠距離・敵の雷）と視界は通る。氷は乗ると滑る
+const WATER = 3, LAVA = 4, ICE = 5;
 const VIEW_TILES = 11;      // 画面の横に表示するマス数
 const ENEMY_BASE = 4;       // 1階の敵の数（3階ごとに+1、最大9）
 // 敵の湧き：一定ターンごとに、プレイヤーから見えない部屋に1体湧く。深い階ほど間隔が短い
@@ -181,7 +183,7 @@ const REGEN_TURNS = 4;      // 何ターンごとにHPが1回復するか
 // 敵の種類。from＝出現し始める階。深い階では新しい3種から選ばれる
 const ENEMY_TYPES = [
   { id: 'slime',  name: 'スライム', from: 1, hp: 8,  atk: 3, def: 0, hit: 0.85, gear: 'acc' }, // アクセサリーだけ装備する
-  { id: 'bat',    name: 'コウモリ', from: 2, hp: 6,  atk: 3, def: 0, hit: 0.80, erratic: true }, // ふらふら動く
+  { id: 'bat',    name: 'コウモリ', from: 2, hp: 6,  atk: 3, def: 0, hit: 0.80, erratic: true, fly: true }, // ふらふら動く。飛ぶので水・溶岩の上も行ける
   { id: 'goblin', name: 'ゴブリン', from: 3, hp: 14, atk: 5, def: 1, hit: 0.85, gear: 'all', uses: ['herb', 'potion'], bagMax: 2, start: ['herb', 0.3] }, // 全部位を装備し、HPが減ると薬草などで回復する
   { id: 'skel',   name: '骸骨兵',   from: 5, hp: 20, atk: 6, def: 2, hit: 0.85, gear: 'all', uses: ['thunder'], bagMax: 1, start: ['thunder', 0.25] }, // 雷の杖を離れた位置から振る
   { id: 'golem',  name: 'ゴーレム', from: 8, hp: 34, atk: 9, def: 3, hit: 0.90, slow: true }, // 2ターンに1回行動

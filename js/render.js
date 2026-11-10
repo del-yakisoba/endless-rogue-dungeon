@@ -21,18 +21,21 @@ let moveAnimUntil = 0;
 const moveTw = new WeakMap();
 function animPos(ent, now) {
   let a = moveTw.get(ent);
-  if (!a) { a = { fx: ent.x, fy: ent.y, tx: ent.x, ty: ent.y, t0: -1e9 }; moveTw.set(ent, a); }
-  const p0 = Math.min(1, (now - a.t0) / MOVE_MS);
+  if (!a) { a = { fx: ent.x, fy: ent.y, tx: ent.x, ty: ent.y, t0: -1e9, dur: MOVE_MS }; moveTw.set(ent, a); }
+  const p0 = Math.min(1, (now - a.t0) / a.dur);
   if (a.tx !== ent.x || a.ty !== ent.y) {
     const cx = a.fx + (a.tx - a.fx) * p0, cy = a.fy + (a.ty - a.fy) * p0;   // 動いている途中ならそこから
-    if (Math.max(Math.abs(ent.x - cx), Math.abs(ent.y - cy)) > 2.5) { a.fx = a.tx = ent.x; a.fy = a.ty = ent.y; a.t0 = -1e9; }
+    const dist = Math.max(Math.abs(ent.x - cx), Math.abs(ent.y - cy));
+    if (dist > 2.5 && !ent._slide) { a.fx = a.tx = ent.x; a.fy = a.ty = ent.y; a.t0 = -1e9; }
     else {
+      a.dur = ent._slide ? MOVE_MS * Math.max(1, dist * 0.6) : MOVE_MS;          // 氷で滑ったときは距離に応じて長め
       a.fx = cx; a.fy = cy; a.tx = ent.x; a.ty = ent.y; a.t0 = now;
-      moveAnimUntil = Math.max(moveAnimUntil, now + MOVE_MS);
+      moveAnimUntil = Math.max(moveAnimUntil, now + a.dur);
       if (!fxRaf) fxRaf = requestAnimationFrame(fxLoop);
     }
   }
-  const p = Math.min(1, (now - a.t0) / MOVE_MS), k = 1 - (1 - p) * (1 - p);  // 少し減速して止まる
+  ent._slide = false;
+  const p = Math.min(1, (now - a.t0) / a.dur), k = 1 - (1 - p) * (1 - p);  // 少し減速して止まる
   return [a.fx + (a.tx - a.fx) * k, a.fy + (a.ty - a.fy) * k];
 }
 const visibleEnemies = () => enemies.filter(e => vis.has(idx(e.x, e.y)));
@@ -351,8 +354,10 @@ function drawMinimap(cw) {
   const s = Math.max(2, Math.floor(cw / 160)), mw = W * s, mx = cw - mw - s * 3, my = s * 3;
   for (const k of seen) {
     const x = k % W, y = (k / W) | 0;
-    if (map[y][x] !== FLOOR) continue;
-    ctx.fillStyle = 'rgba(160,170,190,0.35)'; ctx.fillRect(mx + x * s, my + y * s, s, s);
+    const m = map[y][x];
+    if (m === WALL || m === DOOR) continue;
+    ctx.fillStyle = m === WATER ? 'rgba(90,150,220,0.6)' : m === LAVA ? 'rgba(240,110,40,0.7)' : m === ICE ? 'rgba(200,235,250,0.6)' : 'rgba(160,170,190,0.35)';
+    ctx.fillRect(mx + x * s, my + y * s, s, s);
   }
   if (seen.has(idx(stairs.x, stairs.y)) || has('c_ex5b')) { ctx.fillStyle = COL.fg; ctx.fillRect(mx + stairs.x * s - s / 2, my + stairs.y * s - s / 2, s * 2, s * 2); } // 近道
   for (const it of items) if (seen.has(idx(it.x, it.y)) || has('c_ex1')) { ctx.fillStyle = COL.heal; ctx.fillRect(mx + it.x * s, my + it.y * s, s, s); } // 地図読み

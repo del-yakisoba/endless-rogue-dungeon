@@ -54,7 +54,7 @@ function useTech(id, dir) {
       techHit(e, (id === 'spin' ? 1.0 : 0.9) * techBoost(id), t.kind === 'magic', t.name);
       if (id === 'wave' && enemies.includes(e)) {                                   // 押し返す
         const px = Math.sign(e.x - player.x), py = Math.sign(e.y - player.y);
-        if (canStep(e.x, e.y, px, py) && !occupied(e.x + px, e.y + py)) { e.x += px; e.y += py; }
+        if (canStep(e.x, e.y, px, py) && !occupied(e.x + px, e.y + py)) { e.x += px; e.y += py; slideOnIce(e, px, py); }
       }
     }
     return;

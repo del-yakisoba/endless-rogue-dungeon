@@ -70,8 +70,15 @@ function buildMapLayer() {
   // 下地
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const h = cellHash(x, y);
-    if (map[y][x] === FLOOR && roomOf[y][x] >= 0) tile(h % 8, x, y);          // 部屋の床
-    else if (map[y][x] !== WALL) tile(8 + h % 8, x, y);                       // 通路・扉の下
+    const m = map[y][x];
+    if (m === WATER || m === LAVA) {                                          // 水・溶岩：岸側の上に影を落として低く見せる
+      tile((m === WATER ? 24 : 26) + h % 2, x, y);
+      if (!inb(x, y - 1) || (map[y - 1][x] !== m)) { g.fillStyle = 'rgba(10,8,14,0.4)'; g.fillRect(x * TS, y * TS, TS, 3); }
+      if (inb(x - 1, y) && map[y][x - 1] !== m) { g.fillStyle = 'rgba(10,8,14,0.2)'; g.fillRect(x * TS, y * TS, 1, TS); }
+      if (inb(x + 1, y) && map[y][x + 1] !== m) { g.fillStyle = 'rgba(10,8,14,0.2)'; g.fillRect(x * TS + TS - 1, y * TS, 1, TS); }
+    } else if (m === ICE) tile(28 + h % 2, x, y);                             // 氷
+    else if (m === FLOOR && roomOf[y][x] >= 0) tile(h % 8, x, y);             // 部屋の床
+    else if (m !== WALL) tile(8 + h % 8, x, y);                               // 通路・扉の下
     else {
       tile(isGround(x, y + 1) ? 20 + h % 4 : 16 + h % 4, x, y);              // 床に面した壁は側面、それ以外は上面
       g.fillStyle = b.lip;                                                    // 左右が床なら縁を明るく

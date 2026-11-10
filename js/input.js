@@ -156,7 +156,7 @@ cv.addEventListener('pointerup', e => {
   if (pendingAim) { if (d === 0) resolveAim(0, 0); else { const [a, b] = dirFromVec(tx - player.x, ty - player.y); resolveAim(a, b); } return; }
   if (d === 0) { act(0, 0); return; }
   if (d === 1) { act(tx - player.x, ty - player.y); return; }
-  if (inb(tx, ty) && seen.has(idx(tx, ty)) && map[ty][tx] === FLOOR) { startWalk(tx, ty); return; }
+  if (inb(tx, ty) && seen.has(idx(tx, ty)) && walkable(tx, ty)) { startWalk(tx, ty); return; }
   const [a, b] = dirFromVec(tx - player.x, ty - player.y); act(a, b);
 });
 

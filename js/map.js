@@ -2,7 +2,7 @@
 // 各ファイルは index.html の順に読み込まれ、トップレベルの宣言を共有する（ビルド不要）
 
 // ===== マップ生成：3×3区画に部屋、全域木＋α本の通路 =====
-function generate() {
+function generate(withTerrain = true) {
   map = Array.from({ length: H }, () => new Uint8Array(W));
   roomOf = Array.from({ length: H }, () => new Int8Array(W).fill(-1));
   rooms = [];
@@ -34,6 +34,7 @@ function generate() {
   const rest = gshuffle(edges.filter(e => !used.has(e)));
   rest.slice(0, 2).forEach(e => used.add(e));
   used.forEach(([a, b]) => corridor(rooms[a], rooms[b]));
+  if (withTerrain) addTerrain();                       // 水・溶岩・氷（terrain.js）
 }
 
 // ===== ボス階：下のスタート部屋 → 上へ伸びる通路 → 扉 → 上の広いボス部屋 =====
@@ -70,7 +71,7 @@ function randomInRoom(i) {
   const r = rooms[i];
   for (let t = 0; t < 50; t++) {
     const x = grnd(r.x, r.x + r.w - 1), y = grnd(r.y, r.y + r.h - 1);
-    if (!occupied(x, y) && !(stairs && stairs.x === x && stairs.y === y)) return { x, y };
+    if (plainFloor(x, y) && !occupied(x, y) && !(stairs && stairs.x === x && stairs.y === y)) return { x, y };
   }
   return null;
 }

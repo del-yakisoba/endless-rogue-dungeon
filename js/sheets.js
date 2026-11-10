@@ -179,6 +179,7 @@ function endTurn(moved) {
   computeVis();
   bossRoomCheck();
   if (skipEnemyTurn) skipEnemyTurn = false; else enemiesAct();
+  if (player.hp > 0) lavaBurn();                                                // 溶岩の火傷（terrain.js）
   if (player.hp <= 0) { gameOver(); return; }
   respawnTick();
   const after = visibleEnemies();

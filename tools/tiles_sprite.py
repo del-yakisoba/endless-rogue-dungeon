@@ -1,6 +1,7 @@
 # バイオームのタイル（24x24）をコードで描く。実行すると img/tiles.png を書き出す（要 Pillow）
 # python3 tools/tiles_sprite.py [出力先]
-# 行：草原・森林・沼地・サバンナ・荒野・洞窟・火山・メサ・礫砂漠・砂砂漠・雪原砂漠（深く潜る順）。列：床8種・通路8種・壁の上面4種・壁の側面4種
+# 行：草原・森林・沼地・サバンナ・荒野・洞窟・火山・メサ・礫砂漠・砂砂漠・雪原砂漠（深く潜る順）。
+# 列：床8種・通路8種・壁の上面4種・壁の側面4種・水2種・溶岩2種・氷2種
 # マスの境目の影（角のかたまり・途切れた辺）はゲーム側（js/render.js）で、交点の座標から決めて描く
 # 4バイオームを同じ作りで描く：床＝地の色＋明暗1段ずつ＋小さなモチーフ数個／壁＝上面＋縁の光＋側面＋足元の影
 from PIL import Image, ImageDraw
@@ -14,7 +15,7 @@ BIOMES={
  '火山':dict(f='#4a3b3a',fl='#5d4b49',fd='#3b2f2e',top='#170f0f',topd='#100a0a',lip='#5e4845',face='#3a2c2a',faced='#2c2120',motif='ember'),
  '砂砂漠':dict(f='#cfa96e',fl='#e2c28a',fd='#b48e57',top='#4a321e',topd='#3a2717',lip='#dca66a',face='#b37a42',faced='#986537',motif='ripple'),
  '森林':dict(f='#3f6e3a',fl='#4f8446',fd='#33592f',top='#142a17',topd='#0e1f11',lip='#4e7a3e',face='#5a3d28',faced='#46301f',motif='leaf',wall='trunk'),
- '沼地':dict(f='#4e5a3a',fl='#5f6c47',fd='#3e482e',top='#1e2418',topd='#161b12',lip='#5d6a3f',face='#3d4a2c',faced='#2f3a22',motif='puddle',wall='reed'),
+ '沼地':dict(water='#3b5246',waterL='#5f7a68',waterD='#2c3e35',f='#4e5a3a',fl='#5f6c47',fd='#3e482e',top='#1e2418',topd='#161b12',lip='#5d6a3f',face='#3d4a2c',faced='#2f3a22',motif='puddle',wall='reed'),
  'サバンナ':dict(f='#b39a4f',fl='#c9b062',fd='#98823f',top='#4a4322',topd='#3a351a',lip='#c4ab5c',face='#8a7a3a',faced='#74662f',motif='grass',wall='grass',noflower=True),
  '荒野':dict(f='#8d7a62',fl='#a08c72',fd='#77664f',top='#2e2720',topd='#241e18',lip='#a38f74',face='#6e5e4b',faced='#5b4d3d',motif='crack',wall='pebble'),
  'メサ':dict(f='#b8673f',fl='#cc7b50',fd='#9a5333',top='#4a2416',topd='#3a1b10',lip='#d98a5c',face='#a8552f',faced='#8a4426',motif='pebble',wall='ripple'),
@@ -144,16 +145,49 @@ def wall_face(b,s):                                       # 上半分は上面�
                 elif (x+y+s)%9==1: p[x,y]=P['faced']
     return im
 
+# ===== 地形：水・溶岩・氷（どのバイオームも同じ作り。水の色だけバイオームで変えられる） =====
+def water(b,s):
+    R=random.Random(s); base=hx(b.get('water','#3d7bb8')); L=hx(b.get('waterL','#79b0dc')); D=hx(b.get('waterD','#2f6399'))
+    im=Image.new('RGBA',(N,N),base); p=im.load()
+    for _ in range(3):                                     # さざ波：短い横線と下の影
+        x,y=R.randint(1,17),R.randint(3,20)
+        for dx in range(R.randint(3,5)): p[x+dx,y]=L; p[x+dx,y+1]=D
+    for _ in range(4): p[R.randint(0,23),R.randint(0,23)]=D
+    return im
+def lava(b,s):
+    R=random.Random(s); im=Image.new('RGBA',(N,N),hx('#d8481a')); p=im.load()
+    for _ in range(5):                                     # 冷えた殻（暗いすじ）
+        x,y=R.randint(0,20),R.randint(0,22)
+        for dx in range(R.randint(2,4)): p[min(23,x+dx),y]=hx('#7a2410'); p[min(23,x+dx),min(23,y+1)]=hx('#a8331a')
+    for _ in range(3):                                     # 明るく沸く点
+        x,y=R.randint(1,21),R.randint(1,21)
+        for dx,dy in ((0,0),(1,0),(0,1),(1,1)): p[x+dx,y+dy]=hx('#ffb347')
+        p[x,y]=hx('#ffe08a')
+    return im
+def ice(b,s):
+    R=random.Random(s); im=Image.new('RGBA',(N,N),hx('#bfe3f2')); p=im.load()
+    for _ in range(2):                                     # 斜めの光
+        x,y=R.randint(2,14),R.randint(2,14)
+        for i in range(R.randint(4,7)): p[x+i,min(23,y+i)]=hx('#f4fbff')
+    for _ in range(2):                                     # 細いひび
+        x,y=R.randint(2,18),R.randint(2,18)
+        for i in range(4): p[min(23,x+i),min(23,y+(i%2))]=hx('#8fc3da')
+    for i in range(N): p[N-1,i]=hx('#a6d2e6'); p[i,N-1]=hx('#a6d2e6')   # マス目：ごく薄く
+    return im
+
 EDGES=False
 ORDER=['草原','森林','沼地','サバンナ','荒野','洞窟','火山','メサ','礫砂漠','砂砂漠','雪原砂漠']
 def sheet():
-    out=Image.new('RGBA',(N*24,N*len(ORDER)),(0,0,0,0))
+    out=Image.new('RGBA',(N*30,N*len(ORDER)),(0,0,0,0))
     for r,name in enumerate(ORDER):
         b=BIOMES[name]
         for i in range(8): out.paste(floor(b,1000+i*37),(i*N,r*N))
         for i in range(8): out.paste(path(b,2000+i*37),((8+i)*N,r*N))
         for i in range(4): out.paste(wall_top(b,3000+i*37),((16+i)*N,r*N))
         for i in range(4): out.paste(wall_face(b,4000+i*37),((20+i)*N,r*N))
+        for i in range(2): out.paste(water(b,5000+i*37+r),((24+i)*N,r*N))
+        for i in range(2): out.paste(lava(b,6000+i*37+r),((26+i)*N,r*N))
+        for i in range(2): out.paste(ice(b,7000+i*37+r),((28+i)*N,r*N))
     return out
 
 if __name__=='__main__':

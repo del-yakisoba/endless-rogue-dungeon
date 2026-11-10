@@ -17,7 +17,7 @@ function saveRun() {
   const eq = {};
   for (const k in player.eq) if (player.eq[k]) eq[k] = player.inv.indexOf(player.eq[k]);
   const data = {
-    v: SAVE_VERSION, seed, floor, turn, floorTurns, newRecord, logs, bossLocked, bossLayout: BOSS_LAYOUT,
+    v: SAVE_VERSION, seed, floor, turn, floorTurns, newRecord, logs, bossLocked, bossLayout: BOSS_LAYOUT, terrain: TERRAIN_VERSION,
     player: { ...player, eq, skills: [...player.skills] },
     enemies, items, stairs, seen: [...seen],
   };
@@ -31,7 +31,7 @@ function resumeRun() {
   seed = d.seed; floor = d.floor; turn = d.turn; floorTurns = d.floorTurns || 0; newRecord = d.newRecord; logs = d.logs || [];
   dead = false; fx = []; skillBranch = 0; runActive = true;
   genRand = mulberry32(hashStr(seed + '#' + floor));       // マップの形を作り直す
-  if (isReturnFloor(floor)) generateBoss(); else generate();
+  if (isReturnFloor(floor)) generateBoss(); else generate(d.terrain === TERRAIN_VERSION);   // 地形を入れる前の中断データは地形なしで作り直す
   bossLocked = !!d.bossLocked;
   const p = d.player;
   const eq = {};

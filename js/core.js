@@ -32,10 +32,21 @@ const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 // ボス部屋の扉：開いているときは通れるが、遠距離攻撃（杖・技・敵の雷）は通らない。ボス部屋に入ると閉まる
 let bossLocked = false;
 const isDoor = (x, y) => inb(x, y) && map[y][x] === DOOR;
-const walkable = (x, y) => inb(x, y) && (map[y][x] === FLOOR || (map[y][x] === DOOR && !bossLocked));
-// 斜め移動は、角の両側が床のときだけ可能（シレン式の角抜け禁止）
-const canStep = (x, y, dx, dy) =>
-  walkable(x + dx, y + dy) && (dx === 0 || dy === 0 || (walkable(x + dx, y) && walkable(x, y + dy)));
+const walkable = (x, y) => inb(x, y) && (map[y][x] === FLOOR || map[y][x] === ICE || (map[y][x] === DOOR && !bossLocked));
+// 投擲物が通るマス：歩けるマスに加えて水と溶岩の上（扉の扱いは呼び出し側で）
+const shootable = (x, y) => walkable(x, y) || (inb(x, y) && (map[y][x] === WATER || map[y][x] === LAVA));
+// 飛ぶ敵が通れるマス
+const flyable = shootable;
+// 角をふさぐのは壁と閉じた扉だけ（水・溶岩・氷は角抜けを止めない）
+const solidAt = (x, y) => !inb(x, y) || map[y][x] === WALL || (map[y][x] === DOOR && bossLocked);
+// 斜め移動は、角の両側が壁でないときだけ可能（シレン式の角抜け禁止）
+const stepWith = pass => (x, y, dx, dy) =>
+  pass(x + dx, y + dy) && (dx === 0 || dy === 0 || (!solidAt(x + dx, y) && !solidAt(x, y + dy)));
+const canStep = stepWith(walkable);
+const canShoot = stepWith(shootable);
+const canStepE = (e, x, y, dx, dy) => (e && e.fly ? stepWith(flyable) : canStep)(x, y, dx, dy);
+// アイテム・敵・階段・ワープ先を置ける普通の床
+const plainFloor = (x, y) => inb(x, y) && map[y][x] === FLOOR;
 const enemyAt = (x, y) => enemies.find(e => e.x === x && e.y === y);
 const occupied = (x, y) => (player.x === x && player.y === y) || !!enemyAt(x, y);
 const cheb = (ax, ay, bx, by) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));

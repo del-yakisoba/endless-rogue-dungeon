@@ -11,7 +11,7 @@ function act(dx, dy) {
     if (!canStep(player.x, player.y, dx, dy)) { interrupt = true; draw(); return; }
     const e = enemyAt(player.x + dx, player.y + dy);
     if (e) { fxSwing(dx, dy); playerAttack(e); } // 敵がいれば攻撃（1ターン消費）
-    else { player.x += dx; player.y += dy; heroStepped(); pickUp(); }
+    else { player.x += dx; player.y += dy; heroStepped(); if (slideOnIce(player, dx, dy)) { interrupt = true; cancelWalk(); } pickUp(); }
   }
   if (!dx && !dy && has('w_def5b')) player.fortify = true; // 要塞：足踏みで次のダメージを軽減
   endTurn(!!(dx || dy));
@@ -155,7 +155,7 @@ function useItem(i) {
     const r = warpRoom();
     for (let t = 0; t < 50; t++) {
       const x = rnd(r.x, r.x + r.w - 1), y = rnd(r.y, r.y + r.h - 1);
-      if (!occupied(x, y)) { player.x = x; player.y = y; break; }
+      if (!occupied(x, y) && plainFloor(x, y)) { player.x = x; player.y = y; break; }
     }
     addLog('ワープの巻物を読んだ。どこかへ飛ばされた。');
     computeVis(); pickUp();
@@ -184,7 +184,7 @@ function useItem(i) {
 function rayTiles(dx, dy, max, pierce = false) {
   const out = []; let x = player.x, y = player.y;
   for (let n = 0; n < max; n++) {
-    if (!canStep(x, y, dx, dy) || isDoor(x + dx, y + dy)) break;   // 扉の向こうへは届かない
+    if (!canShoot(x, y, dx, dy) || isDoor(x + dx, y + dy)) break;   // 水・溶岩の上は通る。扉の向こうへは届かない
     x += dx; y += dy; out.push([x, y]);
     if (enemyAt(x, y) && !pierce) break;
   }

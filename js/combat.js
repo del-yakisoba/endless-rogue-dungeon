@@ -136,14 +136,14 @@ const dodgeBySkill = () => chance(0.03 * R('m_gd2'));                           
 // 反発：攻撃してきた敵を、プレイヤーから離れる向きに1マス押す
 function knockBack(e) {
   const dx = Math.sign(e.x - player.x), dy = Math.sign(e.y - player.y);
-  if (canStep(e.x, e.y, dx, dy) && !occupied(e.x + dx, e.y + dy)) { e.x += dx; e.y += dy; addLog(`反発！ ${e.name}を押し返した。`); }
+  if (canStep(e.x, e.y, dx, dy) && !occupied(e.x + dx, e.y + dy)) { e.x += dx; e.y += dy; addLog(`反発！ ${e.name}を押し返した。`); slideOnIce(e, dx, dy); }
 }
 // 緊急転移：部屋のどこかへワープ
 function emergencyWarp() {
   const r = warpRoom();
   for (let t = 0; t < 50; t++) {
     const x = rnd(r.x, r.x + r.w - 1), y = rnd(r.y, r.y + r.h - 1);
-    if (!occupied(x, y)) { player.x = x; player.y = y; addLog('緊急転移！　どこかへ飛んだ。'); computeVis(); return; }
+    if (!occupied(x, y) && plainFloor(x, y)) { player.x = x; player.y = y; addLog('緊急転移！　どこかへ飛んだ。'); computeVis(); return; }
   }
 }
 

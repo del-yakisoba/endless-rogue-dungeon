@@ -164,7 +164,7 @@ function enterFloor() {
     let roll = grnd(0, totalW - 1), t = pool[0];
     for (const tt of pool) { if (roll < tt.w) { t = tt; break; } roll -= tt.w; }
     const it = makeItem(t.id, grnd);
-    if (!itemAt(x, y) && !(x === stairs.x && y === stairs.y) && !(x === player.x && y === player.y)) items.push({ ...it, x, y });
+    if (plainFloor(x, y) && !itemAt(x, y) && !(x === stairs.x && y === stairs.y) && !(x === player.x && y === player.y)) items.push({ ...it, x, y });
   }
   // 宝探し：ランクの数だけアイテムを追加（シードの基本配置のあとに置くので、基本配置は変わらない）
   for (let i = 0; i < R('c_ex2'); i++) {
@@ -172,13 +172,13 @@ function enterFloor() {
     const x = grnd(r.x, r.x + r.w - 1), y = grnd(r.y, r.y + r.h - 1);
     let roll = grnd(0, totalW - 1), t = pool[0];
     for (const tt of pool) { if (roll < tt.w) { t = tt; break; } roll -= tt.w; }
-    if (!itemAt(x, y) && !(x === stairs.x && y === stairs.y) && !(x === player.x && y === player.y)) items.push({ ...makeItem(t.id, grnd), x, y });
+    if (plainFloor(x, y) && !itemAt(x, y) && !(x === stairs.x && y === stairs.y) && !(x === player.x && y === player.y)) items.push({ ...makeItem(t.id, grnd), x, y });
   }
   // ゴールド（アイテムのあとに置くので、既存シードのアイテム配置は変わらない）
   for (let n = goldPilesPerFloor(grnd); n > 0; n--) {
     const r = rooms[grnd(0, rooms.length - 1)];
     const x = grnd(r.x, r.x + r.w - 1), y = grnd(r.y, r.y + r.h - 1), amount = goldPile(floor, grnd);
-    if (!itemAt(x, y) && !(x === stairs.x && y === stairs.y) && !(x === player.x && y === player.y))
+    if (plainFloor(x, y) && !itemAt(x, y) && !(x === stairs.x && y === stairs.y) && !(x === player.x && y === player.y))
       items.push({ id: 'gold', icon: 'gold', col: 'acc', name: `${amount}ゴールド`, amount, x, y });
   }
   // 掘り出し物：装備の補正値が+2以上になることがある
@@ -197,7 +197,7 @@ function nearCorridor(x, y) {
 }
 function stairsSpot(i) {
   const r = rooms[i], cand = [];
-  for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (!nearCorridor(x, y) && !occupied(x, y)) cand.push({ x, y });
+  for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (plainFloor(x, y) && !nearCorridor(x, y) && !occupied(x, y)) cand.push({ x, y });
   return cand.length ? cand[grnd(0, cand.length - 1)] : randomInRoom(i);
 }
 
@@ -222,7 +222,7 @@ function respawnTick() {
   for (let t = 0; t < 20 && cands.length; t++) {
     const r = rooms[cands[rnd(0, cands.length - 1)]];
     const x = rnd(r.x, r.x + r.w - 1), y = rnd(r.y, r.y + r.h - 1);
-    if (occupied(x, y) || vis.has(idx(x, y)) || (x === stairs.x && y === stairs.y)) continue;
+    if (!plainFloor(x, y) || occupied(x, y) || vis.has(idx(x, y)) || (x === stairs.x && y === stairs.y)) continue;
     enemies.push(spawnEnemy({ x, y }));
     if (DEBUG) addLog('（どこかで敵が湧いた）');
     return;
