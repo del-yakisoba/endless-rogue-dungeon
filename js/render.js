@@ -147,7 +147,8 @@ function draw() {
     ctx.imageSmoothingEnabled = false;
     const fr = HERO_COL[player.dir.join(',')] ?? 0;                     // 向きごとの列（8方向）
     const row = performance.now() - heroStepT < HERO_STEP_MS ? (heroStepAlt ? 1 : 2) : 0; // 歩いた直後は足を出したコマ
-    ctx.drawImage(heroImg, fr * 24, row * 24, 24, 24, ox + player.x * ts, oy + player.y * ts, ts, ts);
+    const bob = row ? -Math.round(ts / 24) : 0;                         // 一歩ごとに体ごと1ドット弾む
+    ctx.drawImage(heroImg, fr * 24, row * 24, 24, 24, ox + player.x * ts, oy + player.y * ts + bob, ts, ts);
   } else {                                                              // 読み込み前は今までの丸と@
     ctx.fillStyle = COL.accent;
     ctx.beginPath(); ctx.arc(pcx, pcy, ts * 0.34, 0, Math.PI * 2); ctx.fill();

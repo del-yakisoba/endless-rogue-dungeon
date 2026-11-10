@@ -79,11 +79,12 @@ def draw(v):
     if v.get('ponyC'):
         Rb=hexc(v['pal']['ribbon']); Rs=hexc(v['pal']['ribbonS'])
         if v.get('turn'):                      # リボンは尻尾の根元（向かって左上）
-            for x,y in ((3,4),(3,5),(5,4),(5,5),(2,5),(2,4),(2,6),(1,5),(3,3),(5,3),(3,6),(4,6),(4,7)): put(x,y,Rb)
+            for x,y in ((3,4),(3,5),(5,4),(5,5),(2,5),(2,4),(2,6),(1,5),(3,3),(5,3),(3,6),(4,6),(4,7)): put(x-(st if y>=6 else 0),y,Rb)   # 垂れは歩くと揺れる
             put(4,5,Rs); put(4,4,Rs)
         else:                                  # 正面：頭の後ろからリボンの輪が左右にのぞく
             k=v.get('ribbonIn',2)               # 輪を頭の中心へ寄せる量
-            for x,y in ((4,4),(5,3),(4,3),(3,3),(3,4),(4,2),(5,2)): put(x+k,y-(1 if k>=2 else 0),Rb); put(23-x-k,y-(1 if k>=2 else 0),Rb)
+            up=1 if k>=2 else 0                 # 歩くと左右の輪が交互にぴょこっと上がる
+            for x,y in ((4,4),(5,3),(4,3),(3,3),(3,4),(4,2),(5,2)): put(x+k,y-up-(1 if st==1 else 0),Rb); put(23-x-k,y-up-(1 if st==-1 else 0),Rb)
             put(4+k,4-(1 if k>=2 else 0),Rs); put(19-k,4-(1 if k>=2 else 0),Rs)
             tuft=v.get('tuft',0)                # 頭の上からポニーテールの根元がのぞく（1＝低め、2＝高め）
             if tuft:
@@ -217,7 +218,9 @@ def back(st=0, turn=0, diagSword=False, ponyC=False):
             for x in range(c-1+o+(1 if y>=17 else 0),c+2+o if y<14 else c+1+o): put(x,y,P['hair'] if y<=10 else P['hairS'])
         for y in range(7,10): put(c,y,P['hairH'])
         for x,y in ((c-2,3),(c-3,4),(c-2,4),(c-4,5),(c-3,5),(c-2,5),(c-3,6),(c-2,6),
-                    (c+2,3),(c+3,4),(c+2,4),(c+4,5),(c+3,5),(c+2,5),(c+3,6),(c+2,6),(c-1,7),(c+1,7)): put(x,y,P['ribbon'])
+                    (c+2,3),(c+3,4),(c+2,4),(c+4,5),(c+3,5),(c+2,5),(c+3,6),(c+2,6),(c-1,7),(c+1,7)):
+            if y==7: put(x+st,y,P['ribbon'])                                    # 垂れは左右に揺れる
+            else: put(x,y-(1 if (x<c and st==1) or (x>c and st==-1) else 0),P['ribbon'])   # 輪は交互に上がる
         for x,y in ((c-1,5),(c,5),(c+1,5),(c,4),(c,6)): put(x,y,P['ribbonS'])
     else:
         # リボン（ポニーテールの根元）
@@ -225,7 +228,7 @@ def back(st=0, turn=0, diagSword=False, ponyC=False):
         for x,y in ((3,4),(3,5),(3,6),(5,4),(5,5),(5,6),(2,5))+(((2,4),(2,6),(1,5),(3,3),(5,3),(6,4),(6,5)) if big else ()): put(x,y,P['ribbon'])
         for x,y in ((3,6),(5,6)): put(x,y,P['ribbonS'])
         put(4,5,P['ribbonS'])
-        for x,y in ((4,6),(4,7),(3,7))+(((5,7),(3,8)) if big else ()): put(x,y,P['ribbon'])
+        for x,y in ((4,6),(4,7),(3,7))+(((5,7),(3,8)) if big else ()): put(x-(st if y>=7 else 0),y,P['ribbon'])   # 垂れが揺れる
     if turn and diagSword:
         # 斜め後ろ：剣先を向く方向（右上）へ突き出して構える
         for x,y in ((18,14),(19,13),(20,12),(21,11)): put(x,y,P['blade'])
@@ -289,7 +292,7 @@ def side(eyeBack=1, st=0, bigRibbon=False):   # 右向き。左向きは左右�
         for x in range(3+o,6+o):
             if not (y>11 and x==3+o): put(x,y,P['hair'] if y<9 else P['hairS'])
     for y in range(5,9): put(4,y,P['hairH'])
-    for x,y in ((5,3),(6,3),(5,4),(6,4),(6,5),(5,5),(7,4))+(((4,2),(5,2),(4,3),(7,3),(8,4),(7,5),(5,6),(6,6)) if bigRibbon else ()): put(x,y,P['ribbon'])
+    for x,y in ((5,3),(6,3),(5,4),(6,4),(6,5),(5,5),(7,4))+(((4,2),(5,2),(4,3),(7,3),(8,4),(7,5),(5,6),(6,6)) if bigRibbon else ()): put(x-(st if y>=5 else 0),y,P['ribbon'])   # 歩くと下側が揺れる
     put(6,4,P['ribbonS'])
     # 剣先より前の顔の端は前髪に（横顔のシルエットを髪で締める）
     for y in (8,9):
