@@ -26,6 +26,9 @@ function showOverlay(mode) {
   $('overSeed').textContent = seed;
   $('closeOver').hidden = mode !== 'menu';
   $('giveUp').hidden = mode !== 'menu'; $('giveUp').textContent = 'あきらめてタイトルへ';
+  $('dbgBox').hidden = !(DEBUG && mode === 'menu');
+  $('dbgKill').hidden = !enemies.some(e => e.boss);
+  $('dbgBossDoor').hidden = !(isReturnFloor(floor) && !bossLocked && enemies.some(e => e.boss));
   $('toTitle').hidden = !(mode === 'over' || mode === 'return');
   $('goReturn').hidden = $('goOn').hidden = $('choiceCancel').hidden = mode !== 'choice';
   $('goReturn').textContent = `帰還する（${player.gold}Gを持ち帰る）`;
@@ -261,6 +264,11 @@ function bossDefeated(e) {
   const g = bossGold(floor); player.gold += g;
   addLog(`扉が開いた。階段が現れた！ ${g}ゴールドを手に入れた。`);
 }
+// ===== デバッグ（DEBUG のときだけメニューに出る） =====
+function debugToFloor(f) { hideOverlay(); cancelWalk(); floor = f; enterFloor(); }
+const nextBossFloor = f => { let n = f + 1; while (!isReturnFloor(n)) n++; return n; };
+function debugLevelUp(n) { const target = player.lv + n; while (player.lv < target) gainExp(expToNext(player.lv) - player.exp); }
+
 // ワープ先：ボス部屋が閉ざされている間は、ボス部屋の中だけ
 const warpRoom = () => bossLocked ? rooms[BOSS_ROOM] : rooms[rnd(0, rooms.length - 1)];
 

@@ -197,6 +197,11 @@ document.getElementById('goOn').addEventListener('click', () => { hideOverlay();
 document.getElementById('choiceCancel').addEventListener('click', hideOverlay);
 // 結果画面・あきらめる（2回押しで確定）
 document.getElementById('toTitle').addEventListener('click', showTitle);
+document.getElementById('dbgBoss').addEventListener('click', () => debugToFloor(nextBossFloor(floor)));
+document.getElementById('dbgBossDoor').addEventListener('click', () => { hideOverlay(); player.x = BOSS_DOOR.x - 1; player.y = BOSS_DOOR.y; player.dir = [1, 0]; computeVis(); draw(); saveRun(); });
+document.getElementById('dbgLv').addEventListener('click', () => { debugLevelUp(5); showOverlay('menu'); });
+document.getElementById('dbgHeal').addEventListener('click', () => { player.hp = player.maxHp; player.st = player.maxSt; player.mp = player.maxMp; hideOverlay(); draw(); });
+document.getElementById('dbgKill').addEventListener('click', () => { const b = enemies.find(e => e.boss); hideOverlay(); if (b) killEnemy(b); draw(); saveRun(); });
 document.getElementById('giveUp').addEventListener('click', () => {
   const b = document.getElementById('giveUp');
   if (!giveUpArmed) { giveUpArmed = true; b.textContent = `もう一度押すとあきらめる（${player.gold}Gは失う）`; return; }
