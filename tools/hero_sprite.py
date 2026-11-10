@@ -30,7 +30,7 @@ def draw(v):
     for y in range(N):
         for x in range(N):
             if ((x-cx)/(rx+0.6))**2+((y-cy)/(ry+0.6))**2<=1:
-                bd=v.get('bangDown',0); bang = y<=6+bd or (y==7+bd and x in (7,8,10,13,15,16)) or (bd>=2 and y==7+bd-1 and False) or ((x<=6 or x>=17) and y<=12)
+                bd=v.get('bangDown',0); t=v.get('turn',0); bang = y<=6+bd or (y==7+bd and x-t in (7,8,10,13,15,16)) or ((x<=6-t or x>=17) and y<=12)   # turn：斜め前を向くと手前の横髪が細く、毛先がずれる
                 if v.get('hood'): bang = y<=5 or (y==6 and x in (7,9,10,13,14,16)) or ((x<=5 or x>=18) and y<=12)
                 if bang: put(x,y,P['hair'] if y<5 or (7<=x<=16 and y<7+v.get('bangDown',0)) else P['hairS'])
     if v.get('hood'):
@@ -56,7 +56,7 @@ def draw(v):
             if isH(x,y): put(x,y,Sd)
         # 横髪の内側の濃い影
         for y in range(8,13):
-            for x in (6,17):
+            for x in (6-v.get('turn',0),17):
                 if isH(x,y): put(x,y,D)
         # ポニーテール：つやと結び目のリボン
         if v.get('pony'):
@@ -74,10 +74,12 @@ def draw(v):
         put(12,1,P['hair']); put(13,0,P['hair']); put(11,2,P['hair'])
     # 目・ハイライト・ほお・口
     ey=v.get('eyeDown',0); my=v.get('mouthDown',0)
-    for ex in (8,15):
-        put(ex,9+ey,P['eye']); put(ex,10+ey,P['eye']); put(ex+(1 if ex==8 else -1),10+ey,P['eye'])
-        put(ex+(1 if ex==8 else -1),9+ey,hexc('#ffffff'))
-    put(7,11+ey,P['blush']); put(16,11+ey,P['blush'])
+    t=v.get('turn',0)                          # 斜め前：顔のパーツを向く側へ寄せ、奥のほっぺは隠れる
+    for ex,d in ((8+t,1),(15+t,-1)):
+        put(ex,9+ey,P['eye']); put(ex,10+ey,P['eye']); put(ex+d,10+ey,P['eye'])
+        put(ex+d,9+ey,hexc('#ffffff'))
+    put(7+t,11+ey,P['blush'])
+    if not t: put(16,11+ey,P['blush'])
     if not v.get('noMouth'): put(11,12+my,P['mouth'])
     if v.get('collar'):                       # 首元をマントの青でつなぐ（襟）
         for y in range(13,16):
@@ -142,7 +144,7 @@ def outline(g):
     return out
 def ell(cx,cy,rx,ry,x,y): return ((x-cx)/rx)**2+((y-cy)/ry)**2<=1
 
-def back(st=0):
+def back(st=0, turn=0):
     g=canvas()
     def put(x,y,c):
         if 0<=x<N and 0<=y<N: g[y][x]=c
@@ -169,6 +171,9 @@ def back(st=0):
     for x,y in ((9,6),(9,7),(12,5),(12,6),(12,7),(14,7),(14,8)): put(x,y,P['hairS'])  # 毛束の筋
     # 首元の襟
     for x in range(9,15): put(x,14,P['cloak'])
+    if turn:                                   # 斜め後ろ：向く側の頬がのぞく
+        for x,y in ((17,10),(17,11),(18,11),(17,12),(18,12),(16,13),(17,13)): put(x,y,P['skin'])
+        put(18,12,P['blush'])
     # リボン（ポニーテールの根元）
     for x,y in ((3,4),(3,5),(3,6),(5,4),(5,5),(5,6),(2,5)): put(x,y,P['ribbon'])
     for x,y in ((3,6),(5,6)): put(x,y,P['ribbonS'])
@@ -244,11 +249,13 @@ def side(eyeBack=1, st=0):   # 右向き。左向きは左右反転。st：歩�
 
 
 def sheet():
-    """img/hero.png：24x24。横に4つ（正面・背面・左・右）、縦に3段（直立・歩きA・歩きB）"""
-    out=Image.new('RGBA',(N*4,N*3),(0,0,0,0))
+    """img/hero.png：24x24。横に8つ（下・上・左・右・左下・右下・左上・右上）、縦に3段（直立・歩きA・歩きB）"""
+    out=Image.new('RGBA',(N*8,N*3),(0,0,0,0))
     for row,st in enumerate((0,1,-1)):
         fr=draw(dict(HERO,step=st)); bk=back(st); rt=side(1,st); lf=rt.transpose(Image.FLIP_LEFT_RIGHT)
-        for i,im in enumerate((fr,bk,lf,rt)): out.paste(im,(i*N,row*N))
+        dr=draw(dict(HERO,step=st,turn=1)); dl=dr.transpose(Image.FLIP_LEFT_RIGHT)   # 右下・左下
+        ur=back(st,1); ul=ur.transpose(Image.FLIP_LEFT_RIGHT)                         # 右上・左上
+        for i,im in enumerate((fr,bk,lf,rt,dl,dr,ul,ur)): out.paste(im,(i*N,row*N))
     return out
 
 if __name__=='__main__':
