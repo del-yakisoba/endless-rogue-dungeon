@@ -211,7 +211,7 @@ def side(eyeBack=1):   # 右向き。左向きは左右反転
     # 目・ほお
     e=16-eyeBack
     put(e,10,P['eye']); put(e,11,P['eye']); put(e-1,11,P['eye']); put(e-1,10,W_)
-    put(e-2,12,P['blush'])   # ほっぺは目より後頭部側
+    put(e-2,12,P['blush']); put(e-3,12,P['blush'])   # ほっぺは目より後頭部側に横2ドット
     # ポニーテール（後ろへ）
     for y in range(4,14):
         for x in range(3,6):
