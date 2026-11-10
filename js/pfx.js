@@ -88,9 +88,10 @@ const PAL_MANA = ['#020c1a', '#06244a', '#0d4180', '#1d6cc0', '#3fa0ff', '#86c8f
 function fxHeal(kind) {
   if (!PFX_ON) return;
   const F = PixelFX.FX, x = player.x + 0.5, y = player.y + 0.5;
-  if (kind === 'big') { spawnPfx(F.healAoe, x, y, { reach: 56, light: 0.8 }, [0, -3]); spawnPfx(F.heartPickup, x, y, {}, [0, -19], { delay: 300 }); }
+  const HEART_MS = 450;                                           // ハートは短めに出してすぐ消す（素材はくり返し再生なので時間で止める）
+  if (kind === 'big') { spawnPfx(F.healAoe, x, y, { reach: 56, light: 0.8 }, [0, -3]); spawnPfx(F.heartPickup, x, y, {}, [0, -19], { delay: 250, life: HEART_MS }); }
   else if (kind === 'stmp') spawnPfx(F.collectBurst, x, y, { palette: PAL_MANA, light: 0.9 }, [0, -32]);
-  else spawnPfx(F.heartPickup, x, y, {}, [0, -19]);
+  else spawnPfx(F.heartPickup, x, y, {}, [0, -19], { life: HEART_MS });
 }
 function fxLevelUp() { if (PFX_ON) spawnPfx(PixelFX.FX.powerStar, player.x + 0.5, player.y + 0.5, { light: 0.9 }, [0, -25], { life: 1200 }); }
 function fxZap(e) { if (PFX_ON) spawnPfx(PixelFX.FX.zapHit, e.x + 0.5, e.y + 0.5, { light: 0.9 }, [0, 0]); }       // 雷が落ちたマス
