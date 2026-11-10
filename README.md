@@ -29,6 +29,8 @@
 | `js/techs.js` | 技と技パネル |
 | `js/sheets.js` | 持ち物・装備・スキルの画面とスキルツリーのルール |
 | `js/render.js` | ダメージ表示・ログ・描画 |
+| `js/tiles.js` | バイオーム（草原・洞窟・火山・砂漠）のタイルとマス目。階ごとにマップを裏キャンバスへ描く |
+| `img/tiles.png` | バイオームのタイル（24×24）。`tools/tiles_sprite.py` で生成 |
 | `js/vendor/pixelfx.js` | ドット絵エフェクト集 [pixelfx](https://github.com/patch-gg/pixelfx)（MIT）から使う分だけ1ファイルにまとめたもの。ライセンスは `js/vendor/pixelfx-LICENSE.txt` |
 | `js/pfx.js` | エフェクトの再生と描画（攻撃の斬撃・命中の火花・会心） |
 | `img/hero.png` | 主人公のドット絵（24×24。横に8方向：下・上・左・右・左下・右下・左上・右上、縦に直立・歩きA・歩きB）。`tools/hero_sprite.py` で生成 |

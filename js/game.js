@@ -25,6 +25,7 @@ function showOverlay(mode) {
   }[mode];
   $('overSeed').textContent = seed;
   $('closeOver').hidden = mode !== 'menu';
+  $('gridBtn').hidden = mode !== 'menu';                              // マス目の濃さ（tiles.js）
   $('giveUp').hidden = mode !== 'menu'; $('giveUp').textContent = 'あきらめてタイトルへ';
   $('dbgBox').hidden = !(DEBUG && mode === 'menu');
   $('dbgKill').hidden = !enemies.some(e => e.boss);

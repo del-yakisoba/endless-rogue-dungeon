@@ -80,10 +80,14 @@ function draw() {
   const g = Math.max(1, Math.round(ts / 24));
   view = { ox, oy, ts };
 
+  const layerOK = ensureMapLayer();                                   // バイオームのタイル（tiles.js）
+  ctx.imageSmoothingEnabled = false;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const k = idx(x, y); if (!seen.has(k)) continue;
     const px = ox + x * ts, py = oy + y * ts;
-    if (map[y][x] === FLOOR) {
+    if (layerOK && map[y][x] !== DOOR) {
+      ctx.drawImage(mapLayer.cv, x * TS, y * TS, TS, TS, px, py, ts, ts);
+    } else if (map[y][x] === FLOOR) {
       ctx.fillStyle = roomOf[y][x] >= 0 ? COL.floor : COL.cor;
       ctx.fillRect(px + g, py + g, ts - g * 2, ts - g * 2);
     } else if (map[y][x] === DOOR) {                                   // 扉：閉まると太い横木が入る
