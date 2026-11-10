@@ -79,10 +79,11 @@ def draw(v):
     if v.get('ponyC'):
         Rb=hexc(v['pal']['ribbon']); Rs=hexc(v['pal']['ribbonS'])
         if v.get('turn'):                      # リボンは尻尾の根元（向かって左上）
-            for x,y in ((3,4),(3,5),(5,4),(5,5),(2,5)): put(x,y,Rb)
-            put(4,5,Rs)
+            for x,y in ((3,4),(3,5),(5,4),(5,5),(2,5),(2,4),(2,6),(1,5),(3,3),(5,3),(3,6),(4,6),(4,7)): put(x,y,Rb)
+            put(4,5,Rs); put(4,4,Rs)
         else:                                  # 正面：頭の後ろからリボンの輪が左右にのぞく
-            for x,y in ((4,4),(5,3),(4,3),(19,4),(18,3),(19,3)): put(x,y,Rb)
+            for x,y in ((4,4),(5,3),(4,3),(3,3),(3,4),(4,2),(5,2),(19,4),(18,3),(19,3),(20,3),(20,4),(19,2),(18,2)): put(x,y,Rb)
+            put(4,4,Rs); put(19,4,Rs)
     if v.get('ahoge'):
         put(12,1,P['hair']); put(13,0,P['hair']); put(11,2,P['hair'])
     # 目・ハイライト・ほお・口
@@ -177,9 +178,9 @@ def back(st=0, turn=0, diagSword=False, ponyC=False):
     for y in range(15,22): put(12,y,P['cloakS'])                 # 背中のひだ
     # ポニーテール（正面と左右反対＝向かって左の後頭部）※頭より先に描いて頭の後ろへ
     if not ponyC or turn:                      # 斜め後ろは尻尾をサイドテールの位置まで大きく振る
-        for y in range(5,14):
+        for y in range(5,16 if ponyC else 14):
             o=-st if y>=10 else 0
-            for x in range(3+o,(6 if y<11 else 5)+o):
+            for x in range(3+o+(1 if y>=14 else 0),(6 if y<11 else 5)+o):
                 put(x,y,P['hair'] if y<=9 else P['hairS'])
         for y in range(6,10): put(4,y,P['hairH'])
     # 頭：全部髪
@@ -200,18 +201,20 @@ def back(st=0, turn=0, diagSword=False, ponyC=False):
     if ponyC and not turn:
         # 後ろ結び：頭の真後ろに尻尾とリボン
         c=11
-        for y in range(6,17):
+        for y in range(6,19):
             o=(-st if y>=12 else 0)
-            for x in range(c-1+o,c+2+o if y<14 else c+1+o): put(x,y,P['hair'] if y<=10 else P['hairS'])
+            for x in range(c-1+o+(1 if y>=17 else 0),c+2+o if y<14 else c+1+o): put(x,y,P['hair'] if y<=10 else P['hairS'])
         for y in range(7,10): put(c,y,P['hairH'])
-        for x,y in ((c-2,4),(c-2,5),(c+2,4),(c+2,5),(c-3,5),(c+3,5)): put(x,y,P['ribbon'])
-        put(c,5,P['ribbonS']); put(c-1,5,P['ribbonS']); put(c+1,5,P['ribbonS'])
+        for x,y in ((c-2,3),(c-3,4),(c-2,4),(c-4,5),(c-3,5),(c-2,5),(c-3,6),(c-2,6),
+                    (c+2,3),(c+3,4),(c+2,4),(c+4,5),(c+3,5),(c+2,5),(c+3,6),(c+2,6),(c-1,7),(c+1,7)): put(x,y,P['ribbon'])
+        for x,y in ((c-1,5),(c,5),(c+1,5),(c,4),(c,6)): put(x,y,P['ribbonS'])
     else:
         # リボン（ポニーテールの根元）
-        for x,y in ((3,4),(3,5),(3,6),(5,4),(5,5),(5,6),(2,5)): put(x,y,P['ribbon'])
+        big=ponyC
+        for x,y in ((3,4),(3,5),(3,6),(5,4),(5,5),(5,6),(2,5))+(((2,4),(2,6),(1,5),(3,3),(5,3),(6,4),(6,5)) if big else ()): put(x,y,P['ribbon'])
         for x,y in ((3,6),(5,6)): put(x,y,P['ribbonS'])
         put(4,5,P['ribbonS'])
-        for x,y in ((4,6),(4,7),(3,7)): put(x,y,P['ribbon'])
+        for x,y in ((4,6),(4,7),(3,7))+(((5,7),(3,8)) if big else ()): put(x,y,P['ribbon'])
     if turn and diagSword:
         # 斜め後ろ：剣先を向く方向（右上）へ突き出して構える
         for x,y in ((18,14),(19,13),(20,12),(21,11)): put(x,y,P['blade'])
@@ -229,7 +232,7 @@ def back(st=0, turn=0, diagSword=False, ponyC=False):
     put(17,18,P['cloakS'])
     return outline(g)
 
-def side(eyeBack=1, st=0):   # 右向き。左向きは左右反転。st：歩きのコマ
+def side(eyeBack=1, st=0, bigRibbon=False):   # 右向き。左向きは左右反転。st：歩きのコマ
     g=canvas()
     def put(x,y,c):
         if 0<=x<N and 0<=y<N: g[y][x]=c
@@ -275,7 +278,7 @@ def side(eyeBack=1, st=0):   # 右向き。左向きは左右反転。st：歩�
         for x in range(3+o,6+o):
             if not (y>11 and x==3+o): put(x,y,P['hair'] if y<9 else P['hairS'])
     for y in range(5,9): put(4,y,P['hairH'])
-    for x,y in ((5,3),(6,3),(5,4),(6,4),(6,5),(5,5),(7,4)): put(x,y,P['ribbon'])
+    for x,y in ((5,3),(6,3),(5,4),(6,4),(6,5),(5,5),(7,4))+(((4,2),(5,2),(4,3),(7,3),(8,4),(7,5),(5,6),(6,6)) if bigRibbon else ()): put(x,y,P['ribbon'])
     put(6,4,P['ribbonS'])
     # 剣先より前の顔の端は前髪に（横顔のシルエットを髪で締める）
     for y in (8,9):
