@@ -240,9 +240,9 @@ function setupBossFloor() {
   generateBoss();
   bossLocked = false;
   const sr = rooms[0], br = rooms[BOSS_ROOM];
-  player.x = sr.x + 3; player.y = sr.y + 3;
+  player.x = sr.x + 3; player.y = sr.y + 3; player.dir = [0, -1];
   stairs = { x: -9, y: -9 };                                  // 階段はボスを倒すと現れる
-  enemies.push(makeBoss(br.x + br.w - 6, br.y + Math.floor(br.h / 2)));
+  enemies.push(makeBoss(br.x + Math.floor(br.w / 2), br.y + 3));   // ボスは部屋の奥（上）で待つ
   computeVis();
   document.getElementById('descend').hidden = true;
   addLog(`B${floor}F ボスの階。通路の先の扉の向こうに、ボスが待っている。`);

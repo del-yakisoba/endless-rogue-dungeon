@@ -36,14 +36,15 @@ function generate() {
   used.forEach(([a, b]) => corridor(rooms[a], rooms[b]));
 }
 
-// ===== ボス階：スタート部屋 → 通路 → 扉 → 広いボス部屋 =====
-const BOSS_ROOM = 1, BOSS_DOOR = { x: 21, y: 18 };
+// ===== ボス階：下のスタート部屋 → 上へ伸びる通路 → 扉 → 上の広いボス部屋 =====
+const BOSS_LAYOUT = 2;                                         // ボス階の形を変えたら上げる（中断セーブの互換用）
+const BOSS_ROOM = 1, BOSS_DOOR = { x: 24, y: 18 };
 function generateBoss() {
   map = Array.from({ length: H }, () => new Uint8Array(W));
   roomOf = Array.from({ length: H }, () => new Int8Array(W).fill(-1));
-  rooms = [{ x: 4, y: 15, w: 7, h: 7 }, { x: 22, y: 6, w: 22, h: 24 }];
+  rooms = [{ x: 21, y: 27, w: 7, h: 7 }, { x: 13, y: 2, w: 22, h: 16 }];
   rooms.forEach((r, id) => { for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) { map[y][x] = FLOOR; roomOf[y][x] = id; } });
-  for (let x = 11; x < BOSS_DOOR.x; x++) map[BOSS_DOOR.y][x] = FLOOR;   // 準備用の通路
+  for (let y = BOSS_DOOR.y + 1; y < rooms[0].y; y++) map[y][BOSS_DOOR.x] = FLOOR;   // 準備用の通路（8マス）
   map[BOSS_DOOR.y][BOSS_DOOR.x] = DOOR;
 }
 

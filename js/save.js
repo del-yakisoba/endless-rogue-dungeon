@@ -17,7 +17,7 @@ function saveRun() {
   const eq = {};
   for (const k in player.eq) if (player.eq[k]) eq[k] = player.inv.indexOf(player.eq[k]);
   const data = {
-    v: SAVE_VERSION, seed, floor, turn, floorTurns, newRecord, logs, bossLocked,
+    v: SAVE_VERSION, seed, floor, turn, floorTurns, newRecord, logs, bossLocked, bossLayout: BOSS_LAYOUT,
     player: { ...player, eq, skills: [...player.skills] },
     enemies, items, stairs, seen: [...seen],
   };
@@ -39,6 +39,8 @@ function resumeRun() {
   player = { ...p, eq, skills: new Map(p.skills) };
   enemies = d.enemies; items = d.items; stairs = d.stairs; seen = new Set(d.seen);
   brokenSlots.clear();
+  // ボス階の形が変わった古い中断データは、ボス階の最初からやり直す（プレイヤーの状態はそのまま）
+  if (isReturnFloor(floor) && d.bossLayout !== BOSS_LAYOUT) { enemies = []; items = []; seen = new Set(); setupBossFloor(); addLog('ボス階の形が変わったため、この階の最初から再開した。'); return true; }
   computeVis();
   document.getElementById('descend').hidden = !(player.x === stairs.x && player.y === stairs.y);
   addLog(`B${floor}F の続きから再開した。`);
