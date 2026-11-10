@@ -28,6 +28,8 @@
 | `js/techs.js` | 技と技パネル |
 | `js/sheets.js` | 持ち物・装備・スキルの画面とスキルツリーのルール |
 | `js/render.js` | ダメージ表示・ログ・描画 |
+| `js/vendor/pixelfx.js` | ドット絵エフェクト集 [pixelfx](https://github.com/patch-gg/pixelfx)（MIT）から使う分だけ1ファイルにまとめたもの。ライセンスは `js/vendor/pixelfx-LICENSE.txt` |
+| `js/pfx.js` | エフェクトの再生と描画（攻撃の斬撃・命中の火花・会心） |
 | `js/game.js` | 新規ゲーム・階の生成・メニュー・タイトルとショップ |
 | `js/save.js` | 中断セーブ（毎ターン自動保存・続きから） |
 | `js/input.js` | 入力・ボタン・起動（最後に読み込む） |
@@ -36,7 +38,7 @@
 
 ## 技術方針
 
-- HTML + JavaScript（Canvas）、外部ライブラリなし
+- HTML + JavaScript（Canvas）。外部ライブラリは同梱の pixelfx（エフェクト）のみ、読み込みはローカルファイル
 - Macなし・PCをなるべく使わずに開発 → iPhoneのブラウザで確認
 - 完成が近づいたら GitHub Pages + PWA 化してオフライン対応
 

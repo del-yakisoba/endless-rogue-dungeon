@@ -11,7 +11,7 @@ function fxLoop() {
   const now = performance.now();
   fx = fx.filter(f => now - f.t0 < 700);
   draw();
-  fxRaf = fx.length ? requestAnimationFrame(fxLoop) : null;
+  fxRaf = (fx.length || pfxList.length) ? requestAnimationFrame(fxLoop) : null; // pfxList は pfx.js
 }
 const visibleEnemies = () => enemies.filter(e => vis.has(idx(e.x, e.y)));
 
@@ -141,6 +141,8 @@ function draw() {
     ctx.moveTo(tipX, tipY); ctx.lineTo(bx - uy * ts * 0.1, by2 + ux * ts * 0.1); ctx.lineTo(bx + uy * ts * 0.1, by2 - ux * ts * 0.1);
     ctx.closePath(); ctx.fill();
   }
+
+  drawPfx(); // ドット絵エフェクト（pfx.js）
 
   // ダメージの数字（上に浮かんで消える）
   const now = performance.now();

@@ -10,7 +10,7 @@ function act(dx, dy) {
     player.dir = [dx, dy];           // 壁に向かって押しても向きは変わる
     if (!canStep(player.x, player.y, dx, dy)) { interrupt = true; draw(); return; }
     const e = enemyAt(player.x + dx, player.y + dy);
-    if (e) playerAttack(e);          // 敵がいれば攻撃（1ターン消費）
+    if (e) { fxSwing(dx, dy); playerAttack(e); } // 敵がいれば攻撃（1ターン消費）
     else { player.x += dx; player.y += dy; pickUp(); }
   }
   if (!dx && !dy && has('w_def5b')) player.fortify = true; // 要塞：足踏みで次のダメージを軽減
@@ -23,6 +23,7 @@ function attack(dx, dy) {
   if (dead || paused) return;
   cancelWalk();
   player.dir = [dx, dy];
+  fxSwing(dx, dy);                                                              // 斬撃の演出（pfx.js）
   const e = enemyAt(player.x + dx, player.y + dy);
   if (e && canStep(player.x, player.y, dx, dy)) playerAttack(e);
   else addLog('空振りした。');

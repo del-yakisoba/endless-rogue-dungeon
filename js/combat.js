@@ -21,6 +21,7 @@ function playerAttack(e, extra = false) {
   if (player.eq.bracelet) { d += accVal('bracelet'); wear('bracelet'); } // 力のブレスレット
   if (e.eq.belt) { d = Math.max(1, d - eAcc(e, 'belt')); eWear(e, 'belt'); }
   e.hp -= d; popup(e.x, e.y, d, crit ? COL.accent : COL.fg);
+  fxHit(e, e.x - player.x, e.y - player.y, crit);                                 // 命中の火花（pfx.js）
   ARMOR_SLOTS.forEach(k => eWear(e, k));
   for (let i = 0; i < R('w_tec5a'); i++) {                                        // 武器破壊
     const slots = Object.keys(e.eq).filter(k => e.eq[k]); if (slots.length) eWear(e, slots[rnd(0, slots.length - 1)]);
