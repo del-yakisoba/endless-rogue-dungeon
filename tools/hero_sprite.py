@@ -219,6 +219,9 @@ def side(eyeBack=1):   # 右向き。左向きは左右反転
     for y in range(5,9): put(4,y,P['hairH'])
     for x,y in ((5,3),(6,3),(5,4),(6,4),(6,5),(5,5),(7,4)): put(x,y,P['ribbon'])
     put(6,4,P['ribbonS'])
+    # 剣先より前の顔の端は前髪に（横顔のシルエットを髪で締める）
+    for y in (8,9):
+        if g[y][18]==P['skin']: put(18,y,P['hair'])
     # 前に出した手と剣
     for y in range(9,16): put(17,y,P['blade'] if y>9 else W_); put(18,y,P['bladeS']) if y>10 else None
     for x in (16,17,18,19): put(x,16,P['hilt'])
