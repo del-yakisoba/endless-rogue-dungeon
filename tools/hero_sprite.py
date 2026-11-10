@@ -222,6 +222,8 @@ def side(eyeBack=1):   # 右向き。左向きは左右反転
     # 剣先より前の顔の端は前髪に（横顔のシルエットを髪で締める）
     for y in (8,9):
         if g[y][18]==P['skin']: put(18,y,P['hair'])
+    if g[8][17]==P['skin']: put(17,8,P['hair'])                     # 剣先の上も前髪
+    for x,y in ((10,11),(11,11),(10,12),(11,12),(10,13)): put(x,y,P['hairS'] if y>11 else P['hair'])  # もみあげ
     # 前に出した手と剣
     for y in range(9,16): put(17,y,P['blade'] if y>9 else W_); put(18,y,P['bladeS']) if y>10 else None
     for x in (16,17,18,19): put(x,16,P['hilt'])
