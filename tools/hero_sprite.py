@@ -176,7 +176,7 @@ def back(st=0, turn=0, diagSword=False, ponyC=False):
         for x in range(12-w+o,12+w+o): put(x,y,P['cloakS'] if x in (12-w+o,12+w-1+o) else P['cloak'])
     for y in range(15,22): put(12,y,P['cloakS'])                 # 背中のひだ
     # ポニーテール（正面と左右反対＝向かって左の後頭部）※頭より先に描いて頭の後ろへ
-    if not ponyC:
+    if not ponyC or turn:                      # 斜め後ろは尻尾をサイドテールの位置まで大きく振る
         for y in range(5,14):
             o=-st if y>=10 else 0
             for x in range(3+o,(6 if y<11 else 5)+o):
@@ -197,9 +197,9 @@ def back(st=0, turn=0, diagSword=False, ponyC=False):
     if turn:                                   # 斜め後ろ：向く側の頬がのぞく
         for x,y in ((17,10),(17,11),(18,11),(17,12),(18,12),(16,13),(17,13)): put(x,y,P['skin'])
         put(18,12,P['blush'])
-    if ponyC:
-        # 後ろ結び：頭の真後ろ（斜め後ろでは向きと反対へ2ドット）に尻尾とリボン
-        c=11-2*(1 if turn else 0)
+    if ponyC and not turn:
+        # 後ろ結び：頭の真後ろに尻尾とリボン
+        c=11
         for y in range(6,17):
             o=(-st if y>=12 else 0)
             for x in range(c-1+o,c+2+o if y<14 else c+1+o): put(x,y,P['hair'] if y<=10 else P['hairS'])
