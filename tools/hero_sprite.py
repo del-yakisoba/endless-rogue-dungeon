@@ -158,7 +158,8 @@ B=dict(pal={**base,'hair':'#f5cf5a','hairS':'#c99a32','cloak':'#4d8fd6','cloakS'
 B.update(shade=True); base['grip']='#6b4a2e'; B['pal'].update(hairH='#fff3b0', hairD='#9a6f22', ribbon='#4d8fd6', ribbonS='#2f5f9c')
 B['pal']['grip']='#5a3a28'
 # 確定版（正面）：B案＋目と口を1ドット下げ・前髪+1・髪の影とリボン・口なし・首元の襟・拳で握る剣
-HERO=dict(B,eyeDown=1,mouthDown=1,bangDown=1,noMouth=True,collar=True,grip=True)
+HERO=dict(B,eyeDown=1,mouthDown=1,bangDown=1,noMouth=True,collar=True,grip=True,
+          pony=False,ponyC=True,ribbonIn=3,tuft=2)   # 後ろ結びの高いポニーテール＋大きなリボン
 
 # ===== 背面・横向き =====
 P={k:hexc(c) for k,c in HERO['pal'].items()}
@@ -303,17 +304,18 @@ def side(eyeBack=1, st=0, bigRibbon=False):   # 右向き。左向きは左右�
     return outline(g)
 
 
-# 斜めの絵で剣を向きへ突き出す構えにするか（試作中。True で img/hero.png に反映）
-DIAG_SWORD=False
+# 斜めの絵で剣を向きへ突き出す構えにするか
+DIAG_SWORD=True
 
 def sheet(diag_sword=None):
     """img/hero.png：24x24。横に8つ（下・上・左・右・左下・右下・左上・右上）、縦に3段（直立・歩きA・歩きB）"""
     out=Image.new('RGBA',(N*8,N*3),(0,0,0,0))
     for row,st in enumerate((0,1,-1)):
-        fr=draw(dict(HERO,step=st)); bk=back(st); rt=side(1,st); lf=rt.transpose(Image.FLIP_LEFT_RIGHT)
+        pc=HERO.get('ponyC',False)
+        fr=draw(dict(HERO,step=st)); bk=back(st,0,False,pc); rt=side(1,st,pc); lf=rt.transpose(Image.FLIP_LEFT_RIGHT)
         ds=DIAG_SWORD if diag_sword is None else diag_sword
         dr=draw(dict(HERO,step=st,turn=1,diagSword=ds)); dl=dr.transpose(Image.FLIP_LEFT_RIGHT)   # 右下・左下
-        ur=back(st,1,ds); ul=ur.transpose(Image.FLIP_LEFT_RIGHT)                                  # 右上・左上
+        ur=back(st,1,ds,pc); ul=ur.transpose(Image.FLIP_LEFT_RIGHT)                                  # 右上・左上
         for i,im in enumerate((fr,bk,lf,rt,dl,dr,ul,ur)): out.paste(im,(i*N,row*N))
     return out
 
