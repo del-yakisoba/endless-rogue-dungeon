@@ -156,7 +156,7 @@ function chaseStep(e, tx, ty) {
 
 // 敵の攻撃の見せ方：殴る敵が主人公へ踏み込み（ENEMY_LUNGE_MS で当たる）、少し間をあけて次の敵へ（ENEMY_ATTACK_MS）
 // 移動だけの敵はすぐ動く。0 にすると今まで通り一瞬で全員が動く（自動テスト用）
-let ENEMY_LUNGE_MS = 110, ENEMY_ATTACK_MS = 420;
+let ENEMY_LUNGE_MS = 150, ENEMY_ATTACK_MS = 600;
 // 敵を1体ずつ動かす。攻撃する敵がいたら、そこで間をあけてから続きを動かし、全員が終わったら done() を呼ぶ
 function enemiesAct(done = () => {}) {
   const list = enemies.slice();
