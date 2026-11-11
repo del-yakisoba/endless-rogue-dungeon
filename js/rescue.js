@@ -7,33 +7,59 @@
 // ボス階で倒れたときは、ボスを倒してからでないと救助できない。よみがえると、ボスは減らしたHPのまま
 
 const WAIT_KEY = 'erd.rescueWait', DEATHS_KEY = 'erd.deaths';
-const RESCUE_SALT = 'erd-rescue-1';
-const GEN_VER = `${TERRAIN_VERSION}${BOSS_LAYOUT}`;   // マップの作り方の版。違うとマップが合わないので救助できない
+const RESCUE_SALT = 'erd-rescue-2';
+const GEN_VER = TERRAIN_VERSION * 16 + BOSS_LAYOUT;   // マップの作り方の版。違うとマップが合わないので救助できない
 let rescueGoal = null;   // 救助しに行っている相手 { seed, floor, x, y, boss, id, done }
 let overCode = '';       // 結果画面に出すコード
 
 // ===== コード =====
-// 救助依頼：ERD-SOS.版.シード.階.X.Y.B|N.ID.検査  救助完了：ERD-OK.ID.検査
-const codeCheck = s => hashStr(s + RESCUE_SALT).toString(36).toUpperCase().padStart(6, '0').slice(-5);
-const encSeed = s => encodeURIComponent(s).replace(/\./g, '%2E');
+// 中身（版・階・マス・ボス部屋か・ID・シード）をバイト列にし、検査値で混ぜて読めない形にする。
+// 救助依頼：SOS-XXXX-XXXX-…  救助完了：OK-XXXX-XXXX（救助依頼の中身から作る検査値だけ）
+// 1文字でも変わると検査に通らない。ただしオフラインなので、ゲームの中身を読める人には破れる
+const B32 = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 0/O・1/I の見間違いを避けた32文字
+function toB32(bytes) {
+  let out = '', buf = 0, bits = 0;
+  for (const b of bytes) { buf = (buf << 8) | b; bits += 8; while (bits >= 5) { bits -= 5; out += B32[(buf >> bits) & 31]; } buf &= (1 << bits) - 1; }
+  if (bits) out += B32[(buf << (5 - bits)) & 31];
+  return out;
+}
+function fromB32(str) {
+  const out = []; let buf = 0, bits = 0;
+  for (const ch of str) { const v = B32.indexOf(ch); if (v < 0) return null; buf = (buf << 5) | v; bits += 5; if (bits >= 8) { bits -= 8; out.push((buf >> bits) & 255); } buf &= (1 << bits) - 1; }
+  return out;
+}
+const group = s => s.match(/.{1,4}/g).join('-');
+const u32 = n => [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+const bytesKey = bytes => bytes.map(b => String.fromCharCode(b)).join('');
+const keyStream = (n, len) => { const r = mulberry32(n ^ hashStr(RESCUE_SALT)); return Array.from({ length: len }, () => Math.floor(r() * 256)); };
+const newRescueId = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('');
 function sosCode(r) {
-  const body = ['ERD-SOS', GEN_VER, encSeed(r.seed), r.floor, r.x, r.y, r.boss ? 'B' : 'N', r.id].join('.');
-  return `${body}.${codeCheck(body)}`;
+  const sb = [...new TextEncoder().encode(r.seed)].slice(0, 255), id = (/^[0-9a-f]{8}$/.test(r.id) ? r.id : hashStr(String(r.id)).toString(16).padStart(8, '0')).match(/../g).map(h => parseInt(h, 16));
+  const body = [GEN_VER, r.floor >> 8, r.floor & 255, r.x, r.y, r.boss ? 1 : 0, ...id, sb.length, ...sb];
+  const chk = hashStr(bytesKey(body) + RESCUE_SALT), ks = keyStream(chk, body.length);
+  return 'SOS-' + group(toB32([...u32(chk), ...body.map((b, i) => b ^ ks[i])]));
 }
 function parseSos(text) {
-  const m = String(text || '').match(/ERD-SOS\.\S+/); if (!m) return { err: '救助依頼コードが見つからない。' };
-  const p = m[0].split('.');
-  if (p.length !== 9 || codeCheck(p.slice(0, 8).join('.')) !== p[8]) return { err: 'コードが途中で切れているか、まちがっている。' };
-  if (p[1] !== GEN_VER) return { err: 'ゲームの版が違うため、マップが合わず救助できない。両方とも最新版にしてから試してほしい。' };
-  let s; try { s = decodeURIComponent(p[2]); } catch (_) { return { err: 'コードがまちがっている。' }; }
-  return { seed: s, floor: +p[3], x: +p[4], y: +p[5], boss: p[6] === 'B', id: p[7], done: false };
+  const m = String(text || '').toUpperCase().match(/(?<![A-Z0-9])SOS-([2-9A-HJ-NP-Z-]+)/); if (!m) return { err: '救助依頼コードが見つからない。' };
+  const str = m[1].replace(/-/g, ''), raw = fromB32(str), bad = { err: 'コードが途中で切れているか、まちがっている。' };
+  if (!raw || raw.length < 15 || toB32(raw) !== str) return bad;   // 最後の1文字の余りのビットも含めて、完全に一致するものだけ
+  const chk = ((raw[0] << 24) | (raw[1] << 16) | (raw[2] << 8) | raw[3]) >>> 0;
+  const ks = keyStream(chk, raw.length - 4), body = raw.slice(4).map((b, i) => b ^ ks[i]);
+  const len = body[10];
+  if (body.length < 11 + len) return bad;
+  const use = body.slice(0, 11 + len);
+  if (hashStr(bytesKey(use) + RESCUE_SALT) !== chk) return bad;
+  if (use[0] !== GEN_VER) return { err: 'ゲームの版が違うため、マップが合わず救助できない。両方とも最新版にしてから試してほしい。' };
+  let seedStr; try { seedStr = new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(use.slice(11))); } catch (_) { return bad; }
+  return { seed: seedStr, floor: (use[1] << 8) | use[2], x: use[3], y: use[4], boss: use[5] === 1,
+           id: use.slice(6, 10).map(b => b.toString(16).padStart(2, '0')).join(''), done: false };
 }
-const okCheck = r => codeCheck(['ERD-OK', r.id, r.seed, r.floor, r.x, r.y].join('.'));
-const okCode = r => `ERD-OK.${r.id}.${okCheck(r)}`;
+// 救助完了：救助依頼の中身から作る検査値（5バイト＝8文字）
+const okBytes = r => { const h1 = hashStr(['OK', r.id, r.seed, r.floor, r.x, r.y, RESCUE_SALT].join('|')), h2 = hashStr(h1 + r.id + RESCUE_SALT); return [...u32(h1), h2 & 255]; };
+const okCode = r => 'OK-' + group(toB32(okBytes(r)));
 function checkOk(text, sos) {
-  const m = String(text || '').match(/ERD-OK\.([A-Z0-9]+)\.([A-Z0-9]+)/i); if (!m) return '救助完了コードが見つからない。';
-  if (m[1].toUpperCase() !== sos.id) return 'このコードは、別の救助依頼のものだ。';
-  if (m[2].toUpperCase() !== okCheck(sos)) return 'コードが途中で切れているか、まちがっている。';
+  const m = String(text || '').toUpperCase().match(/(?<![A-Z0-9])OK-([2-9A-HJ-NP-Z]{4}-?[2-9A-HJ-NP-Z]{4})(?![A-Z0-9])/); if (!m) return '救助完了コードが見つからない。';
+  if (m[1].replace(/-/g, '') !== toB32(okBytes(sos))) return 'このコードは使えない。（別の救助依頼のものか、途中で切れているか、まちがっている）';
   return null;
 }
 // 人に送る文面（コードはこの中から読み取るので、まるごと貼ってもらえばよい）
@@ -45,13 +71,17 @@ function loadDeaths() { try { return parseInt(localStorage.getItem(DEATHS_KEY), 
 function addDeath() { try { localStorage.setItem(DEATHS_KEY, String(loadDeaths() + 1)); } catch (_) {} }
 
 // ===== 救助待ち（端末に1つだけ。待っている間は、待つ以外のことはできない） =====
-function peekWait() { try { return JSON.parse(localStorage.getItem(WAIT_KEY)); } catch (_) { return null; } }
+function peekWait() {
+  let w; try { w = JSON.parse(localStorage.getItem(WAIT_KEY)); } catch (_) { return null; }
+  if (w && w.sos && !/^[0-9a-f]{8}$/.test(w.sos.id)) w.sos.id = hashStr(String(w.sos.id)).toString(16).padStart(8, '0');   // 古い形のID
+  return w;
+}
 function clearWait() { try { localStorage.removeItem(WAIT_KEY); } catch (_) {} }
 
 // 倒れた画面の「救助を求める」：倒れた瞬間の状態（装備・持ち物・ボスの残りHPなど）をそのまま凍結する
 // 救助待ちの間はほかの挑戦ができないので、救助待ちは常に1つだけ
 function requestRescue() {
-  const sos = { seed, floor, x: player.x, y: player.y, boss: isReturnFloor(floor) && enemies.some(e => e.boss), id: newSeed() };
+  const sos = { seed, floor, x: player.x, y: player.y, boss: isReturnFloor(floor) && enemies.some(e => e.boss), id: newRescueId() };
   const d = snapshotRun(); d.sos = sos; d.at = Date.now();
   try { localStorage.setItem(WAIT_KEY, JSON.stringify(d)); } catch (_) { addLog('保存できなかった…'); return; }
   overCode = sosMessage(sos);
@@ -195,13 +225,13 @@ function rescueMsg(id, msg) { const el = document.getElementById(id); el.textCon
 // ===== デバッグ：救助まわりの画面を、ボタン1つで順に見る =====
 // 見ている間は画面のボタンを押しても何も起きない（保存データは変えない）。上のバーの「次へ」「終わる」だけ効く
 let previewing = false, previewWait = null, pvStep = 0, pvSaved = null;
-const PV_SOS = { seed: 'SAMPLE', floor: 12, x: 0, y: 0, boss: false, id: 'PREVW1' };
+const PV_SOS = { seed: 'SAMPLE', floor: 12, x: 0, y: 0, boss: false, id: '0badcafe' };
 const PREVIEWS = [
   ['倒れた画面', () => { hideTitle(); runActive = true; showOverlay('over'); runActive = false; }],
   ['救助を求めた', () => { hideTitle(); overCode = sosMessage(PV_SOS); showOverlay('sos'); }],
   ['救助待ちのタイトル', () => { hideOverlay(); previewWait = { sos: PV_SOS, seed: PV_SOS.seed, player: { gold: 123, deaths: 1 } }; renderTitle(); document.getElementById('title').hidden = false; paused = true; }],
   ['救助に向かう', () => { previewWait = null; rescueMode = true; document.getElementById('sosInput').value = sosMessage({ ...PV_SOS, boss: true, floor: 10 }); renderTitle(); document.getElementById('title').hidden = false; }],
-  ['救助中のゲーム画面', () => { rescueMode = false; hideTitle(); hideOverlay(); rescueGoal = { seed, floor, x: player.x + 2, y: player.y, boss: false, id: 'PREVW1', done: false }; paused = true; draw(); }],
+  ['救助中のゲーム画面', () => { rescueMode = false; hideTitle(); hideOverlay(); rescueGoal = { seed, floor, x: player.x + 2, y: player.y, boss: false, id: '0badcafe', done: false }; paused = true; draw(); }],
   ['救助成功', () => { rescueGoal = null; overCode = okMessage(PV_SOS); showOverlay('rescued'); }],
 ];
 function startPreview() {
