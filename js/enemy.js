@@ -114,9 +114,9 @@ function enemyZap(e) {
   }
   st.charges--;
   if (player.eq.anklet && Math.random() < accVal('anklet') * 0.05) {
-    addLog(`${e.name}は雷の杖を振った！　ひらりとかわした。`); popup(player.x, player.y, 'MISS', COL.heal); wear('anklet');
+    addLog(`${e.name}は雷の杖を振った！　ひらりとかわした。`); sfx('miss'); popup(player.x, player.y, 'MISS', COL.heal); wear('anklet');
   } else if (dodgeBySkill()) {
-    addLog(`${e.name}は雷の杖を振った！　見切った。`); popup(player.x, player.y, 'MISS', COL.heal);
+    addLog(`${e.name}は雷の杖を振った！　見切った。`); sfx('miss'); popup(player.x, player.y, 'MISS', COL.heal);
   } else if (chance(0.1 * R('m_gd5a'))) {                                       // 鏡の守り
     const d = Math.floor((18 + floor * 2) / 2);
     e.hp -= d; popup(e.x, e.y, d, COL.aim);

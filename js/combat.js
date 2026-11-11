@@ -7,8 +7,8 @@ const calcDamage = (atk, def) => Math.max(1, Math.round(atk * (0.85 + Math.rando
 
 function playerAttack(e, extra = false) {
   if (!(has('w_tec1') && chance(0.1 * R('w_tec1')))) wear('weapon'); // 武器は攻撃するたびに耐久が減る（手入れで減らないことも）
-  if (Math.random() > PLAYER_HIT) { addLog(`${e.name}に攻撃したが外れた。`); popup(e.x, e.y, 'MISS', COL.fg); return; }
-  if (e.eq.anklet && Math.random() < eAcc(e, 'anklet') * 0.05) { addLog(`${e.name}はひらりとかわした。`); popup(e.x, e.y, 'MISS', COL.fg); eWear(e, 'anklet'); return; }
+  if (Math.random() > PLAYER_HIT) { addLog(`${e.name}に攻撃したが外れた。`); sfx('miss'); popup(e.x, e.y, 'MISS', COL.fg); return; }
+  if (e.eq.anklet && Math.random() < eAcc(e, 'anklet') * 0.05) { addLog(`${e.name}はひらりとかわした。`); sfx('miss'); popup(e.x, e.y, 'MISS', COL.fg); eWear(e, 'anklet'); return; }
   let d = calcDamage(effAtk(), eDefVsPlayer(e));
   let mult = 1;
   const crit = chance(0.05 * R('w_str2'));                                        // 会心
@@ -47,6 +47,7 @@ function cleave(target, d) {
 // 敵を倒す：経験値と、ドロップ（装備中なら装備の1つを確定、装備なしなら一定確率）
 function killEnemy(e, prefix = '') {
   enemies.splice(enemies.indexOf(e), 1);
+  sfx('kill');
   addLog(`${prefix}${e.name}を倒した！`);
   if (e.boss) bossDefeated(e);
   dropLoot(e);
@@ -97,7 +98,7 @@ function wear(slot) {
     brokenSlots.add(slot);
     player.inv.splice(player.inv.indexOf(it), 1);
     addLog(`${itemName(it)}が壊れてしまった！`);
-    popup(player.x, player.y, 'BREAK', COL.hp);
+    popup(player.x, player.y, 'BREAK', COL.hp); sfx('broke');
     interrupt = true;
   } else if (it.durNow === 5) {
     if ((it.smith || 0) < R('c_sv4')) { it.smith = (it.smith || 0) + 1; it.durNow = Math.min(it.durMax, it.durNow + 10); addLog(`鍛冶の心得！ ${itemName(it)}の耐久が回復した。`); } // 鍛冶の心得
@@ -153,10 +154,10 @@ function enemyAttack(e) {
   if (Math.random() > e.hit - 0.05 * R('w_int1')) { addLog(`${e.name}の攻撃。しかし外れた。`); return; } // 威圧：隣の敵の命中率-5%
   if (player.eq.shield && chance(0.05 * R('w_def3a'))) { addLog(`${e.name}の攻撃。盾で完全に防いだ！`); popup(player.x, player.y, 'GUARD', COL.heal); return; } // 盾の心得
   if (player.eq.anklet && Math.random() < accVal('anklet') * 0.05) { // 疾風のアンクレット：効果量×5%で回避
-    addLog(`${e.name}の攻撃。ひらりとかわした！`); popup(player.x, player.y, 'MISS', COL.heal);
+    addLog(`${e.name}の攻撃。ひらりとかわした！`); sfx('miss'); popup(player.x, player.y, 'MISS', COL.heal);
     wear('anklet'); return;
   }
-  if (dodgeBySkill()) { addLog(`${e.name}の攻撃。見切った！`); popup(player.x, player.y, 'MISS', COL.heal); return; }
+  if (dodgeBySkill()) { addLog(`${e.name}の攻撃。見切った！`); sfx('miss'); popup(player.x, player.y, 'MISS', COL.heal); return; }
   let d = calcDamage(eAtk(e), effDef());
   if (e.eq.bracelet) { d += eAcc(e, 'bracelet'); eWear(e, 'bracelet'); }
   if (player.eq.belt) { d = Math.max(1, d - accVal('belt')); wear('belt'); } // 守りのベルト

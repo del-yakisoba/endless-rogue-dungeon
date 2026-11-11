@@ -65,6 +65,7 @@ let heroHurtT = -1e9, shakeUntil = 0;
 function heroHurt(d) {
   const now = performance.now();
   heroHurtT = now;
+  sfx(d >= player.maxHp * BIG_HIT ? 'hurtBig' : 'hurt');
   if (d >= player.maxHp * BIG_HIT) { shakeUntil = now + SHAKE_MS; moveAnimUntil = Math.max(moveAnimUntil, shakeUntil); }
   moveAnimUntil = Math.max(moveAnimUntil, now + HERO_HURT_MS);
   if (!fxRaf) fxRaf = requestAnimationFrame(fxLoop);

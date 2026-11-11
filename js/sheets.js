@@ -195,7 +195,7 @@ function endTurn(moved) {
 }
 
 function gameOver() {
-  dead = true; cancelWalk(); stopRepeat(); clearSave();
+  dead = true; cancelWalk(); stopRepeat(); clearSave(); sfx('gameover');
   addLog(`B${floor}F で力尽きた…`);
   document.getElementById('descend').hidden = true;
   showOverlay('over');

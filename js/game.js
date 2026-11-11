@@ -52,7 +52,7 @@ function saveLastSeed() { try { localStorage.setItem(LAST_SEED_KEY, seed); } cat
 
 // 帰還：ゴールドを持ち帰って挑戦を終える
 function returnHome() {
-  bank += player.gold; saveBank();
+  bank += player.gold; saveBank(); sfx('home');
   dead = true; clearSave(); // この挑戦は終わり（入力を受け付けない）
   showOverlay('return');
 }
@@ -239,7 +239,7 @@ function makeBoss(x, y) {
 }
 function setupBossFloor() {
   generateBoss();
-  bossLocked = false;
+  bossLocked = false; sfx('fanfare');
   const sr = rooms[0], br = rooms[BOSS_ROOM];
   player.x = sr.x + 3; player.y = sr.y + 3; player.dir = [0, -1];
   stairs = { x: -9, y: -9 };                                  // 階段はボスを倒すと現れる
@@ -255,7 +255,7 @@ function bossRoomCheck() {
   if (!isReturnFloor(floor) || bossLocked) return;
   const boss = enemies.find(e => e.boss);
   if (!boss || roomOf[player.y][player.x] !== BOSS_ROOM) return;
-  bossLocked = true; boss.awake = true;
+  bossLocked = true; boss.awake = true; sfx('door');
   addLog(`扉が閉ざされた！ ${boss.name}が目を覚ました！`); interrupt = true;
 }
 function bossDefeated(e) {
@@ -277,6 +277,6 @@ function descend(force = false) {
   if (dead || player.x !== stairs.x || player.y !== stairs.y) return;
   cancelWalk(); stopRepeat();
   if (!force && isReturnFloor(floor)) { showOverlay('choice'); return; }   // 帰還地点：帰還か進撃かを選ぶ
-  floor++;
+  floor++; sfx('stairs');
   enterFloor();
 }

@@ -96,7 +96,7 @@ function pickUp() {
   interrupt = true; // 連続移動・自動移動はアイテムの上で止まる
   if (it.id === 'gold') {                                                        // ゴールドは持ち物を使わない
     items.splice(items.indexOf(it), 1); player.gold += it.amount;
-    addLog(`${it.amount}ゴールドを拾った。（所持 ${player.gold}G）`); popup(player.x, player.y, '+' + it.amount + 'G', COL.acc);
+    addLog(`${it.amount}ゴールドを拾った。（所持 ${player.gold}G）`); popup(player.x, player.y, '+' + it.amount + 'G', COL.acc); sfx('coin');
     return;
   }
   if (player.inv.length >= invMax()) { addLog(`${itemLabel(it)}がある。持ち物がいっぱいだ。`); return; }
@@ -104,7 +104,7 @@ function pickUp() {
   delete it.x; delete it.y;
   boostStaff(it);
   player.inv.push(it);
-  addLog(`${itemLabel(it)}を拾った。`);
+  addLog(`${itemLabel(it)}を拾った。`); sfx('pickup');
 }
 
 function useItem(i) {
@@ -115,7 +115,7 @@ function useItem(i) {
     if (isEquipped(it)) { player.eq[it.slot] = null; addLog(`${itemName(it)}を外した。`); }
     else {
       const prev = player.eq[it.slot];
-      player.eq[it.slot] = it;
+      player.eq[it.slot] = it; sfx('equip');
       addLog(prev ? `${itemName(prev)}を外して、${itemName(it)}を装備した。` : `${itemName(it)}を装備した。`);
     }
   } else if (it.id === 'ether') {
@@ -143,6 +143,7 @@ function useItem(i) {
     addLog('回復の薬を飲んだ。HPが全回復し、最大HPが2上がった。'); popup(player.x, player.y, '+HP', COL.heal); fxHeal('big');
   } else if (it.id === 'blast') {
     const boom = () => {
+      sfx('blast');
       const targets = visibleEnemies();
       addLog(targets.length ? '爆発の巻物を読んだ。部屋が爆発した！' : '爆発の巻物を読んだ。しかし何もいなかった。');
       for (const e of targets) {
@@ -159,7 +160,7 @@ function useItem(i) {
       const x = rnd(r.x, r.x + r.w - 1), y = rnd(r.y, r.y + r.h - 1);
       if (!occupied(x, y) && plainFloor(x, y)) { player.x = x; player.y = y; break; }
     }
-    addLog('ワープの巻物を読んだ。どこかへ飛ばされた。');
+    addLog('ワープの巻物を読んだ。どこかへ飛ばされた。'); sfx('warp');
     computeVis(); pickUp();
   } else if (it.id === 'thunder') {
     consumed = false;
@@ -201,6 +202,7 @@ const itemRange = (it, dx, dy) => it.id === 'thunder' ? rayTiles(dx, dy, staffRa
 function zap(dir, power) {
   const [dx, dy] = dir;
   const ray = rayTiles(dx, dy, staffRange(), has('m_th3a'));
+  sfx('zap');
   const hits = ray.map(([x, y]) => enemyAt(x, y)).filter(Boolean);
   if (!hits.length) addLog('雷の杖を振った。雷は何にも当たらなかった。');
   const base = Math.round(staffDamage() * power);

@@ -38,6 +38,7 @@ function spawnPfx(mod, tx, ty, opts = {}, anchor = [0, 0], extra = {}) {
 // ===== 攻撃の演出 =====
 // 振り：攻撃したマスに斬撃（敵がいなくても出す＝空振り）
 function fxSwing(dx, dy) {
+  sfx('swing');
   if (!PFX_ON) return;
   const o = pfxDirOpts(dx, dy);
   // 斬撃の弧の中心（見た目の中心はエフェクト内の 18, -32 付近）を攻撃先のマスに合わせる
@@ -46,6 +47,7 @@ function fxSwing(dx, dy) {
 }
 // 命中：敵のマスに火花。会心は大きな星
 function fxHit(e, dx, dy, crit) {
+  sfx(crit ? 'crit' : 'hit');
   if (!PFX_ON) return;
   const aim = Math.atan2(dy, dx);
   if (crit) spawnPfx(PixelFX.FX.critHit, e.x + 0.5, e.y + 0.5, { light: 0.9 }, [0, -27], { speed: 1.6 });
@@ -57,6 +59,7 @@ function fxHit(e, dx, dy, crit) {
 const PAL_WIND = ['#0b2a1a', '#145a35', '#1f8a4c', '#4fc36e', '#9ee7a8', '#d8ffe0', '#ffffff'];
 const PAL_ARCANE = ['#1a0b2a', '#3b1466', '#6b2cc0', '#9a5cec', '#c9a0ff', '#f0e2ff', '#ffffff'];
 function fxTech(id, dir, tiles, targets) {
+  sfx(id);
   if (!PFX_ON) return;
   playerFxUntil = performance.now() + 350;                          // 技の演出は長めなので、敵の攻撃はもう少し待つ
   const [dx, dy] = dir, o = pfxDirOpts(dx, dy), F = PixelFX.FX;
@@ -94,6 +97,7 @@ function fxTech(id, dir, tiles, targets) {
 // ===== 回復・成長・杖・状態の演出 =====
 const PAL_MANA = ['#020c1a', '#06244a', '#0d4180', '#1d6cc0', '#3fa0ff', '#86c8ff', '#d2ecff', '#ffffff'];
 function fxHeal(kind) {
+  sfx(kind === 'stmp' ? 'mana' : 'heal');
   if (!PFX_ON) return;
   const F = PixelFX.FX, x = player.x + 0.5, y = player.y + 0.5;
   const HEART_MS = 450;                                           // ハートは短めに出してすぐ消す（素材はくり返し再生なので時間で止める）
@@ -107,11 +111,11 @@ function fxHurt(e) {
   const aim = Math.atan2(player.y - e.y, player.x - e.x);
   spawnPfx(PixelFX.FX.hitSpark, player.x + 0.5, player.y + 0.5, { aim, height: 6, light: 0.8 }, [0, -6]);
 }
-function fxLevelUp() { if (PFX_ON) spawnPfx(PixelFX.FX.powerStar, player.x + 0.5, player.y - 0.3, { light: 0.9 }, [0, -25], { life: 1200 }); } // 頭上に星
-function fxZap(e) { if (PFX_ON) spawnPfx(PixelFX.FX.zapHit, e.x + 0.5, e.y + 0.5, { light: 0.9 }, [0, 0]); }       // 雷が落ちたマス
+function fxLevelUp() { sfx('levelup'); if (PFX_ON) spawnPfx(PixelFX.FX.powerStar, player.x + 0.5, player.y - 0.3, { light: 0.9 }, [0, -25], { life: 1200 }); } // 頭上に星
+function fxZap(e) { sfx('zap'); if (PFX_ON) spawnPfx(PixelFX.FX.zapHit, e.x + 0.5, e.y + 0.5, { light: 0.9 }, [0, 0]); }       // 雷が落ちたマス
 function fxWeak(e) { if (PFX_ON) spawnPfx(PixelFX.FX.hexSigil, e.x + 0.5, e.y + 0.5, { light: 0.8 }, [0, -47], { life: 900 }); }   // 弱体
 function fxDoom(e) { if (PFX_ON) spawnPfx(PixelFX.FX.necroSkulls, e.x + 0.5, e.y + 0.5, { light: 0.9 }, [0, -44], { life: 900 }); } // 死の宣告
-function fxBurn(e) { if (PFX_ON) spawnPfx(PixelFX.FX.hitSpark, e.x + 0.5, e.y + 0.5, { aim: -Math.PI / 2, height: 4, light: 0.7 }, [0, -4]); } // 溶岩の火傷
+function fxBurn(e) { sfx('burn'); if (PFX_ON) spawnPfx(PixelFX.FX.hitSpark, e.x + 0.5, e.y + 0.5, { aim: -Math.PI / 2, height: 4, light: 0.7 }, [0, -4]); } // 溶岩の火傷
 
 // ===== 描画（render.js の draw から呼ぶ） =====
 function drawPfx() {

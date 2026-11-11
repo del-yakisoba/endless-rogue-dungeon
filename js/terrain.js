@@ -62,7 +62,7 @@ function slideOnIce(ent, dx, dy) {
     if (!ok) break;
     ent.x = nx; ent.y = ny; moved = true;
   }
-  if (moved) ent._slide = true;                                // 描画：遠くまで滑ってもアニメーションでつなぐ
+  if (moved) { ent._slide = true; if (ent === player) sfx('slide'); }     // 描画：遠くまで滑ってもアニメーションでつなぐ／滑る音はプレイヤーだけ
   return moved;
 }
 
