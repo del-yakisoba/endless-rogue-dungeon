@@ -35,6 +35,7 @@
 | `js/vendor/pixelfx.js` | ドット絵エフェクト集 [pixelfx](https://github.com/patch-gg/pixelfx)（MIT）から使う分だけ1ファイルにまとめたもの。ライセンスは `js/vendor/pixelfx-LICENSE.txt` |
 | `js/pfx.js` | エフェクトの再生と描画（攻撃・技・回復・レベルアップ・雷の杖・弱体・死の宣告・火傷） |
 | `img/hero.png` | 主人公のドット絵（24×24。横に8方向：下・上・左・右・左下・右下・左上・右上、縦に直立・歩きA・歩きB）。`tools/hero_sprite.py` で生成 |
+| `img/kenney_tiny_dungeon.png` | 敵・アイテムの素材 [Kenney「Tiny Dungeon」](https://kenney.nl)（CC0）。輪郭の色だけ主人公に合わせて置き換え。今はスライムだけ使用 |
 | `js/game.js` | 新規ゲーム・階の生成・メニュー・タイトルとショップ |
 | `js/save.js` | 中断セーブ（毎ターン自動保存・続きから） |
 | `js/input.js` | 入力・ボタン・起動（最後に読み込む） |

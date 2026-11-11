@@ -129,8 +129,10 @@ function draw() {
     if (!vis.has(idx(e.x, e.y))) continue;
     const ex = Math.round(ox + eax * ts), ey = Math.round(oy + eay * ts);
     groundShadow(ex, ey, ts, 0.32);
-    const esp = outlinedSprite(`e|${e.id}|${ts}`, ts, g, () => drawEnemy(e, 0, 0, ts, g));
-    ctx.drawImage(esp, ex - esp.pad, ey - esp.pad);
+    if (!drawKenney(ENEMY_SPRITE[e.id], ex, ey, ts)) {                 // 素材があればそれを、なければ図形の仮絵（縁取りつき）
+      const esp = outlinedSprite(`e|${e.id}|${ts}`, ts, g, () => drawEnemy(e, 0, 0, ts, g));
+      ctx.drawImage(esp, ex - esp.pad, ey - esp.pad);
+    }
     drawEnemyGear(e, ex, ey, ts, g);
     if (has('m_tm2') && canZapPlayer(e)) { ctx.strokeStyle = COL.aim; ctx.lineWidth = g * 2; ctx.strokeRect(ex + g, ey + g, ts - g * 2, ts - g * 2); } // 予知
     if (e.boss) {                                                       // ボス：王冠と赤い枠
@@ -212,6 +214,20 @@ function draw() {
   ctx.globalAlpha = 1;
 
   drawMinimap(cw);
+}
+
+// ===== Kenney「Tiny Dungeon」の素材（CC0、img/kenney_tiny_dungeon-LICENSE.txt） =====
+// 16×16ドットを、マス（24ドット）の中央・足元寄りにそのまま置く。輪郭は素材のもの（色を主人公と同じ黒に置き換え済み）なので縁取りは足さない
+const kenneyImg = new Image();
+kenneyImg.onload = () => { if (map) draw(); };
+kenneyImg.src = 'img/kenney_tiny_dungeon.png';
+const ENEMY_SPRITE = { slime: 108 };                                   // 素材の番号（12列×11段、左上から）
+function drawKenney(i, px, py, ts) {
+  if (i == null || !kenneyImg.complete || !kenneyImg.naturalWidth) return false;
+  const u = ts / 24, s = Math.round(16 * u);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(kenneyImg, (i % 12) * 16, Math.floor(i / 12) * 16, 16, 16, Math.round(px + 4 * u), Math.round(py + 6 * u), s, s);
+  return true;
 }
 
 // ===== 敵とアイテムの縁取り：タイルの上でも見分けやすいよう、主人公と同じ濃い色で1ドット縁取りし、足元に影 =====
