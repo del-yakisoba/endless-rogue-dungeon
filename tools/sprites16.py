@@ -1,0 +1,126 @@
+# 敵とアイテムの16×16ドット絵をまとめて img/sprites16.png と js/sprites16.js を書き出す（要 Pillow）
+# python3 tools/sprites16.py
+#
+# ・Kenney「Tiny Dungeon」（CC0、元画像は img/src/）から使うもの：輪郭の色を主人公と同じ黒にして、2ドットの外側の輪郭を1ドットにする
+#   必要なら色を置き換えて別の物にする（オーガ→ゴーレム、木の盾→鉄の盾）
+# ・素材にないもの（薬草・巻物・技の書・防具・骸骨兵など）は、同じ描き方（16ドット・1ドットの黒い輪郭・少ない色数）でここに描く
+#   絵は「中身」だけを文字で描き、輪郭はあとから自動で付ける
+import os
+from PIL import Image
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, '..')
+SRC = os.path.join(ROOT, 'img', 'src', 'kenney_tiny_dungeon_original.png')
+N, COLS = 16, 12
+K_OUT, OUT = (63, 38, 49, 255), (26, 20, 34, 255)
+T = (0, 0, 0, 0)
+NB8 = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)]
+
+# 素材の色（Kenney のパレットから）
+STEEL = [(192, 203, 220), (139, 155, 180), (82, 96, 124)]
+LEATHER = [(234, 165, 108), (189, 108, 74), (118, 59, 54)]
+STONE = [(170, 168, 160), (128, 126, 120), (88, 86, 84)]
+GOLD = [(254, 231, 97), (234, 165, 51), (171, 104, 34)]
+PAPER = [(242, 226, 190), (210, 182, 132)]
+LEAF = [(140, 214, 92), (82, 170, 64), (40, 112, 58)]
+BONE = [(232, 228, 212), (182, 176, 158)]
+
+def kenney(i, recolor=None):
+    src = Image.open(SRC).convert('RGBA')
+    t = src.crop(((i % COLS) * N, (i // COLS) * N, (i % COLS) * N + N, (i // COLS) * N + N))
+    px = t.load()
+    for y in range(N):
+        for x in range(N):
+            p = px[x, y]
+            if p == K_OUT: px[x, y] = OUT
+            elif recolor and p[:3] in recolor: px[x, y] = recolor[p[:3]] + (255,)
+    thin(t)
+    return t
+
+def thin(t):
+    px = t.load()
+    get = lambda x, y: px[x, y] if 0 <= x < N and 0 <= y < N else T
+    colored = lambda p: p[3] > 0 and p != OUT
+    drop = [(x, y) for y in range(N) for x in range(N) if px[x, y] == OUT and not any(colored(get(x + dx, y + dy)) for dx, dy in NB8)]
+    for x, y in drop: px[x, y] = T
+
+def art(rows, pal):
+    t = Image.new('RGBA', (N, N), T); px = t.load()
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch in pal: px[x, y] = pal[ch] + (255,)
+    filled = {(x, y) for y in range(N) for x in range(N) if px[x, y][3] > 0}
+    for y in range(N):
+        for x in range(N):
+            if (x, y) not in filled and any((x + dx, y + dy) in filled for dx, dy in NB8): px[x, y] = OUT
+    return t
+
+K = OUT[:3]
+def pal(three, **more): return {'a': three[0], 'b': three[1], 'c': three[2], 'k': K, **more}
+
+HELM = ["", "", "", "", "......aaaa......", ".....aabbbba.....", "....abbbbbbba....", "....bbbbbbbbb....",
+        "....bbbbbbbbb....", "....ccccccccc....", "....cc.....cc....", "....cc.....cc...."]
+BODY = ["", "", "....aa....aa....", "...abba..abba...", "...bbbbbbbbbb...", "...bbbbbbbbbb...", "....bbbbbbbb....",
+        "....bbbccbbb....", "....bbbbbbbb....", "....bbbccbbb....", "....cccccccc....", ".....bbbbbb....."]
+LEGS = ["", "", "", "....cccccccc....", "....bbbbbbbb....", "....abbbbbba....", "....abb..abb....", "....abb..abb....",
+        "....abb..abb....", "....abb..abb....", "....abb..abb....", "....ccc..ccc...."]
+BOOT = ["", "", "", "", "", ".....ab...ab....", ".....ab...ab....", ".....ab...ab....", ".....abb..abb...",
+        ".....abbb.abbb..", ".....abbb.abbb..", ".....cccc.cccc.."]
+SCROLL = ["", "", "", "...bbbbbbbbbb...", "...baaaaaaaab...", "....aaaaaaaa....", "....arrrrrra....", "....aaaaaaaa....",
+          "....arrrrraa....", "....aaaaaaaa....", "...baaaaaaaab...", "...bbbbbbbbbb..."]
+
+SPRITES = [
+    # 敵
+    ('slime',  kenney(108)),
+    ('bat',    kenney(120)),
+    ('goblin', kenney(112)),
+    ('golem',  kenney(109, {(247, 194, 130): STONE[0], (225, 154, 101): STONE[1], (189, 108, 74): STONE[1], (118, 59, 54): STONE[2], (255, 255, 255): (255, 170, 60)})),   # オーガを石の色に、目を光らせる
+    ('skel',   art(["", "", ".....aaaaaa.....", "....aaaaaaaa....", "....akkaakka....", "....akkaakka....", "....aaaakaaa....",
+                    ".....bababa.....", "......aaaa......", ".....aaaaaa.....", "....a.bbbb.a....", ".....aaaaaa.....",
+                    "......a..a......", ".....aa..aa....."], pal(BONE + [BONE[1]]))),
+    # 消耗品
+    ('herb',   art(["", "", "", ".........aa.....", "........abba....", ".......abbba....", "......abbba.....",
+                    ".....abbba......", "....abbba.......", "....bbba........", "...cc...........", "..cc............"], pal(LEAF))),
+    ('potion', kenney(115)),
+    ('ether',  kenney(116)),
+    ('elixir', kenney(114)),
+    ('blast',  art(SCROLL, {'a': PAPER[0], 'b': PAPER[1], 'r': (214, 62, 52)})),
+    ('warp',   art(SCROLL, {'a': PAPER[0], 'b': PAPER[1], 'r': (64, 120, 214)})),
+    ('book',   art(["", "", "", "...bbbbbbbbb....", "...baaaaaaab....", "...baaayaaab....", "...baayyyaab....",
+                    "...baaayaaab....", "...baaaaaaab....", "...bbbbbbbbb....", "...wwwwwwwwc....", "...cccccccc....."],
+                   {'a': (150, 86, 190), 'b': (98, 54, 134), 'y': GOLD[0], 'w': (240, 236, 224), 'c': (176, 168, 152)})),
+    ('thunder', kenney(130)),
+    ('gold',   art(["", "", "", "", "", "", "......aab.......", ".....aabbc......", "...aab.abbc.....", "..aabbcaabbc....",
+                    "..abbbcabbbc....", "...bcc..bcc....."], pal(GOLD))),
+    # 武器・盾
+    ('stick',  art(["", "", ".........aa.....", "........aab.....", ".......aab......", "......aab.......", ".....aab........",
+                    "....aab.........", "...aab..........", "..aab...........", "..bb............"], pal(LEATHER))),
+    ('sword',  kenney(104)),
+    ('axe',    kenney(118)),
+    ('wshield', kenney(66)),
+    ('ishield', kenney(66, {(234, 165, 108): STEEL[0], (189, 108, 74): STEEL[1], (118, 59, 54): STEEL[2]})),
+    # 防具（革・鉄）
+    ('lhat',   art(HELM, pal(LEATHER))), ('ihelm',  art(HELM, pal(STEEL))),
+    ('lbody',  art(BODY, pal(LEATHER))), ('ibody',  art(BODY, pal(STEEL))),
+    ('llegs',  art(LEGS, pal(LEATHER))), ('ilegs',  art(LEGS, pal(STEEL))),
+    ('lboots', art(BOOT, pal(LEATHER))), ('iboots', art(BOOT, pal(STEEL))),
+    # アクセサリー
+    ('pend',   art(["", "", "", "...a.......a....", "....a.....a.....", ".....a...a......", "......a.a.......", ".......a........",
+                    "......brrb......", "......rrrr......", "......brrb......", ".......bb......."], {**pal(GOLD), 'r': (232, 82, 120)})),
+    ('brace',  art(["", "", "", "", ".....aaaaaa.....", "....ab....ba....", "...ab......ba...", "...a...rr...a...",
+                    "...ab......ba...", "....ab....ba....", ".....bbbbbb....."], {**pal(GOLD), 'r': (214, 62, 52)})),
+    ('belt',   art(["", "", "", "", "", "..cccccccccccc..", "..bbbbbaaabbbb..", "..bbbbba.abbbb..", "..bbbbbaaabbbb..",
+                    "..cccccccccccc.."], {**pal(LEATHER), 'a': GOLD[0]})),
+    ('ankle',  art(["", "", "", "", "", "......aaaa......", ".....a....a.....", "....a..ss..a....", "....a......a....",
+                    ".....a....a.....", "......bbbb......"], {**pal(GOLD), 's': (90, 190, 230)})),
+]
+
+def main():
+    sheet = Image.new('RGBA', (N * 16, N * ((len(SPRITES) + 15) // 16)), T)
+    for k, (name, t) in enumerate(SPRITES): sheet.paste(t, ((k % 16) * N, (k // 16) * N))
+    sheet.save(os.path.join(ROOT, 'img', 'sprites16.png'))
+    with open(os.path.join(ROOT, 'js', 'sprites16.js'), 'w') as f:
+        f.write('// tools/sprites16.py で自動生成。img/sprites16.png の番号（横16列）\n')
+        f.write('const SPRITE16 = {' + ', '.join(f"{n}: {k}" for k, (n, _) in enumerate(SPRITES)) + '};\n')
+
+if __name__ == '__main__':
+    main()

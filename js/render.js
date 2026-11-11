@@ -118,8 +118,10 @@ function draw() {
     const ix = ox + it.x * ts, iy = oy + it.y * ts, lit = vis.has(idx(it.x, it.y));
     ctx.globalAlpha = lit ? 1 : 0.5;
     groundShadow(ix, iy, ts, 0.24);
-    const sp = outlinedSprite(`i|${it.icon}|${it.col || ''}|${ts}`, ts, g, () => drawItem(it, 0, 0, ts, g, true));
-    ctx.drawImage(sp, ix - sp.pad, iy - sp.pad);
+    if (!drawSprite16(it.id, ix, iy, ts)) {
+      const sp = outlinedSprite(`i|${it.icon}|${it.col || ''}|${ts}`, ts, g, () => drawItem(it, 0, 0, ts, g, true));
+      ctx.drawImage(sp, ix - sp.pad, iy - sp.pad);
+    }
     ctx.globalAlpha = 1;
   }
 
@@ -129,7 +131,7 @@ function draw() {
     if (!vis.has(idx(e.x, e.y))) continue;
     const ex = Math.round(ox + eax * ts), ey = Math.round(oy + eay * ts);
     groundShadow(ex, ey, ts, 0.32);
-    if (!drawKenney(ENEMY_SPRITE[e.id], ex, ey, ts)) {                 // 素材があればそれを、なければ図形の仮絵（縁取りつき）
+    if (!drawSprite16(e.id, ex, ey, ts)) {                               // ドット絵があればそれを、なければ図形の仮絵（縁取りつき）
       const esp = outlinedSprite(`e|${e.id}|${ts}`, ts, g, () => drawEnemy(e, 0, 0, ts, g));
       ctx.drawImage(esp, ex - esp.pad, ey - esp.pad);
     }
@@ -216,17 +218,18 @@ function draw() {
   drawMinimap(cw);
 }
 
-// ===== Kenney「Tiny Dungeon」の素材（CC0、img/kenney_tiny_dungeon-LICENSE.txt） =====
-// 16×16ドットを、マス（24ドット）の中央・足元寄りにそのまま置く。輪郭は素材のもの（色を主人公と同じ黒に置き換え済み）なので縁取りは足さない
-const kenneyImg = new Image();
-kenneyImg.onload = () => { if (map) draw(); };
-kenneyImg.src = 'img/kenney_tiny_dungeon.png';
-const ENEMY_SPRITE = { slime: 108 };                                   // 素材の番号（12列×11段、左上から）
-function drawKenney(i, px, py, ts) {
-  if (i == null || !kenneyImg.complete || !kenneyImg.naturalWidth) return false;
+// ===== 敵とアイテムの16×16ドット絵（img/sprites16.png、tools/sprites16.py で生成） =====
+// Kenney「Tiny Dungeon」（CC0）と、同じ描き方で描き足した絵。輪郭は1ドットの黒で、絵に含まれているので縁取りは足さない
+// マス（24ドット）の中央・足元寄りに、16ドットのまま置く
+const sprites16 = new Image();
+sprites16.onload = () => { if (map) draw(); };
+sprites16.src = 'img/sprites16.png';
+function drawSprite16(name, px, py, ts) {
+  const i = SPRITE16[name];
+  if (i == null || !sprites16.complete || !sprites16.naturalWidth) return false;
   const u = ts / 24, s = Math.round(16 * u);
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(kenneyImg, (i % 12) * 16, Math.floor(i / 12) * 16, 16, 16, Math.round(px + 4 * u), Math.round(py + 6 * u), s, s);
+  ctx.drawImage(sprites16, (i % 16) * 16, Math.floor(i / 16) * 16, 16, 16, Math.round(px + 4 * u), Math.round(py + 6 * u), s, s);
   return true;
 }
 
