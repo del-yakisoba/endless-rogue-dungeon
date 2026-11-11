@@ -22,7 +22,7 @@ const ADVENTURER = { maxHp: 35, atk: 5, def: 0, st: 15, mp: 15 };
 // ボス階は10階と25階ごと。ボスを倒すと階段が現れ、降りるときに帰還か進撃かを選ぶ
 const isReturnFloor = f => f === 10 || f % 25 === 0;
 // ボス（型A：超強化モンスター）。その階で出る敵のうち一番新しい種類を強化する
-const BOSS = { hp: 4, atk: 1.3, def: 2, hit: 0.9 };
+const BOSS = { hp: 4, hpCut: 50, atk: 1.3, def: 2, hit: 0.9 };   // ボスのHP＝元の敵のHP×4から50引く
 const bossGold = f => 30 + f * 8;                             // 倒したときに手に入るゴールド
 const goldPile = (f, rng) => rng(5, 12) + f * 3;            // 床のゴールド1山の量
 const goldPilesPerFloor = rng => rng(1, 3);
