@@ -34,10 +34,11 @@ function showOverlay(mode) {
   $('codeBox').value = overCode; $('copyCode').textContent = 'コードをコピー';
   $('sosBtn').hidden = !(mode === 'over' && runActive);
   $('showOk').hidden = !(mode === 'menu' && rescueGoal && rescueGoal.done);
-  $('gridBtn').hidden = $('speedBtn').hidden = mode !== 'menu';             // 設定（tiles.js・options.js）                              // マス目の濃さ（tiles.js）
+  $('gridBtn').hidden = $('speedBtn').hidden = $('sfxBtn').hidden = mode !== 'menu';   // 設定はメニューのときだけ             // 設定（tiles.js・options.js）                              // マス目の濃さ（tiles.js）
   $('giveUp').hidden = mode !== 'menu'; $('giveUp').textContent = 'あきらめてタイトルへ';
   $('dbgBox').hidden = !(DEBUG && mode === 'menu');
   $('dbgKill').hidden = !enemies.some(e => e.boss);
+  $('dbgRescue').hidden = !(rescueGoal && !rescueGoal.done);
   $('dbgBossDoor').hidden = !(isReturnFloor(floor) && !bossLocked && enemies.some(e => e.boss));
   $('toTitle').hidden = !(mode === 'over' || mode === 'return' || mode === 'sos');
   $('toTitle').textContent = mode === 'over' && runActive ? `あきらめてタイトルへ（${player.gold}Gを失う）` : 'タイトルへ';

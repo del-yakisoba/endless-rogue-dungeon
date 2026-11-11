@@ -260,6 +260,13 @@ document.getElementById('dbgBossDoor').addEventListener('click', () => { hideOve
 document.getElementById('dbgLv').addEventListener('click', () => { debugLevelUp(5); showOverlay('menu'); });
 document.getElementById('dbgHeal').addEventListener('click', () => { player.hp = player.maxHp; player.st = player.maxSt; player.mp = player.maxMp; hideOverlay(); draw(); });
 document.getElementById('dbgKill').addEventListener('click', () => { const b = enemies.find(e => e.boss); hideOverlay(); if (b) killEnemy(b); draw(); saveRun(); });
+document.getElementById('dbgDie').addEventListener('click', () => { hideOverlay(); player.hp = 0; gameOver(); });
+// 救助先の階のその場所へ飛んで、着いたかを確かめる（ボス部屋なら、ボスを倒してから足踏みすると救助できる）
+document.getElementById('dbgRescue').addEventListener('click', () => {
+  const g = rescueGoal; if (!g) return;
+  if (floor !== g.floor) debugToFloor(g.floor); else hideOverlay();
+  player.x = g.x; player.y = g.y; computeVis(); endTurn(false);
+});
 document.getElementById('giveUp').addEventListener('click', () => {
   const b = document.getElementById('giveUp');
   if (!giveUpArmed) { giveUpArmed = true; b.textContent = `もう一度押すとあきらめる（${player.gold}Gは失う）`; return; }
