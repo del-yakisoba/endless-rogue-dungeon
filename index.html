@@ -23,6 +23,7 @@
       <span class="stat" id="turnStat">T <b id="turn">0</b></span>
       <span class="stat" id="ecountStat">敵 <b id="ecount">0</b></span>
       <span class="stat" id="seedStat">シード <b id="seedTxt"></b></span>
+      <span class="rtag" id="rescueTag" hidden></span>
     </div>
   </div>
   <div class="eqbar" id="eqbar" aria-label="装備"></div>
@@ -88,13 +89,21 @@
           <textarea id="waitCode" class="codebox" readonly hidden rows="4" aria-label="救助依頼コード"></textarea>
           <button id="dropWait" class="linkbtn" type="button">救助待ちをやめる</button>
         </div>
-        <button id="openRescue" type="button">救助に向かう（救助依頼コードを入れる）</button>
-        <div class="tgo" id="tGo" hidden>
-          <textarea id="sosInput" class="codebox" rows="3" placeholder="届いた「救助依頼」の文面をまるごと貼る" aria-label="救助依頼コード"></textarea>
-          <p class="tmsg" id="sosMsg" hidden></p>
-          <button id="goRescue" class="primary" type="button">救助に向かう（持ち込み品も持っていく）</button>
-          <p class="tnote">救助依頼と同じダンジョンを1階から攻略し、倒れたマスまでたどり着くと救助完了。ボス部屋で倒れた人は、ボスを倒してから。</p>
-        </div>
+        <button id="openRescue" class="rescuebtn" type="button"><span>✚</span>救助に向かう</button>
+      </section>
+      <section class="tsec rgo" id="goSec" hidden>
+        <div class="rbanner"><span class="rcross">✚</span><b>救助に向かう</b><small>倒れた冒険者を助けに行く</small></div>
+        <ol class="rsteps">
+          <li>届いた「救助依頼」の文面をまるごと貼る</li>
+          <li>その人と同じダンジョンを1階から攻略する</li>
+          <li>倒れたマス（赤い×印）にたどり着けば救助完了。ボス部屋で倒れた人は、ボスを倒してから</li>
+        </ol>
+        <textarea id="sosInput" class="codebox" rows="4" placeholder="ここに救助依頼の文面を貼る" aria-label="救助依頼コード"></textarea>
+        <div class="rpreview" id="sosPreview" hidden></div>
+        <p class="tmsg" id="sosMsg" hidden></p>
+        <p class="rcart" id="goCart"></p>
+        <button id="goRescue" class="rescuego" type="button" disabled>救助に出発</button>
+        <button id="closeRescue" type="button">戻る</button>
       </section>
       <section class="tsec" id="shopSec" hidden>
         <h3>ショップ <button id="closeShop" class="linkbtn" type="button">閉じる</button></h3>

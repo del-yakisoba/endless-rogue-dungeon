@@ -285,12 +285,14 @@ document.getElementById('descend').addEventListener('click', () => descend());
 document.getElementById('sosBtn').addEventListener('click', requestRescue);
 document.getElementById('copyCode').addEventListener('click', copyCode);
 document.getElementById('showOk').addEventListener('click', () => { overCode = okMessage(rescueGoal); showOverlay('rescued'); });
-document.getElementById('openRescue').addEventListener('click', () => { const el = document.getElementById('tGo'); el.hidden = !el.hidden; rescueArmed = false; rescueMsg('sosMsg'); });
+document.getElementById('openRescue').addEventListener('click', () => openRescueMode(true));
+document.getElementById('closeRescue').addEventListener('click', () => openRescueMode(false));
+document.getElementById('sosInput').addEventListener('input', () => { rescueArmed = false; rescueMsg('sosMsg'); renderSosPreview(); });
 document.getElementById('goRescue').addEventListener('click', () => {
   const r = startRescue(document.getElementById('sosInput').value);
-  if (r === 'confirm') rescueMsg('sosMsg', 'いま中断中の挑戦がある。もう一度押すと、それをあきらめて救助に向かう。');
+  if (r === 'confirm') { rescueMsg('sosMsg', 'いま中断中の挑戦がある。'); renderSosPreview(); }
   else if (r) rescueMsg('sosMsg', r);
-  else { document.getElementById('sosInput').value = ''; rescueMsg('sosMsg'); document.getElementById('tGo').hidden = true; }
+  else { document.getElementById('sosInput').value = ''; rescueMsg('sosMsg'); }
 });
 document.getElementById('reviveBtn').addEventListener('click', () => {
   const r = reviveFromWait(document.getElementById('okInput').value);

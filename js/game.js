@@ -71,7 +71,7 @@ function returnHome() {
 // ===== タイトル兼ショップ =====
 let diveArmed = false;
 function showTitle() {
-  diveArmed = false; runActive = false;
+  diveArmed = false; runActive = false; rescueMode = false;
   paused = true; cancelWalk(); stopRepeat(); closeInv(); closeTechPanel(); hideOverlay(); paused = true;
   document.getElementById('shopSec').hidden = true;   // ショップは入りたいときだけ開く
   renderTitle();

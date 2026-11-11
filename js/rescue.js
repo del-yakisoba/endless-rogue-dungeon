@@ -91,7 +91,7 @@ let rescueArmed = false;
 function startRescue(text) {
   const goal = parseSos(text); if (goal.err) return goal.err;
   if (hasSave() && !rescueArmed) { rescueArmed = true; return 'confirm'; }
-  clearSave(); rescueArmed = false;
+  clearSave(); rescueArmed = false; rescueMode = false;
   startDive(goal.seed);
   rescueGoal = goal;
   addLog(`救助に向かう：B${goal.floor}F${goal.boss ? 'のボス部屋' : ''}で冒険者が待っている。`);
@@ -149,13 +149,37 @@ async function copyCode() {
 }
 
 // ===== タイトルの「救助」欄 =====
-let dropWaitArmed = false;
+let dropWaitArmed = false, rescueMode = false;
+function openRescueMode(on) {
+  rescueMode = on; rescueArmed = false; rescueMsg('sosMsg');
+  renderTitle();
+  document.getElementById('title').scrollTop = 0;
+}
+// 貼った文面を読み取って、どこへ助けに行くのかを見せる
+function renderSosPreview() {
+  const $ = id => document.getElementById(id), text = $('sosInput').value.trim(), g = text ? parseSos(text) : null;
+  $('sosPreview').hidden = !text;
+  if (g && !g.err) $('sosPreview').innerHTML = `<span><b>B${g.floor}F${g.boss ? '・ボス部屋' : ''}</b> で冒険者が待っている</span><small>シード ${g.seed}</small>`;
+  else if (g) $('sosPreview').innerHTML = `<span class="bad">${g.err}</span>`;
+  $('sosPreview').classList.toggle('ok', !!(g && !g.err));
+  $('goRescue').disabled = !(g && !g.err);
+  $('goRescue').textContent = rescueArmed ? 'もう一度押すと、中断中の挑戦をあきらめて救助に出発' : g && !g.err ? `B${g.floor}F へ救助に出発` : '救助に出発';
+  const names = cart.items.map(id => shopType(id).name).concat(cart.sp ? [`SP+${cart.sp}`] : []);
+  $('goCart').textContent = `持ち込み：${names.length ? names.join('、') : 'なし'}（ショップは前の画面から）`;
+}
 function renderRescueTitle() {
   const $ = id => document.getElementById(id), w = peekWait();
   $('tWait').hidden = !w;
   // 救助待ちの間は、待つ以外のこと（新しく潜る・続きから・ショップ・救助に向かう）はできない
-  $('diveSec').hidden = $('openRescue').hidden = !!w;
-  if (w) $('shopSec').hidden = $('tGo').hidden = true;
+  if (w) rescueMode = false;
+  $('openRescue').hidden = !!w;
+  // 「救助に向かう」を押したら、救助に向かうためだけの画面にする
+  $('diveSec').hidden = !!w || rescueMode;
+  $('rescueSec').hidden = rescueMode;
+  if (w || rescueMode) $('shopSec').hidden = true;
+  $('goSec').hidden = !rescueMode;
+  $('title').classList.toggle('rescuing', rescueMode);
+  if (rescueMode) renderSosPreview();
   if (!w) $('waitCode').hidden = true;
   if (w) $('tWaitInfo').innerHTML = `B${w.sos.floor}F${w.sos.boss ? '（ボス部屋）' : ''}で救助を待っている。シード ${w.seed}・所持 ${w.player.gold}G・倒れた回数 ${w.player.deaths || 1}`;
   $('dropWait').textContent = dropWaitArmed ? `もう一度押すとあきらめる（${w ? w.player.gold : 0}Gを失い、届く救助も無駄になる）` : '救助待ちをやめて、最初からやり直す';

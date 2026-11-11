@@ -460,6 +460,10 @@ function updateBar() {
   const spb = document.getElementById('spBtn'); spb.hidden = !player.sp; spb.textContent = `SP ${player.sp}`;
   const skb = document.getElementById('skillBtn'); skb.classList.toggle('has-sp', player.sp > 0); document.getElementById('skillLabel').textContent = player.sp > 0 ? `スキル${player.sp}` : 'スキル';
   document.getElementById('seedTxt').textContent = seed;
+  const rt = document.getElementById('rescueTag'), going = !!(rescueGoal && !rescueGoal.done);  // 救助中（rescue.js）
+  rt.hidden = !rescueGoal; rt.textContent = going ? `✚ 救助 → B${rescueGoal.floor}F` : rescueGoal ? '✚ 救助済み' : '';
+  rt.classList.toggle('done', !going);
+  document.querySelector('.app').classList.toggle('rescuing', going);
   document.getElementById('turn').textContent = turn;
   document.getElementById('ecount').textContent = enemies.length;
   document.getElementById('hp').textContent = `${player.hp}/${player.maxHp}`;
