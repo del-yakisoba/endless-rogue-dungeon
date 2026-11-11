@@ -311,6 +311,9 @@ document.getElementById('showSos').addEventListener('click', () => {
   box.hidden = !box.hidden; box.value = sosMessage(w.sos);
   if (!box.hidden) { navigator.clipboard?.writeText(box.value).then(() => rescueMsg('okMsg', '救助依頼の文面をコピーした。'), () => { box.focus(); box.select(); }); }
 });
+// デバッグ：1台で救助を試す（救助待ちは消さずに、自分の救助依頼で救助に向かう／救助完了コードを入れる）
+document.getElementById('dbgSelfRescue').addEventListener('click', () => { const w = peekWait(); if (w) startRescue(sosCode(w.sos)); });
+document.getElementById('dbgOkCode').addEventListener('click', () => { const w = peekWait(); if (w) document.getElementById('okInput').value = okMessage(w.sos); });
 document.getElementById('dropWait').addEventListener('click', () => {
   if (!dropWaitArmed) { dropWaitArmed = true; renderRescueTitle(); return; }
   dropWaitArmed = false; clearWait(); renderTitle();
