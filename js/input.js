@@ -294,8 +294,7 @@ document.getElementById('goRescue').addEventListener('click', () => {
 });
 document.getElementById('reviveBtn').addEventListener('click', () => {
   const r = reviveFromWait(document.getElementById('okInput').value);
-  if (r === 'confirm') rescueMsg('okMsg', 'いま中断中の挑戦がある。もう一度押すと、それをあきらめて復活する。');
-  else if (r) rescueMsg('okMsg', r);
+  if (r) rescueMsg('okMsg', r);
   else { document.getElementById('okInput').value = ''; rescueMsg('okMsg'); }
 });
 document.getElementById('showSos').addEventListener('click', () => {

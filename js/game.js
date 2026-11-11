@@ -23,7 +23,7 @@ function showOverlay(mode) {
     menu: `いま B${floor}F・所持 ${player.gold}G${deaths}${goal}`,
     over: `B${floor}F・Lv${player.lv}・${turn}ターン　${rec}<br>救助を求めると、誰かが同じダンジョンを攻略してここまで来てくれれば、この場所から続けられる（${player.gold}Gも持ったまま）。<br>あきらめると、持っていた${player.gold}Gは失われる。`,
     return: `B${floor}F・Lv${player.lv}　${rec}<br><span class="record">${player.gold}G</span>を持ち帰った。（所持金 ${bank}G）${deaths}`,
-    sos: `下の文面を、救助してくれる人に送ろう。<br>救助完了コードが届いたら、タイトルの「救助」に入れると B${floor}F でよみがえる。<br>待っている間も、別の挑戦や救助に行ける。`,
+    sos: `下の文面を、救助してくれる人に送ろう。<br>救助完了コードが届いたら、タイトルの「救助」に入れると B${floor}F でよみがえる。<br>救助を待っている間は、新しく潜ることも救助に行くこともできない。待つのをやめると、最初からやり直しになる。`,
     rescued: `B${floor}F で倒れていた冒険者を救助した！<br>下の文面を、救助を待っている人に送ろう。<br>このまま探索を続けられる。`,
     choice: `帰還すると、持っている<span class="record">${player.gold}G</span>を持ち帰って挑戦を終える。<br>進撃すると先へ進むが、倒れたらゴールドは全部失う。`,
   }[mode];
@@ -32,7 +32,7 @@ function showOverlay(mode) {
   $('closeOver').textContent = mode === 'rescued' ? '探索を続ける' : 'ゲームに戻る';
   $('codeBox').hidden = $('copyCode').hidden = !(mode === 'sos' || mode === 'rescued');
   $('codeBox').value = overCode; $('copyCode').textContent = 'コードをコピー';
-  $('sosBtn').hidden = !(mode === 'over' && runActive); $('sosBtn').textContent = '救助を求める'; sosArmed = false;
+  $('sosBtn').hidden = !(mode === 'over' && runActive);
   $('showOk').hidden = !(mode === 'menu' && rescueGoal && rescueGoal.done);
   $('gridBtn').hidden = $('speedBtn').hidden = mode !== 'menu';             // 設定（tiles.js・options.js）                              // マス目の濃さ（tiles.js）
   $('giveUp').hidden = mode !== 'menu'; $('giveUp').textContent = 'あきらめてタイトルへ';

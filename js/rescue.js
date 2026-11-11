@@ -44,15 +44,13 @@ const okMessage = r => `【救助完了】エンドレスローグダンジョ�
 function loadDeaths() { try { return parseInt(localStorage.getItem(DEATHS_KEY), 10) || 0; } catch (_) { return 0; } }
 function addDeath() { try { localStorage.setItem(DEATHS_KEY, String(loadDeaths() + 1)); } catch (_) {} }
 
-// ===== 救助待ち（端末に1つだけ。中断セーブとは別に持つので、待っている間も別の挑戦ができる） =====
+// ===== 救助待ち（端末に1つだけ。待っている間は、待つ以外のことはできない） =====
 function peekWait() { try { return JSON.parse(localStorage.getItem(WAIT_KEY)); } catch (_) { return null; } }
 function clearWait() { try { localStorage.removeItem(WAIT_KEY); } catch (_) {} }
 
-let sosArmed = false;
 // 倒れた画面の「救助を求める」：倒れた瞬間の状態（装備・持ち物・ボスの残りHPなど）をそのまま凍結する
+// 救助待ちの間はほかの挑戦ができないので、救助待ちは常に1つだけ
 function requestRescue() {
-  const old = peekWait();
-  if (old && !sosArmed) { sosArmed = true; document.getElementById('sosBtn').textContent = `もう一度押すと、前の救助待ち（B${old.sos.floor}F）は消える`; return; }
   const sos = { seed, floor, x: player.x, y: player.y, boss: isReturnFloor(floor) && enemies.some(e => e.boss), id: newSeed() };
   const d = snapshotRun(); d.sos = sos; d.at = Date.now();
   try { localStorage.setItem(WAIT_KEY, JSON.stringify(d)); } catch (_) { addLog('保存できなかった…'); return; }
@@ -61,12 +59,9 @@ function requestRescue() {
 }
 
 // タイトルの「復活する」：救助完了コードを確かめて、倒れた場所でよみがえる
-let reviveArmed = false;
 function reviveFromWait(text) {
   const d = peekWait(); if (!d) return '救助待ちの冒険はない。';
   const err = checkOk(text, d.sos); if (err) return err;
-  if (hasSave() && !reviveArmed) { reviveArmed = true; return 'confirm'; }
-  reviveArmed = false;
   clearSave();
   applyRunData(d);
   player.hp = player.maxHp;
@@ -158,9 +153,12 @@ let dropWaitArmed = false;
 function renderRescueTitle() {
   const $ = id => document.getElementById(id), w = peekWait();
   $('tWait').hidden = !w;
+  // 救助待ちの間は、待つ以外のこと（新しく潜る・続きから・ショップ・救助に向かう）はできない
+  $('diveSec').hidden = $('openRescue').hidden = !!w;
+  if (w) $('shopSec').hidden = $('tGo').hidden = true;
   if (!w) $('waitCode').hidden = true;
   if (w) $('tWaitInfo').innerHTML = `B${w.sos.floor}F${w.sos.boss ? '（ボス部屋）' : ''}で救助を待っている。シード ${w.seed}・所持 ${w.player.gold}G・倒れた回数 ${w.player.deaths || 1}`;
-  $('dropWait').textContent = dropWaitArmed ? `もう一度押すと救助待ちをやめる（${w ? w.player.gold : 0}Gは失う）` : '救助待ちをやめる';
+  $('dropWait').textContent = dropWaitArmed ? `もう一度押すとあきらめる（${w ? w.player.gold : 0}Gを失い、届く救助も無駄になる）` : '救助待ちをやめて、最初からやり直す';
   $('tDeaths').textContent = loadDeaths();
 }
 function rescueMsg(id, msg) { const el = document.getElementById(id); el.textContent = msg || ''; el.hidden = !msg; }
