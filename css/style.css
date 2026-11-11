@@ -172,7 +172,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .seedform input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .seedform button { width: auto; padding: 8px 12px; font-size: 14px; }
 .side { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(30%, 104px); }
-.side .atk { width: 84%; }   /* 攻撃ボタンは一回り小さく */
+.side .atk { width: 72%; margin: 9px auto 7px; }   /* 攻撃ボタンは小さめに。金の縁（外側7px）が枠に被らないよう余白をとる */
 .bagrow { display: flex; gap: 6px; width: 100%; }
 .bag { flex: 1; min-width: 0; font-size: 13px; padding: 8px 0; }
 .skillbtn { white-space: nowrap; }
