@@ -36,6 +36,7 @@
 | `js/pfx.js` | エフェクトの再生と描画（攻撃・技・回復・レベルアップ・雷の杖・弱体・死の宣告・火傷） |
 | `img/hero.png` | 主人公のドット絵（24×24。横に8方向：下・上・左・右・左下・右下・左上・右上、縦に直立・歩きA・歩きB・痛っ）。`tools/hero_sprite.py` で生成 |
 | `img/sprites16.png`・`js/sprites16.js` | 敵とアイテムの16×16ドット絵と番号表。`tools/sprites16.py` で生成。[Kenney「Tiny Dungeon」](https://kenney.nl)（CC0、元画像は `img/src/`、ライセンスは `img/kenney_tiny_dungeon-LICENSE.txt`）を輪郭1ドットに加工したものと、同じ描き方で描き足した絵（薬草・巻物・技の書・防具・アクセサリー・骸骨兵など） |
+| `js/options.js` | 設定：ゲームスピード（ゆっくり／ふつう／はやい／一瞬）。マス目の濃さは `js/tiles.js` |
 | `js/game.js` | 新規ゲーム・階の生成・メニュー・タイトルとショップ |
 | `js/save.js` | 中断セーブ（毎ターン自動保存・続きから） |
 | `js/input.js` | 入力・ボタン・起動（最後に読み込む） |

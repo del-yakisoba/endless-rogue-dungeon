@@ -155,8 +155,10 @@ function chaseStep(e, tx, ty) {
 }
 
 // 敵の攻撃の見せ方：殴る敵が主人公へ踏み込み（ENEMY_LUNGE_MS で当たる）、少し間をあけて次の敵へ（ENEMY_ATTACK_MS）
-// 移動だけの敵はすぐ動く。0 にすると今まで通り一瞬で全員が動く（自動テスト用）
-let ENEMY_LUNGE_MS = 150, ENEMY_ATTACK_MS = 600;
+// 移動だけの敵はすぐ動く。ENEMY_ATTACK_MS を 0 にすると一瞬で全員が動く（ゲームスピード「一瞬」と自動テスト）
+// 実際の値はメニューのゲームスピードで決まる（options.js の applyGameSpeed）
+const ENEMY_LUNGE_BASE = 150, ENEMY_ATTACK_BASE = 600;
+let ENEMY_LUNGE_MS = ENEMY_LUNGE_BASE, ENEMY_ATTACK_MS = ENEMY_ATTACK_BASE, ENEMY_HOLD_MUL = 1;
 // 敵を1体ずつ動かす。攻撃する敵がいたら、そこで間をあけてから続きを動かし、全員が終わったら done() を呼ぶ
 function enemiesAct(done = () => {}) {
   const list = enemies.slice();
@@ -174,7 +176,7 @@ function enemiesAct(done = () => {}) {
       if (!enemies.includes(e)) continue;
       const r = enemyTurn(e);
       if (r === 'attack') {
-        const hold = ENEMY_ATTACK_MS ? Math.max(0, playerFxUntil - performance.now()) : 0;   // 主人公の攻撃の演出が落ち着くまで待つ
+        const hold = ENEMY_ATTACK_MS ? Math.max(0, playerFxUntil - performance.now()) * ENEMY_HOLD_MUL : 0;   // 主人公の攻撃の演出が落ち着くまで待つ
         wait(hold, () => { e.lunge = performance.now();             // 描画：主人公の方へ踏み込む
         wait(ENEMY_LUNGE_MS, () => {
           if (enemies.includes(e) && player.hp > 0) { e.tx = player.x; e.ty = player.y; enemyAttack(e); draw(); }
