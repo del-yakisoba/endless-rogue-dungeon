@@ -100,12 +100,18 @@ def draw(v):
     # 目・ハイライト・ほお・口
     ey=v.get('eyeDown',0); my=v.get('mouthDown',0)
     t=v.get('turn',0)                          # 斜め前：顔のパーツを向く側へ寄せ、奥のほっぺは隠れる
-    for ex,d in ((8+t,1),(15+t,-1)):
-        put(ex,9+ey,P['eye']); put(ex,10+ey,P['eye']); put(ex+d,10+ey,P['eye'])
-        put(ex+d,9+ey,hexc('#ffffff'))
+    if v.get('hurt'):                          # 痛っ：目を「＞＜」に、口を開ける
+        for ex,d in ((8+t,1),(15+t,-1)):
+            c=ex+(d if d>0 else 0)
+            put(c-1 if d>0 else c+1,9+ey,P['eye']); put(c,10+ey,P['eye']); put(c-1 if d>0 else c+1,11+ey,P['eye'])
+        put(11+t,12+my,P['mouth']); put(12+t,12+my,P['mouth'])
+    else:
+        for ex,d in ((8+t,1),(15+t,-1)):
+            put(ex,9+ey,P['eye']); put(ex,10+ey,P['eye']); put(ex+d,10+ey,P['eye'])
+            put(ex+d,9+ey,hexc('#ffffff'))
+        if not v.get('noMouth'): put(11,12+my,P['mouth'])
     put(7+t,11+ey,P['blush'])
     if not t: put(16,11+ey,P['blush'])
-    if not v.get('noMouth'): put(11,12+my,P['mouth'])
     if v.get('collar'):                       # 首元をマントの青でつなぐ（襟）
         for y in range(13,16):
             for x in range(N):
@@ -245,7 +251,7 @@ def back(st=0, turn=0, diagSword=False, ponyC=False):
     put(17,18,P['cloakS'])
     return outline(g)
 
-def side(eyeBack=1, st=0, bigRibbon=False):   # 右向き。左向きは左右反転。st：歩きのコマ
+def side(eyeBack=1, st=0, bigRibbon=False, hurt=False):   # 右向き。左向きは左右反転。st：歩きのコマ。hurt：痛っの顔
     g=canvas()
     def put(x,y,c):
         if 0<=x<N and 0<=y<N: g[y][x]=c
@@ -283,7 +289,8 @@ def side(eyeBack=1, st=0, bigRibbon=False):   # 右向き。左向きは左右�
             if g[y][x]==P['skin'] and y>=14: put(x,y,P['cloak'])
     # 目・ほお
     e=16-eyeBack
-    put(e,10,P['eye']); put(e,11,P['eye']); put(e-1,11,P['eye']); put(e-1,10,W_)
+    if hurt: put(e-1,10,P['eye']); put(e,11,P['eye']); put(e-1,12,P['eye']); put(e+1,13,P['mouth'])   # 「＞」の目と開いた口
+    else: put(e,10,P['eye']); put(e,11,P['eye']); put(e-1,11,P['eye']); put(e-1,10,W_)
     put(e-2,12,P['blush']); put(e-3,12,P['blush'])   # ほっぺは目より後頭部側に横2ドット
     # ポニーテール（後ろへ）
     for y in range(4,14):
@@ -310,8 +317,8 @@ def side(eyeBack=1, st=0, bigRibbon=False):   # 右向き。左向きは左右�
 DIAG_SWORD=True
 
 def sheet(diag_sword=None):
-    """img/hero.png：24x24。横に8つ（下・上・左・右・左下・右下・左上・右上）、縦に3段（直立・歩きA・歩きB）"""
-    out=Image.new('RGBA',(N*8,N*3),(0,0,0,0))
+    """img/hero.png：24x24。横に8つ（下・上・左・右・左下・右下・左上・右上）、縦に4段（直立・歩きA・歩きB・痛っ）"""
+    out=Image.new('RGBA',(N*8,N*4),(0,0,0,0))
     for row,st in enumerate((0,1,-1)):
         pc=HERO.get('ponyC',False)
         fr=draw(dict(HERO,step=st)); bk=back(st,0,False,pc); rt=side(1,st,pc); lf=rt.transpose(Image.FLIP_LEFT_RIGHT)
@@ -319,6 +326,11 @@ def sheet(diag_sword=None):
         dr=draw(dict(HERO,step=st,turn=1,diagSword=ds)); dl=dr.transpose(Image.FLIP_LEFT_RIGHT)   # 右下・左下
         ur=back(st,1,ds,pc); ul=ur.transpose(Image.FLIP_LEFT_RIGHT)                                  # 右上・左上
         for i,im in enumerate((fr,bk,lf,rt,dl,dr,ul,ur)): out.paste(im,(i*N,row*N))
+    # 4段目：痛っ（顔が見える向きだけ表情を変える。背中側はそのまま）
+    pc=HERO.get('ponyC',False); ds=DIAG_SWORD if diag_sword is None else diag_sword
+    fr=draw(dict(HERO,hurt=True)); rt=side(1,0,pc,True); dr=draw(dict(HERO,turn=1,diagSword=ds,hurt=True)); ur=back(0,1,ds,pc)
+    for i,im in enumerate((fr,back(0,0,False,pc),rt.transpose(Image.FLIP_LEFT_RIGHT),rt,dr.transpose(Image.FLIP_LEFT_RIGHT),dr,ur.transpose(Image.FLIP_LEFT_RIGHT),ur)):
+        out.paste(im,(i*N,3*N))
     return out
 
 if __name__=='__main__':

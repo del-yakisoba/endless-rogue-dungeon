@@ -57,6 +57,16 @@ heroImg.onload = () => { if (typeof draw === 'function' && map) draw(); };
 heroImg.src = 'img/hero.png';
 // 歩き：1歩ごとに左右の足を交互に出し、少しして直立に戻す（img/hero.png の2段目・3段目）
 const HERO_STEP_MS = 170;
+// 被ダメージ：痛っの顔（img/hero.png の4段目）を少し見せる。大ダメージ（最大HPの20%以上）のときは画面も揺らす
+const HERO_HURT_MS = 380, SHAKE_MS = 260, BIG_HIT = 0.2;
+let heroHurtT = -1e9, shakeUntil = 0;
+function heroHurt(d) {
+  const now = performance.now();
+  heroHurtT = now;
+  if (d >= player.maxHp * BIG_HIT) { shakeUntil = now + SHAKE_MS; moveAnimUntil = Math.max(moveAnimUntil, shakeUntil); }
+  moveAnimUntil = Math.max(moveAnimUntil, now + HERO_HURT_MS);
+  if (!fxRaf) fxRaf = requestAnimationFrame(fxLoop);
+}
 // img/hero.png の列：下・上・左・右・左下・右下・左上・右上
 const HERO_COL = { '0,1': 0, '0,-1': 1, '-1,0': 2, '1,0': 3, '-1,1': 4, '1,1': 5, '-1,-1': 6, '1,-1': 7 };
 let heroStepT = -1e9, heroStepAlt = false;
@@ -78,7 +88,11 @@ function draw() {
   const ts = Math.floor(cw / VIEW_TILES);
   const now = performance.now();
   const [plx, ply] = animPos(player, now);                              // カメラは主人公の見た目の位置についていく
-  const ox = Math.round(cw / 2 - (plx + 0.5) * ts), oy = Math.round(ch / 2 - (ply + 0.5) * ts);
+  let ox = Math.round(cw / 2 - (plx + 0.5) * ts), oy = Math.round(ch / 2 - (ply + 0.5) * ts);
+  if (now < shakeUntil) {                                               // 大ダメージの揺れ：だんだん小さく
+    const k = (shakeUntil - now) / SHAKE_MS, amp = ts * 0.12 * k;
+    ox += Math.round((Math.random() * 2 - 1) * amp); oy += Math.round((Math.random() * 2 - 1) * amp);
+  }
   const x0 = Math.max(0, Math.floor(-ox / ts)), x1 = Math.min(W - 1, Math.ceil((cw - ox) / ts));
   const y0 = Math.max(0, Math.floor(-oy / ts)), y1 = Math.min(H - 1, Math.ceil((ch - oy) / ts));
   const g = Math.max(1, Math.round(ts / 24));
@@ -191,7 +205,8 @@ function draw() {
   if (heroImg.complete && heroImg.naturalWidth) {                      // 主人公のドット絵（24x24、正面・背面・左・右）
     ctx.imageSmoothingEnabled = false;
     const fr = HERO_COL[player.dir.join(',')] ?? 0;                     // 向きごとの列（8方向）
-    const row = performance.now() - heroStepT < HERO_STEP_MS ? (heroStepAlt ? 1 : 2) : 0; // 歩いた直後は足を出したコマ
+    const tnow = performance.now();
+    const row = tnow - heroHurtT < HERO_HURT_MS ? 3 : tnow - heroStepT < HERO_STEP_MS ? (heroStepAlt ? 1 : 2) : 0; // 痛っ＞歩いた直後は足を出したコマ＞直立
     const bob = row ? -Math.round(ts / 24) : 0;                         // 一歩ごとに体ごと1ドット弾む
     ctx.drawImage(heroImg, fr * 24, row * 24, 24, 24, Math.round(ox + plx * ts), Math.round(oy + ply * ts) + bob, ts, ts);
   } else {                                                              // 読み込み前は今までの丸と@

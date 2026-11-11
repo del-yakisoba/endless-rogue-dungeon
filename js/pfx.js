@@ -93,6 +93,12 @@ function fxHeal(kind) {
   else if (kind === 'stmp') spawnPfx(F.collectBurst, x, y, { palette: PAL_MANA, light: 0.9 }, [0, -32]);
   else spawnPfx(F.heartPickup, x, y, {}, [0, -19], { life: HEART_MS });
 }
+// 被ダメージ：殴ってきた敵の方向から主人公へ火花
+function fxHurt(e) {
+  if (!PFX_ON) return;
+  const aim = Math.atan2(player.y - e.y, player.x - e.x);
+  spawnPfx(PixelFX.FX.hitSpark, player.x + 0.5, player.y + 0.5, { aim, height: 6, light: 0.8 }, [0, -6]);
+}
 function fxLevelUp() { if (PFX_ON) spawnPfx(PixelFX.FX.powerStar, player.x + 0.5, player.y - 0.3, { light: 0.9 }, [0, -25], { life: 1200 }); } // 頭上に星
 function fxZap(e) { if (PFX_ON) spawnPfx(PixelFX.FX.zapHit, e.x + 0.5, e.y + 0.5, { light: 0.9 }, [0, 0]); }       // 雷が落ちたマス
 function fxWeak(e) { if (PFX_ON) spawnPfx(PixelFX.FX.hexSigil, e.x + 0.5, e.y + 0.5, { light: 0.8 }, [0, -47], { life: 900 }); }   // 弱体

@@ -126,6 +126,7 @@ function reduceDamage(d) {
 }
 // HPを減らす。倒れるときは 不屈・延命（各階）→ 不死鳥・再起（1回の挑戦で1度）の順に踏みとどまる
 function hurtPlayer(d) {
+  if (d > 0) heroHurt(d);                                                        // 痛っの顔・大ダメージで揺れ（render.js）
   player.hp = Math.max(0, player.hp - d);
   if (player.hp > 0) return;
   if (player.guts > 0) { player.guts--; player.hp = 1; addLog('不屈！　HP1で踏みとどまった。'); popup(player.x, player.y, '不屈', COL.accent); return; }
@@ -160,7 +161,7 @@ function enemyAttack(e) {
   if (e.eq.bracelet) { d += eAcc(e, 'bracelet'); eWear(e, 'bracelet'); }
   if (player.eq.belt) { d = Math.max(1, d - accVal('belt')); wear('belt'); } // 守りのベルト
   d = reduceDamage(d);
-  popup(player.x, player.y, d, COL.hp);
+  popup(player.x, player.y, d, COL.hp); fxHurt(e);                                // 殴ってきた方向から火花（pfx.js）
   addLog(`${e.name}の攻撃。${d}のダメージを受けた。`);
   hurtPlayer(d);
   ARMOR_SLOTS.forEach(k => { if (!chance(0.1 * R('w_def2'))) wear(k); }); // 防具は被弾ごとに全部位の耐久が減る（頑丈で減らないことも）
