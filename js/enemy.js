@@ -154,32 +154,60 @@ function chaseStep(e, tx, ty) {
   e.x = nx; e.y = ny; slideOnIce(e, sx, sy); return true;
 }
 
-function enemiesAct() {
-  for (const e of enemies) {
-    e.bag = e.bag || []; e.eq = e.eq || {};
-    if (e.boss && !e.awake) continue;                               // ボスはボス部屋に入るまで動かない
-    if (e.slow && (e.rest = !e.rest)) continue;                   // 鈍足：1ターンおきに休む
-    if (e.eq.pendant && turn % REGEN_TURNS === 0 && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + 1 + eAcc(e, 'pendant')); eWear(e, 'pendant'); }
-    if (enemyHeal(e)) continue;
-    const dx = Math.sign(player.x - e.x), dy = Math.sign(player.y - e.y);
-    const adjacent = cheb(e.x, e.y, player.x, player.y) === 1 && canStep(e.x, e.y, dx, dy);
-    if (!adjacent && enemyZap(e)) { if (player.hp <= 0) return; continue; }
-    if (adjacent) {
-      e.tx = player.x; e.ty = player.y;
-      enemyAttack(e);
-      if (player.hp <= 0) return;
-      continue;
+// 敵の攻撃の見せ方：殴る敵が主人公へ踏み込み（ENEMY_LUNGE_MS で当たる）、少し間をあけて次の敵へ（ENEMY_ATTACK_MS）
+// 移動だけの敵はすぐ動く。0 にすると今まで通り一瞬で全員が動く（自動テスト用）
+let ENEMY_LUNGE_MS = 110, ENEMY_ATTACK_MS = 420;
+// 敵を1体ずつ動かす。攻撃する敵がいたら、そこで間をあけてから続きを動かし、全員が終わったら done() を呼ぶ
+function enemiesAct(done = () => {}) {
+  const list = enemies.slice();
+  let i = 0;
+  const wait = (ms, next) => {
+    if (!ENEMY_ATTACK_MS) { next(); return; }
+    enemyBusy = true; moveAnimUntil = Math.max(moveAnimUntil, performance.now() + ms);
+    if (!fxRaf) fxRaf = requestAnimationFrame(fxLoop);
+    setTimeout(next, ms);
+  };
+  const finish = () => { enemyBusy = false; done(); };
+  const step = () => {
+    while (i < list.length) {
+      const e = list[i++];
+      if (!enemies.includes(e)) continue;
+      const r = enemyTurn(e);
+      if (r === 'attack') {
+        e.lunge = performance.now();                                 // 描画：主人公の方へ踏み込む
+        wait(ENEMY_LUNGE_MS, () => {
+          if (enemies.includes(e) && player.hp > 0) { e.tx = player.x; e.ty = player.y; enemyAttack(e); draw(); }
+          if (player.hp <= 0) { finish(); return; }
+          wait(ENEMY_ATTACK_MS - ENEMY_LUNGE_MS, step);
+        });
+        return;
+      }
+      if (r === 'zap') { draw(); if (player.hp <= 0) { finish(); return; } wait(ENEMY_ATTACK_MS, step); return; }
     }
-    if (e.boss) { chaseStep(e, player.x, player.y); continue; }   // 目覚めたボスはどこまでも追いかける
-    if (e.erratic && Math.random() < 0.4) { wander(e); enemyPickUp(e); continue; } // ふらふら移動（隣にいるときは必ず攻撃）
-    // 見えている間は追跡を続け、見失っても CHASE_TURNS ターンはプレイヤーの居場所に向かう
-    if (seenBy(e)) e.chase = CHASE_TURNS; else if (e.chase > 0) e.chase--;
-    if (e.chase > 0) {
-      chaseStep(e, player.x, player.y);
-    } else {
-      const want = (e.gear || e.uses) ? findGear(e) : null;   // プレイヤーを追っていないときは、近くの装備を拾いに行く
-      if (want) stepToward(e, want.x, want.y); else wander(e);
-    }
-    enemyPickUp(e);
+    finish();
+  };
+  step();
+}
+// 敵1体の番。'attack'（隣から殴る。実際の攻撃は enemiesAct が少し遅らせて行う）、'zap'（雷を振った）、それ以外は移動など
+function enemyTurn(e) {
+  e.bag = e.bag || []; e.eq = e.eq || {};
+  if (e.boss && !e.awake) return;                                   // ボスはボス部屋に入るまで動かない
+  if (e.slow && (e.rest = !e.rest)) return;                        // 鈍足：1ターンおきに休む
+  if (e.eq.pendant && turn % REGEN_TURNS === 0 && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + 1 + eAcc(e, 'pendant')); eWear(e, 'pendant'); }
+  if (enemyHeal(e)) return;
+  const dx = Math.sign(player.x - e.x), dy = Math.sign(player.y - e.y);
+  const adjacent = cheb(e.x, e.y, player.x, player.y) === 1 && canStep(e.x, e.y, dx, dy);
+  if (!adjacent && enemyZap(e)) return 'zap';
+  if (adjacent) return 'attack';
+  if (e.boss) { chaseStep(e, player.x, player.y); return; }        // 目覚めたボスはどこまでも追いかける
+  if (e.erratic && Math.random() < 0.4) { wander(e); enemyPickUp(e); return; } // ふらふら移動（隣にいるときは必ず攻撃）
+  // 見えている間は追跡を続け、見失っても CHASE_TURNS ターンはプレイヤーの居場所に向かう
+  if (seenBy(e)) e.chase = CHASE_TURNS; else if (e.chase > 0) e.chase--;
+  if (e.chase > 0) {
+    chaseStep(e, player.x, player.y);
+  } else {
+    const want = (e.gear || e.uses) ? findGear(e) : null;           // プレイヤーを追っていないときは、近くの装備を拾いに行く
+    if (want) stepToward(e, want.x, want.y); else wander(e);
   }
+  enemyPickUp(e);
 }

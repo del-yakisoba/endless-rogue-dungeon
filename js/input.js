@@ -80,7 +80,7 @@ const techBarEl = document.getElementById('techBar');
 techBarEl.addEventListener('pointerdown', e => {
   const b = e.target.closest('button[data-tb]'); if (!b) return;
   e.preventDefault();
-  if (dead || paused || b.disabled) return;
+  if (dead || paused || enemyBusy || b.disabled) return;
   stopRepeat(); cancelWalk();
   if (pendingAim) finishAim();                                       // アイテムの方向選択中なら取り消す
   const id = b.dataset.tb;
@@ -136,6 +136,7 @@ function startWalk(tx, ty) {
   if (!path) { addLog('そこへは行けない。'); return; }
   walkTarget = { x: tx, y: ty };
   const stepOnce = () => {
+    if (enemyBusy) return;                                // 敵の攻撃を見せている間は待つ
     const k = path.shift();
     const dx = (k % W) - player.x, dy = ((k / W) | 0) - player.y;
     act(dx, dy);

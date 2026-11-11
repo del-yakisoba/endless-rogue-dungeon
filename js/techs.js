@@ -77,7 +77,7 @@ function useTech(id, dir) {
 // ===== 技パネル：4つの技から選ぶ／技の書で5つ目を覚えるときに忘れる技を選ぶ =====
 let techMode = null;
 function openTechPanel() {
-  if (dead) return;
+  if (dead || enemyBusy) return;
   cancelWalk(); stopRepeat();
   techMode = 'use'; paused = true;
   renderTechPanel();

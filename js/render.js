@@ -143,7 +143,12 @@ function draw() {
   for (const e of enemies) {
     const [eax, eay] = animPos(e, now);
     if (!vis.has(idx(e.x, e.y))) continue;
-    const ex = Math.round(ox + eax * ts), ey = Math.round(oy + eay * ts);
+    let ex = Math.round(ox + eax * ts), ey = Math.round(oy + eay * ts);
+    if (e.lunge) {                                                       // 攻撃：主人公の方へ踏み込んで戻る
+      const p = (performance.now() - e.lunge) / (ENEMY_LUNGE_MS * 2.2);
+      if (p >= 1) e.lunge = 0;
+      else { const k = Math.sin(Math.min(1, p) * Math.PI) * 0.38; ex += Math.round(Math.sign(player.x - e.x) * ts * k); ey += Math.round(Math.sign(player.y - e.y) * ts * k); }
+    }
     groundShadow(ex, ey, ts, 0.32);
     if (!drawSprite16(e.id, ex, ey, ts)) {                               // ドット絵があればそれを、なければ図形の仮絵（縁取りつき）
       const esp = outlinedSprite(`e|${e.id}|${ts}`, ts, g, () => drawEnemy(e, 0, 0, ts, g));

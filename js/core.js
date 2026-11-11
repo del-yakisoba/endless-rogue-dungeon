@@ -4,6 +4,7 @@
 // ===== 状態 =====
 let map, roomOf, rooms, seen, vis, player, enemies, items, turn, logs, floor, stairs, dead, seed, best, newRecord, paused = false;
 let fx = []; // ダメージ表示
+let enemyBusy = false; // 敵の攻撃を順番に見せている間は true（その間は操作を受け付けない）
 
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1)); // プレイ中の乱数（戦闘・徘徊）
 

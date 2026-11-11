@@ -4,6 +4,7 @@
 // ===== プレイヤーの行動 =====
 let interrupt = false;
 function act(dx, dy) {
+  if (enemyBusy) return;                 // 敵の攻撃を見せている間は受け付けない（interrupt はそのまま残して連続移動を止める）
   interrupt = false;
   if (dead || paused) return;
   if (dx || dy) {
@@ -19,6 +20,7 @@ function act(dx, dy) {
 
 // 攻撃ボタン：指定方向に攻撃。敵がいなければ空振り（1ターン消費）
 function attack(dx, dy) {
+  if (enemyBusy) return;
   interrupt = false;
   if (dead || paused) return;
   cancelWalk();
@@ -253,6 +255,7 @@ function startTechAim(id) {
   draw();
 }
 function resolveAim(dx, dy) {
+  if (enemyBusy) return;
   const pa = pendingAim; finishAim();
   if (dx || dy) player.dir = [dx, dy];
   if (pa.kind === 'tech') { useTech(pa.id, player.dir); endTurn(false); return; }
