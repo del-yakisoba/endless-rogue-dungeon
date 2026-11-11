@@ -157,7 +157,7 @@ function chaseStep(e, tx, ty) {
 // 敵の攻撃の見せ方：殴る敵が主人公へ踏み込み（ENEMY_LUNGE_MS で当たる）、少し間をあけて次の敵へ（ENEMY_ATTACK_MS）
 // 移動だけの敵はすぐ動く。ENEMY_ATTACK_MS を 0 にすると一瞬で全員が動く（ゲームスピード「一瞬」と自動テスト）
 // 実際の値はメニューのゲームスピードで決まる（options.js の applyGameSpeed）
-const ENEMY_LUNGE_BASE = 150, ENEMY_ATTACK_BASE = 600;
+const ENEMY_LUNGE_BASE = 150, ENEMY_ATTACK_BASE = 500;
 let ENEMY_LUNGE_MS = ENEMY_LUNGE_BASE, ENEMY_ATTACK_MS = ENEMY_ATTACK_BASE, ENEMY_HOLD_MUL = 1;
 // 敵を1体ずつ動かす。攻撃する敵がいたら、そこで間をあけてから続きを動かし、全員が終わったら done() を呼ぶ
 function enemiesAct(done = () => {}) {
