@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="css/style.css">
 
 <div class="app">
+  <div class="pvbar" id="pvBar" hidden><span id="pvName"></span><button id="pvNext" type="button">次へ</button><button id="pvEnd" type="button">終わる</button></div>
   <div class="bar">
     <div class="bar-row">
       <span class="floor" id="floor">B1F</span>
@@ -97,14 +98,11 @@
           </div>
         </div>
         <button id="openRescue" class="rescuebtn" type="button"><span>✚</span>救助に向かう</button>
+        <button id="dbgPreview" class="linkbtn" type="button" hidden>デバッグ：救助の画面を順に見る</button>
       </section>
       <section class="tsec rgo" id="goSec" hidden>
         <div class="rbanner"><span class="rcross">✚</span><b>救助に向かう</b><small>倒れた冒険者を助けに行く</small></div>
-        <ol class="rsteps">
-          <li>届いた「救助依頼」の文面をまるごと貼る</li>
-          <li>その人と同じダンジョンを1階から攻略する</li>
-          <li>倒れたマス（赤い×印）にたどり着けば救助完了。ボス部屋で倒れた人は、ボスを倒してから</li>
-        </ol>
+        <p class="rsteps">届いた「救助依頼」の文面をまるごと貼る</p>
         <textarea id="sosInput" class="codebox" rows="4" placeholder="ここに救助依頼の文面を貼る" aria-label="救助依頼コード"></textarea>
         <div class="rpreview" id="sosPreview" hidden></div>
         <p class="tmsg" id="sosMsg" hidden></p>

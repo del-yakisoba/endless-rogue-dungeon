@@ -314,6 +314,17 @@ document.getElementById('showSos').addEventListener('click', () => {
 // デバッグ：1台で救助を試す（救助待ちは消さずに、自分の救助依頼で救助に向かう／救助完了コードを入れる）
 document.getElementById('dbgSelfRescue').addEventListener('click', () => { const w = peekWait(); if (w) startRescue(sosCode(w.sos)); });
 document.getElementById('dbgOkCode').addEventListener('click', () => { const w = peekWait(); if (w) document.getElementById('okInput').value = okMessage(w.sos); });
+document.getElementById('dbgPreview').addEventListener('click', startPreview);
+document.getElementById('pvNext').addEventListener('click', () => { pvStep = (pvStep + 1) % PREVIEWS.length; showPreview(); });
+document.getElementById('pvEnd').addEventListener('click', endPreview);
+// 確認中は、上のバー以外のボタンを効かなくする
+document.addEventListener('click', e => {
+  if (!previewing || e.target.closest('#pvBar')) return;
+  if (e.target.closest('button')) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+for (const ev of ['pointerdown', 'touchstart', 'mousedown']) document.addEventListener(ev, e => {
+  if (previewing && !e.target.closest('#pvBar, textarea')) e.stopImmediatePropagation();   // 十字キー・マップのタップも止める
+}, true);
 document.getElementById('dropWait').addEventListener('click', () => {
   if (!dropWaitArmed) { dropWaitArmed = true; renderRescueTitle(); return; }
   dropWaitArmed = false; clearWait(); renderTitle();

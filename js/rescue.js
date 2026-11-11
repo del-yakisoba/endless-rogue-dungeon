@@ -171,7 +171,8 @@ function renderSosPreview() {
   $('goCart').textContent = `持ち込み：${names.length ? names.join('、') : 'なし'}（ショップは前の画面から）`;
 }
 function renderRescueTitle() {
-  const $ = id => document.getElementById(id), w = peekWait();
+  const $ = id => document.getElementById(id), w = previewWait || peekWait();
+  $('dbgPreview').hidden = !DEBUG;
   $('tWait').hidden = !w;
   // 救助待ちの間は、待つ以外のこと（新しく潜る・続きから・ショップ・救助に向かう）はできない
   if (w) rescueMode = false;
@@ -190,3 +191,32 @@ function renderRescueTitle() {
   $('tDeaths').textContent = loadDeaths();
 }
 function rescueMsg(id, msg) { const el = document.getElementById(id); el.textContent = msg || ''; el.hidden = !msg; }
+
+// ===== デバッグ：救助まわりの画面を、ボタン1つで順に見る =====
+// 見ている間は画面のボタンを押しても何も起きない（保存データは変えない）。上のバーの「次へ」「終わる」だけ効く
+let previewing = false, previewWait = null, pvStep = 0, pvSaved = null;
+const PV_SOS = { seed: 'SAMPLE', floor: 12, x: 0, y: 0, boss: false, id: 'PREVW1' };
+const PREVIEWS = [
+  ['倒れた画面', () => { hideTitle(); runActive = true; showOverlay('over'); runActive = false; }],
+  ['救助を求めた', () => { hideTitle(); overCode = sosMessage(PV_SOS); showOverlay('sos'); }],
+  ['救助待ちのタイトル', () => { hideOverlay(); previewWait = { sos: PV_SOS, seed: PV_SOS.seed, player: { gold: 123, deaths: 1 } }; renderTitle(); document.getElementById('title').hidden = false; paused = true; }],
+  ['救助に向かう', () => { previewWait = null; rescueMode = true; document.getElementById('sosInput').value = sosMessage({ ...PV_SOS, boss: true, floor: 10 }); renderTitle(); document.getElementById('title').hidden = false; }],
+  ['救助中のゲーム画面', () => { rescueMode = false; hideTitle(); hideOverlay(); rescueGoal = { seed, floor, x: player.x + 2, y: player.y, boss: false, id: 'PREVW1', done: false }; paused = true; draw(); }],
+  ['救助成功', () => { rescueGoal = null; overCode = okMessage(PV_SOS); showOverlay('rescued'); }],
+];
+function startPreview() {
+  PV_SOS.floor = floor; PV_SOS.seed = seed;   // 画面の文章（いまの階）と見本のコードをそろえる
+  previewing = true; pvStep = 0; pvSaved = { goal: rescueGoal, input: document.getElementById('sosInput').value };
+  document.getElementById('pvBar').hidden = false; showPreview();
+}
+function showPreview() {
+  const [name, fn] = PREVIEWS[pvStep];
+  document.getElementById('pvName').textContent = `確認 ${pvStep + 1}/${PREVIEWS.length}：${name}`;
+  fn(); draw();
+}
+function endPreview() {
+  previewing = false; previewWait = null; rescueMode = false;
+  rescueGoal = pvSaved.goal; document.getElementById('sosInput').value = pvSaved.input;
+  document.getElementById('pvBar').hidden = true;
+  hideOverlay(); showTitle(); draw();
+}
