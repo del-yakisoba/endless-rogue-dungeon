@@ -333,7 +333,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .techbar .tb-empty { border-radius: 6px; }
 /* 救助：コードの表示・入力 */
 .codebox {
-  width: min(100%, 320px); font: inherit; font-size: 13px; line-height: 1.5; padding: 8px 10px; border-radius: 6px; resize: none;
+  box-sizing: border-box; display: block; width: min(100%, 320px); font: inherit; font-size: 13px; line-height: 1.5; padding: 8px 10px; border-radius: 6px; resize: none;
   background: var(--bg); color: var(--fg); border: 1px solid var(--line); -webkit-user-select: text; user-select: text; word-break: break-all;
 }
 .title .codebox { width: 100%; font-size: 16px; }   /* iPhoneで入力時に拡大されないよう16px */
@@ -354,7 +354,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .rbanner .rcross { font-size: 28px; line-height: 1; }
 .rbanner b { font-weight: normal; font-size: 22px; letter-spacing: 0.1em; }
 .rbanner small { color: var(--muted); font-size: 13px; }
-.rsteps { margin: 0; padding-left: 1.4em; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.rsteps { margin: 0; padding-left: 2.2em; color: var(--muted); font-size: 13px; line-height: 1.6; }
 .rgo .codebox { border-color: var(--rescue); }
 .rgo .codebox:focus-visible { outline-color: var(--rescue); }
 .rpreview { border: 1px dashed var(--line); border-radius: 8px; padding: 10px; font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
