@@ -6,18 +6,24 @@
 
 <div class="app">
   <div class="bar">
-    <span class="floor" id="floor">B1F</span>
-    <span class="stat">Lv<b id="lv">1</b></span>
-    <button id="spBtn" class="sp" type="button" hidden>SP 0</button>
-    <span class="hp">HP <b id="hp">30/30</b><span class="hpbar"><i id="hpbar" style="width:100%"></i></span></span>
-    <span class="hp">ST <b id="st">20/20</b><span class="hpbar sm"><i id="stbar" class="stfill" style="width:100%"></i></span></span>
-    <span class="hp">MP <b id="mp">10/10</b><span class="hpbar sm"><i id="mpbar" class="mpfill" style="width:100%"></i></span></span>
-    <span class="stat">G <b id="gold">0</b></span>
-    <span class="stat">最高 <b id="best">B1F</b></span>
-    <button id="menuBtn" type="button" aria-label="メニュー">≡</button>
-    <span class="stat" id="turnStat">T <b id="turn">0</b></span>
-    <span class="stat" id="ecountStat">敵 <b id="ecount">0</b></span>
-    <span class="stat" id="seedStat">シード <b id="seedTxt"></b></span>
+    <div class="bar-row">
+      <span class="floor" id="floor">B1F</span>
+      <span class="stat">Lv<b id="lv">1</b></span>
+      <button id="spBtn" class="sp" type="button" hidden>SP 0</button>
+      <span class="stat gold">G <b id="gold">0</b></span>
+      <button id="menuBtn" type="button" aria-label="メニュー">≡</button>
+    </div>
+    <div class="bar-row gauges">
+      <div class="gauge hpg"><i id="hpbar" style="width:100%"></i><span>HP <b id="hp">30/30</b></span></div>
+      <div class="gauge"><i id="stbar" class="stfill" style="width:100%"></i><span>ST <b id="st">20/20</b></span></div>
+      <div class="gauge"><i id="mpbar" class="mpfill" style="width:100%"></i><span>MP <b id="mp">10/10</b></span></div>
+    </div>
+    <div class="bar-row sub">
+      <span class="stat">最高 <b id="best">B1F</b></span>
+      <span class="stat" id="turnStat">T <b id="turn">0</b></span>
+      <span class="stat" id="ecountStat">敵 <b id="ecount">0</b></span>
+      <span class="stat" id="seedStat">シード <b id="seedTxt"></b></span>
+    </div>
   </div>
   <div class="eqbar" id="eqbar" aria-label="装備"></div>
   <div class="stage" id="stage">

@@ -149,16 +149,18 @@ function renderEquip() {
 }
 
 // 常に見える装備バー：部位ごとの耐久を色で表示し、壊れた部位は装備画面を開くまで赤く残す
+// 装備欄で、空いている部位に見本として出す絵
+const SLOT_SAMPLE = { weapon: 'sword', shield: 'wshield', head: 'lhat', body: 'lbody', legs: 'llegs', feet: 'lboots', pendant: 'pend', bracelet: 'brace', belt: 'belt', anklet: 'ankle' };
 function renderEqBar() {
   const chip = sl => {
     const it = player.eq[sl.key], broken = brokenSlots.has(sl.key);
     const bar = it ? `<i><b class="${durClass(it)}" style="width:${it.durNow / it.durMax * 100}%"></b></i>` : '<i></i>';
     const title = broken ? `${sl.label}：壊れた` : it ? `${sl.label}：${itemName(it)} 耐久${it.durNow}/${it.durMax}` : `${sl.label}：なし`;
-    return `<button type="button" class="chip ${it ? 'on' : ''} ${broken ? 'broken' : ''}" data-slot="${sl.key}" aria-label="${title}">${broken ? '× ' + sl.short : sl.short}${bar}</button>`;
+    const n = SPRITE16[it ? it.id : SLOT_SAMPLE[sl.key]] ?? 0;               // 空いている部位は、その部位の見本をうすく
+    const ic = `<span class="ic" style="background-position:${-(n % 16) * 32}px ${-Math.floor(n / 16) * 32}px"></span>`;
+    return `<button type="button" class="chip ${it ? 'on' : ''} ${broken ? 'broken' : ''}" data-slot="${sl.key}" aria-label="${title}" title="${title}">${ic}${broken ? '<span class="x">×</span>' : ''}${bar}</button>`;
   };
-  const gear = SLOTS.filter(sl => !ACC_SLOTS.includes(sl.key)), acc = SLOTS.filter(sl => ACC_SLOTS.includes(sl.key));
-  document.getElementById('eqbar').innerHTML =
-    `<div class="eqrow gear">${gear.map(chip).join('')}</div><div class="eqrow acc">${acc.map(chip).join('')}</div>`;
+  document.getElementById('eqbar').innerHTML = SLOTS.map(chip).join('');
 }
 
 let skipEnemyTurn = false; // 時の砂・鬼神で、敵のターンを飛ばす

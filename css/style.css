@@ -44,11 +44,24 @@ body {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   padding-block: 8px; box-sizing: border-box; max-width: 520px; margin: 0 auto;
 }
-.bar { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 4px; font-size: 15px; }
+.bar { display: flex; flex-direction: column; gap: 5px; font-size: 15px; }
+.bar-row { display: flex; align-items: center; column-gap: 12px; }
+.bar-row .gold { margin-left: auto; }
+.bar-row.sub { font-size: 12px; column-gap: 10px; }
+/* HP・ST・MP：同じ形のゲージに数字を重ねる */
+.gauges { column-gap: 6px; }
+.gauge { position: relative; flex: 1; height: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; overflow: hidden; min-width: 0; }
+.gauge.hpg { flex: 1.5; }
+.gauge i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--slime); opacity: 0.55; transition: width .15s; }
+.gauge i.low { background: var(--hp); opacity: 0.7; }
+.gauge i.stfill { background: var(--accent); }
+.gauge i.mpfill { background: var(--heal); }
+.gauge span { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; height: 100%; font-size: 12px; color: var(--fg); font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 1px 0 var(--bg); }
+.gauge span b { font-weight: normal; font-size: 14px; }
 .floor { color: var(--accent); font-size: 20px; letter-spacing: 0.05em; }
 .stat { color: var(--muted); font-variant-numeric: tabular-nums; }
 .stat b { color: var(--fg); font-weight: normal; }
-.bar button { margin-left: auto; }
+#menuBtn { margin-left: 0; padding: 4px 12px; }
 button {
   font: inherit; color: var(--fg); background: var(--panel);
   border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px;
@@ -164,15 +177,15 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .bag { flex: 1; min-width: 0; font-size: 13px; padding: 8px 0; }
 .skillbtn { white-space: nowrap; }
 .skillbtn.has-sp { border-color: var(--accent); color: var(--accent); }
-.eqbar { display: flex; flex-direction: column; gap: 3px; }
-.eqrow { display: grid; gap: 3px; }
-.eqrow.gear { grid-template-columns: repeat(6, 1fr); }
-.eqrow.acc { grid-template-columns: repeat(4, 1fr); }
+.eqbar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+/* 装備：部位ごとにアイコン（img/sprites16.png を2倍）。空いている部位はうすい見本、下に耐久ゲージ */
 .chip {
-  position: relative; padding: 3px 2px 6px; font-size: 11px; line-height: 1.1; white-space: nowrap; overflow: hidden; border-radius: 4px;
-  color: var(--muted); background: var(--panel); border: 1px solid var(--line); min-width: 0;
+  position: relative; padding: 2px 0 5px; display: flex; justify-content: center; overflow: hidden; border-radius: 4px;
+  background: var(--panel); border: 1px solid var(--line); min-width: 0;
 }
-.chip.on { color: var(--fg); }
+.chip .ic { width: 32px; height: 32px; background-image: url(../img/sprites16.png); background-size: 512px auto; image-rendering: pixelated; }
+.chip:not(.on) .ic { opacity: 0.18; filter: grayscale(1); }
+.chip .x { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--bg); }
 .chip i { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 2px; background: var(--line); border-radius: 1px; overflow: hidden; }
 .chip i b { display: block; height: 100%; background: var(--slime); }
 .chip i b.mid { background: var(--accent); }
