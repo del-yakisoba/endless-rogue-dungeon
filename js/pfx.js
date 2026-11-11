@@ -8,6 +8,7 @@
 const PFX_TILE = 24;                       // 1マスあたりのエフェクトのドット数
 const PFX_ON = typeof PixelFX !== 'undefined';
 let pfxList = [], pfxLast = 0, pfxBuf = null;
+let playerFxUntil = 0;   // 主人公の攻撃の演出が落ち着く時刻。敵の攻撃はこれを待ってから始める（enemy.js）
 
 // 攻撃方向ごとの配置：斬撃は向きに合わせて回転。左向きは反転して振りの向きをそろえる
 function pfxDirOpts(dx, dy) {
@@ -21,7 +22,7 @@ function pfxAnchor(tx, ty, lx, ly, flip, angle) {
   return { ax: -(lx * f * c - ly * s), ay: -(lx * f * s + ly * c), tx, ty };
 }
 
-// extra：{ delay：開始を遅らせるms、life：このmsで止める（ループするものに）、
+// extra：{ delay：開始を遅らせるms、life：このmsで止める（ループするものに）、speed：再生の速さ（2なら半分の時間）、
 //          move：{ x, y, ms, then }＝msかけてマス(x, y)まで動き、着いたら止めて then() を呼ぶ }
 function spawnPfx(mod, tx, ty, opts = {}, anchor = [0, 0], extra = {}) {
   if (!PFX_ON) return;
@@ -29,7 +30,7 @@ function spawnPfx(mod, tx, ty, opts = {}, anchor = [0, 0], extra = {}) {
   const a = pfxAnchor(tx, ty, anchor[0], anchor[1], flip, angle);
   const inst = PixelFX.createFx(mod, { ...opts, seed: (Math.random() * 1e6) | 0 });
   if (!pfxList.length) pfxLast = performance.now();
-  pfxList.push({ inst, ...a, wait: (extra.delay || 0) / 1000, age: 0, life: extra.life ? extra.life / 1000 : 0,
+  pfxList.push({ inst, ...a, wait: (extra.delay || 0) / 1000, age: 0, life: extra.life ? extra.life / 1000 : 0, speed: extra.speed || 1,
                  move: extra.move ? { fx: tx, fy: ty, ...extra.move } : null });
   if (!fxRaf) fxRaf = requestAnimationFrame(fxLoop);
 }
@@ -40,14 +41,15 @@ function fxSwing(dx, dy) {
   if (!PFX_ON) return;
   const o = pfxDirOpts(dx, dy);
   // 斬撃の弧の中心（見た目の中心はエフェクト内の 18, -32 付近）を攻撃先のマスに合わせる
-  spawnPfx(PixelFX.FX.swordSlash, player.x + dx + 0.5, player.y + dy + 0.5, { ...o, radius: 20, light: 0.8 }, [18, -32]);
+  spawnPfx(PixelFX.FX.swordSlash, player.x + dx + 0.5, player.y + dy + 0.5, { ...o, radius: 20, light: 0.8 }, [18, -32], { speed: 1.9 }); // 0.75秒→約0.4秒
+  playerFxUntil = performance.now() + 260;
 }
 // 命中：敵のマスに火花。会心は大きな星
 function fxHit(e, dx, dy, crit) {
   if (!PFX_ON) return;
   const aim = Math.atan2(dy, dx);
-  if (crit) spawnPfx(PixelFX.FX.critHit, e.x + 0.5, e.y + 0.5, { light: 0.9 }, [0, -27]);
-  else spawnPfx(PixelFX.FX.hitSpark, e.x + 0.5, e.y + 0.5, { aim, height: 6, light: 0.8 }, [0, -6]);
+  if (crit) spawnPfx(PixelFX.FX.critHit, e.x + 0.5, e.y + 0.5, { light: 0.9 }, [0, -27], { speed: 1.6 });
+  else spawnPfx(PixelFX.FX.hitSpark, e.x + 0.5, e.y + 0.5, { aim, height: 6, light: 0.8 }, [0, -6], { speed: 1.4 });
 }
 
 // ===== 技の演出（techs.js の useTech から呼ぶ） =====
@@ -56,6 +58,7 @@ const PAL_WIND = ['#0b2a1a', '#145a35', '#1f8a4c', '#4fc36e', '#9ee7a8', '#d8ffe
 const PAL_ARCANE = ['#1a0b2a', '#3b1466', '#6b2cc0', '#9a5cec', '#c9a0ff', '#f0e2ff', '#ffffff'];
 function fxTech(id, dir, tiles, targets) {
   if (!PFX_ON) return;
+  playerFxUntil = performance.now() + 450;                          // 技の演出は長めなので、敵の攻撃はもう少し待つ
   const [dx, dy] = dir, o = pfxDirOpts(dx, dy), F = PixelFX.FX;
   const hit = (e, delay = 0, mod = F.hitSpark, opts = { aim: Math.atan2(dy, dx), height: 6, light: 0.8 }, anchor = [0, -6]) =>
     spawnPfx(mod, e.x + 0.5, e.y + 0.5, opts, anchor, { delay });
@@ -120,7 +123,7 @@ function drawPfx() {
   PixelFX.clearFrame(frame);
   for (const p of pfxList) {
     if (p.wait > 0) { p.wait -= dt; continue; }                    // 遅らせて出す
-    p.inst.update(dt); p.age += dt;
+    p.inst.update(dt * p.speed); p.age += dt;
     if (p.life && p.age >= p.life) p.inst.stop();
     if (p.move) {                                                   // 飛んでいく弾
       const k = Math.min(1, p.age / (p.move.ms / 1000));

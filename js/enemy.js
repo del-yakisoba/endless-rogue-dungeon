@@ -162,7 +162,7 @@ function enemiesAct(done = () => {}) {
   const list = enemies.slice();
   let i = 0;
   const wait = (ms, next) => {
-    if (!ENEMY_ATTACK_MS) { next(); return; }
+    if (!ENEMY_ATTACK_MS || ms <= 0) { next(); return; }
     enemyBusy = true; moveAnimUntil = Math.max(moveAnimUntil, performance.now() + ms);
     if (!fxRaf) fxRaf = requestAnimationFrame(fxLoop);
     setTimeout(next, ms);
@@ -174,12 +174,13 @@ function enemiesAct(done = () => {}) {
       if (!enemies.includes(e)) continue;
       const r = enemyTurn(e);
       if (r === 'attack') {
-        e.lunge = performance.now();                                 // 描画：主人公の方へ踏み込む
+        const hold = ENEMY_ATTACK_MS ? Math.max(0, playerFxUntil - performance.now()) : 0;   // 主人公の攻撃の演出が落ち着くまで待つ
+        wait(hold, () => { e.lunge = performance.now();             // 描画：主人公の方へ踏み込む
         wait(ENEMY_LUNGE_MS, () => {
           if (enemies.includes(e) && player.hp > 0) { e.tx = player.x; e.ty = player.y; enemyAttack(e); draw(); }
           if (player.hp <= 0) { finish(); return; }
           wait(ENEMY_ATTACK_MS - ENEMY_LUNGE_MS, step);
-        });
+        }); });
         return;
       }
       if (r === 'zap') { draw(); if (player.hp <= 0) { finish(); return; } wait(ENEMY_ATTACK_MS, step); return; }
