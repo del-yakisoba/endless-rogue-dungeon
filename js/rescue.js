@@ -115,11 +115,14 @@ function rescueCheck() {
     if (!bossWarned) { bossWarned = true; addLog('冒険者が倒れている…ボスを倒さないと救助できない！'); interrupt = true; }
     return;
   }
+  // 救助を終えたら、救助した側の挑戦はそこで終わり（持っていたゴールドは持ち帰る）
   g.done = true; interrupt = true;
   sfx('fanfare'); popup(player.x, player.y, '救助', COL.accent);
   addLog('倒れていた冒険者を救助した！ 救助完了コードを相手に送ろう。');
   overCode = okMessage(g);
-  saveRun();
+  bank += player.gold; saveBank();
+  dead = true; cancelWalk(); stopRepeat(); clearSave();
+  document.getElementById('descend').hidden = true;
   showOverlay('rescued');
 }
 // 地図に救助先の印（まだ見ていない場所でも出す）
