@@ -172,7 +172,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .seedform input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .seedform button { width: auto; padding: 8px 12px; font-size: 14px; }
 .side { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(30%, 104px); }
-.side .atk { width: 100%; }
+.side .atk { width: 84%; }   /* 攻撃ボタンは一回り小さく */
 .bagrow { display: flex; gap: 6px; width: 100%; }
 .bag { flex: 1; min-width: 0; font-size: 13px; padding: 8px 0; }
 .skillbtn { white-space: nowrap; }
@@ -301,7 +301,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .atk:active { transform: translateY(2px); }
 .atk .ic16 { --s: 2; }
 .atk .atk-label { font-size: 13px; line-height: 1; margin-top: 2px; }
-.atk small { position: absolute; right: 8%; bottom: 8%; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+.atk small { position: absolute; right: 2%; bottom: 2%; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   font-size: 14px; background: #07080c; color: var(--fg); box-shadow: 0 0 0 2px var(--gold); }
 .atk.aiming { background: radial-gradient(circle at 50% 35%, #f3c060, var(--accent) 70%); color: var(--bg); }
 /* 持ち物・装備・技・スキル：アイコンつき */
