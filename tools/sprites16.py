@@ -112,6 +112,11 @@ SPRITES = [
                     "..cccccccccccc.."], {**pal(LEATHER), 'a': GOLD[0]})),
     ('ankle',  art(["", "", "", "", "", "......aaaa......", ".....a....a.....", "....a..ss..a....", "....a......a....",
                     ".....a....a.....", "......bbbb......"], {**pal(GOLD), 's': (90, 190, 230)})),
+    # 操作パネルのアイコン
+    ('bag',    art(["", "", "", "......cccc......", ".......cc.......", ".....aaaaaa.....", "....aaaaaaaa....", "...aaabbbbaaa...",
+                    "...aabbyybbaa...", "...aabbbbbbaa...", "...aaaaaaaaaa...", "....bbbbbbbb...."], {**pal(LEATHER), 'y': GOLD[0]})),
+    ('star',   art(["", "", ".......aa.......", ".......aa.......", "......aaaa......", "..aaaaabbaaaaa..", "...aaabbbbaaa...",
+                    "....abbbbbba....", ".....abbbba.....", "....abba.abb....", "....ab....ba....", "...a........a..."], pal(GOLD))),
 ]
 
 def main():

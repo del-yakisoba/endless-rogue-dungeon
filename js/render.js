@@ -421,7 +421,7 @@ function updateBar() {
   document.getElementById('lv').textContent = player.lv;
   document.getElementById('gold').textContent = player.gold;
   const spb = document.getElementById('spBtn'); spb.hidden = !player.sp; spb.textContent = `SP ${player.sp}`;
-  const skb = document.getElementById('skillBtn'); skb.classList.toggle('has-sp', player.sp > 0); skb.textContent = player.sp > 0 ? `スキル${player.sp}` : 'スキル';
+  const skb = document.getElementById('skillBtn'); skb.classList.toggle('has-sp', player.sp > 0); document.getElementById('skillLabel').textContent = player.sp > 0 ? `スキル${player.sp}` : 'スキル';
   document.getElementById('seedTxt').textContent = seed;
   document.getElementById('turn').textContent = turn;
   document.getElementById('ecount').textContent = enemies.length;
@@ -434,3 +434,5 @@ document.getElementById('ecountStat').hidden = !DEBUG;
 document.getElementById('turnStat').hidden = !DEBUG;
 document.getElementById('seedStat').hidden = !DEBUG;
 const _draw = draw; draw = function () { _draw(); updateBar(); };
+// 操作パネルのアイコン（img/sprites16.png の絵を CSS の背景で出す）
+document.querySelectorAll('.ic16[data-ic]').forEach(el => { const n = SPRITE16[el.dataset.ic] ?? 0; el.style.setProperty('--ix', -(n % 16)); el.style.setProperty('--iy', -Math.floor(n / 16)); });
