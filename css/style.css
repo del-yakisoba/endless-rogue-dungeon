@@ -301,8 +301,16 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .atk:active { transform: translateY(2px); }
 .atk .ic16 { --s: 2; }
 .atk .atk-label { font-size: 13px; line-height: 1; margin-top: 2px; }
-.atk small { position: absolute; left: 2%; bottom: 2%; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  font-size: 14px; background: #07080c; color: var(--fg); box-shadow: 0 0 0 2px var(--gold); }
+.atk small { position: absolute; left: -7px; bottom: -7px; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  /* 向きの宝石：紺の玉に金の二重の縁、上下左右に金の鋲 */
+  background:
+    radial-gradient(circle at 50% 2px, #ffd36b 1.6px, transparent 2.2px),
+    radial-gradient(circle at 50% calc(100% - 2px), #ffd36b 1.6px, transparent 2.2px),
+    radial-gradient(circle at 2px 50%, #ffd36b 1.6px, transparent 2.2px),
+    radial-gradient(circle at calc(100% - 2px) 50%, #ffd36b 1.6px, transparent 2.2px),
+    radial-gradient(circle at 40% 32%, #4a6fb8, #1b2a52 55%, #0b1024);
+  box-shadow: 0 0 0 2px #07080c, 0 0 0 4px var(--gold), 0 0 0 5px #5a4420, inset 0 0 0 2px #0b1024, 0 0 8px rgba(255, 211, 107, .35); }
+.atk small i { display: block; width: 14px; height: 14px; background: center / contain no-repeat; image-rendering: pixelated; transition: transform .08s; }
 .atk.aiming { background: radial-gradient(circle at 50% 35%, #f3c060, var(--accent) 70%); color: var(--bg); }
 /* 持ち物・装備・技・スキル：アイコンつき */
 .bag { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 0 6px; font-size: 11px; color: var(--fg); }
