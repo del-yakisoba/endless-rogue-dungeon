@@ -76,11 +76,16 @@ function fxTech(id, dir, tiles, targets) {
     spawnPfx(F.manaBurst, player.x + 0.5, player.y + 0.5, { light: 0.8 }, [0, -33]);
     targets.forEach((e, k) => hit(e, 250 + k * 30, F.hitSpark, { height: 6, light: 0.8, palette: PAL_ARCANE }));
   } else if (id === 'bolt') {                                       // 魔力弾：光の円盤が飛んでいく
-    const [ex, ey] = tiles.length ? tiles[tiles.length - 1] : [player.x + dx, player.y + dy];
-    const dist = Math.max(1, cheb(player.x, player.y, ex, ey));
+    // 止まる場所：当たった敵のマス。敵がいなければ、壁の手前のふち（隣が壁なら主人公のマスのふち）
     const t = targets[0];
+    const [lx, ly] = tiles.length ? tiles[tiles.length - 1] : [player.x, player.y];
+    const ex = t ? t.x + 0.5 : lx + 0.5 + dx * 0.45, ey = t ? t.y + 0.5 : ly + 0.5 + dy * 0.45;
+    const dist = Math.max(0.5, Math.max(Math.abs(ex - player.x - 0.5), Math.abs(ey - player.y - 0.5)));
     spawnPfx(F.energyDisc, player.x + 0.5, player.y + 0.5, { ...o, light: 0.9, palette: PAL_ARCANE }, [0, 0],
-      { move: { x: ex + 0.5, y: ey + 0.5, ms: 70 * dist, then: () => { if (t) spawnPfx(F.critHit, ex + 0.5, ey + 0.5, { light: 0.8, palette: PAL_ARCANE }, [0, -27]); } } });
+      { move: { x: ex, y: ey, ms: 70 * dist, then: () => {
+        if (t) spawnPfx(F.critHit, ex, ey, { light: 0.8, palette: PAL_ARCANE }, [0, -27], { speed: 1.4 });
+        else spawnPfx(F.hitSpark, ex, ey, { aim: Math.atan2(-dy, -dx), height: 4, light: 0.7, palette: PAL_ARCANE }, [0, -4]);   // 壁で弾ける
+      } } });
   } else if (id === 'blade') {                                      // 鎌鼬：風の刃が一直線に走る
     tiles.forEach(([x, y], k) => spawnPfx(F.doubleSlash, x + 0.5, y + 0.5, { ...o, light: 0.8, palette: PAL_WIND }, [30, -24], { delay: k * 70 }));
   }

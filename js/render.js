@@ -9,9 +9,11 @@ function popup(x, y, text, color) {
 }
 function fxLoop() {
   const now = performance.now();
+  const wasActive = fx.length || pfxList.length;
   fx = fx.filter(f => now - f.t0 < 700);
   draw();
-  fxRaf = (fx.length || pfxList.length || now < moveAnimUntil) ? requestAnimationFrame(fxLoop) : null; // pfxList は pfx.js
+  // 演出が終わった直後も1回描き直す（最後のコマが画面に残らないように）。pfxList は pfx.js
+  fxRaf = (fx.length || pfxList.length || now < moveAnimUntil || wasActive) ? requestAnimationFrame(fxLoop) : null;
 }
 
 // ===== 移動アニメーション：マスを移ったキャラを前の位置から滑らかに動かす =====
