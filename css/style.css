@@ -290,10 +290,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .pad button:active, .bag:active, .techbar button:active { transform: translateY(2px); box-shadow: inset 0 2px 0 var(--btn-lo), 0 0 0 2px #07080c; background: #161a26; }
 /* 十字キー：縦横は明るく大きく、斜めは一段暗く、中央は丸い足踏み */
 .pad { padding: 6px; border-radius: 12px; background: #0b0d13; box-shadow: inset 0 2px 0 #050608, 0 1px 0 #2a2f3c; }
-.pad button { color: var(--fg); font-size: 22px; }
-.pad button[data-d="-1,-1"], .pad button[data-d="1,-1"], .pad button[data-d="-1,1"], .pad button[data-d="1,1"] { background: #151925; color: var(--muted); font-size: 16px; }
-.pad .wait { border-radius: 50%; aspect-ratio: 1; margin: auto; width: 82%; color: var(--accent); font-size: 12px;
-  box-shadow: inset 0 2px 0 var(--btn-hi), inset 0 -3px 0 var(--btn-lo), 0 0 0 2px #07080c, 0 0 0 4px #2a2418; }
+.pad button { display: flex; align-items: center; justify-content: center; color: var(--fg); }
+.pad button .parw { display: block; width: 21px; height: 21px; background: center / contain no-repeat; image-rendering: pixelated; }
+.pad button .parw.diag { width: 18px; height: 18px; }   /* 斜めの矢印は塗りが多いので少し小さく、見た目の大きさをそろえる */
+/* 真ん中の足踏み：同じ形のボタンに、金の点と小さな文字 */
+.pad .wait { flex-direction: column; gap: 3px; color: var(--accent); }
+.pad .wait .wait-dot { width: 6px; height: 6px; background: #ffd36b; box-shadow: 0 0 0 2px #1a1422; }
+.pad .wait small { font-size: 10px; line-height: 1; }
 /* 攻撃：金の縁取りのメダル。剣のアイコンと向き */
 .atk { position: relative; gap: 0; border: none; color: var(--accent);
   background: radial-gradient(circle at 50% 35%, #2a2416, #14110b 70%);

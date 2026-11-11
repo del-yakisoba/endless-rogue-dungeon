@@ -408,7 +408,7 @@ function drawMinimap(cw) {
 }
 
 // 攻撃ボタンの向き：ドット絵の矢印（まっすぐ・斜めの2枚）を90度ずつ回して8方向を出す（回転してもドットが崩れない）
-function pixelArrowSvg(rows) {
+function pixelArrowSvg(rows, color = '#ffd36b') {
   const on = new Set(); rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === '#') on.add(x + ',' + y); }));
   let ol = '', fill = '';
   const n = rows.length;
@@ -416,18 +416,29 @@ function pixelArrowSvg(rows) {
     if (on.has(x + ',' + y)) { fill += `<rect x="${x + 1}" y="${y + 1}" width="1" height="1"/>`; continue; }
     if ([[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].some(([a, b]) => on.has((x + a) + ',' + (y + b)))) ol += `<rect x="${x + 1}" y="${y + 1}" width="1" height="1"/>`;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 2} ${n + 2}" shape-rendering="crispEdges"><g fill="#1a1422">${ol}</g><g fill="#ffd36b">${fill}</g><rect x="${0}" y="0" width="0" height="0"/></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 2} ${n + 2}" shape-rendering="crispEdges"><g fill="#1a1422">${ol}</g><g fill="${color}">${fill}</g><rect x="${0}" y="0" width="0" height="0"/></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 const ARROW_STRAIGHT = pixelArrowSvg(['....#..', '....##.', '#######', '#######', '....##.', '....#..', '.......']);   // 右向き
 const ARROW_DIAG = pixelArrowSvg(['##.....', '###....', '.###...', '..###.#', '...####', '....###', '..#####']);       // 右下向き
+// まっすぐ：右を基準に、斜め：右下を基準に回す
+const arrowRot = (dx, dy) => (dx && dy) ? (dx > 0 ? (dy > 0 ? 0 : 270) : (dy > 0 ? 90 : 180)) : (dx > 0 ? 0 : dx < 0 ? 180 : dy > 0 ? 90 : 270);
+function setArrow(el, dx, dy, straight, diag) {
+  el.style.backgroundImage = (dx && dy) ? diag : straight;
+  el.style.transform = `rotate(${arrowRot(dx, dy)}deg)`;
+}
 function setAtkArrow([dx, dy]) {
-  const i = document.querySelector('#atkDir i'); if (!i) return;
-  const diag = dx && dy;
-  // まっすぐ：右を基準に、斜め：右下を基準に回す
-  const rot = diag ? (dx > 0 ? (dy > 0 ? 0 : 270) : (dy > 0 ? 90 : 180)) : (dx > 0 ? 0 : dx < 0 ? 180 : dy > 0 ? 90 : 270);
-  i.style.backgroundImage = diag ? ARROW_DIAG : ARROW_STRAIGHT;
-  i.style.transform = `rotate(${rot}deg)`;
+  const i = document.querySelector('#atkDir i'); if (i) setArrow(i, dx, dy, ARROW_STRAIGHT, ARROW_DIAG);
+}
+// 十字キー：8方向とも同じ形のボタンに、攻撃ボタンと同じドット絵の矢印（明るい白）。真ん中は足踏み
+{
+  const S = pixelArrowSvg(['....#..', '....##.', '#######', '#######', '....##.', '....#..', '.......'], '#e7e2d4');
+  const D = pixelArrowSvg(['##.....', '###....', '.###...', '..###.#', '...####', '....###', '..#####'], '#e7e2d4');
+  document.querySelectorAll('#pad button').forEach(b => {
+    const [dx, dy] = b.dataset.d.split(',').map(Number);
+    if (!dx && !dy) { b.innerHTML = '<span class="wait-dot"></span><small>足踏み</small>'; return; }
+    b.innerHTML = `<i class="parw${dx && dy ? ' diag' : ''}"></i>`; setArrow(b.firstChild, dx, dy, S, D);
+  });
 }
 const ARROWS = { '1,0': '→', '1,1': '↘', '0,1': '↓', '-1,1': '↙', '-1,0': '←', '-1,-1': '↖', '0,-1': '↑', '1,-1': '↗' };
 function updateBar() {
