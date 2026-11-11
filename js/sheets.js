@@ -182,6 +182,7 @@ function endTurn(moved) {
     if (player.hp > 0) lavaBurn();                                              // 溶岩の火傷（terrain.js）
     if (player.hp <= 0) { gameOver(); return; }
     respawnTick();
+    rescueCheck();                                                              // 救助先に着いたか（rescue.js）
     const after = visibleEnemies();
     const newcomer = after.find(e => !before.includes(e));
     if (newcomer) { addLog(`${newcomer.name}が現れた！`); interrupt = true; }
@@ -196,6 +197,7 @@ function endTurn(moved) {
 
 function gameOver() {
   dead = true; cancelWalk(); stopRepeat(); clearSave(); sfx('gameover');
+  if (runActive) { player.deaths = (player.deaths || 0) + 1; addDeath(); }      // 倒れた回数（救助されても残る）
   addLog(`B${floor}F で力尽きた…`);
   document.getElementById('descend').hidden = true;
   showOverlay('over');

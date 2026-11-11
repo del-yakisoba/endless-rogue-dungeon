@@ -1,0 +1,166 @@
+// Endless Rogue Dungeon — 救助（倒れた挑戦を、同じシードのダンジョンを攻略した別の挑戦が助ける）
+// 各ファイルは index.html の順に読み込まれ、トップレベルの宣言を共有する（ビルド不要）
+//
+// 流れ：倒れる →「救助を求める」で救助依頼コードを出す（挑戦はその場で凍結して保存）
+//   → 救助する側はコードを入れて同じシードを1階から攻略し、倒れたマスに着くと救助完了コードが出る
+//   → 救助待ちの側は救助完了コードを入れると、倒れた場所でよみがえって続きから遊べる（倒れた回数は残る）
+// ボス階で倒れたときは、ボスを倒してからでないと救助できない。よみがえると、ボスは減らしたHPのまま
+
+const WAIT_KEY = 'erd.rescueWait', DEATHS_KEY = 'erd.deaths';
+const RESCUE_SALT = 'erd-rescue-1';
+const GEN_VER = `${TERRAIN_VERSION}${BOSS_LAYOUT}`;   // マップの作り方の版。違うとマップが合わないので救助できない
+let rescueGoal = null;   // 救助しに行っている相手 { seed, floor, x, y, boss, id, done }
+let overCode = '';       // 結果画面に出すコード
+
+// ===== コード =====
+// 救助依頼：ERD-SOS.版.シード.階.X.Y.B|N.ID.検査  救助完了：ERD-OK.ID.検査
+const codeCheck = s => hashStr(s + RESCUE_SALT).toString(36).toUpperCase().padStart(6, '0').slice(-5);
+const encSeed = s => encodeURIComponent(s).replace(/\./g, '%2E');
+function sosCode(r) {
+  const body = ['ERD-SOS', GEN_VER, encSeed(r.seed), r.floor, r.x, r.y, r.boss ? 'B' : 'N', r.id].join('.');
+  return `${body}.${codeCheck(body)}`;
+}
+function parseSos(text) {
+  const m = String(text || '').match(/ERD-SOS\.\S+/); if (!m) return { err: '救助依頼コードが見つからない。' };
+  const p = m[0].split('.');
+  if (p.length !== 9 || codeCheck(p.slice(0, 8).join('.')) !== p[8]) return { err: 'コードが途中で切れているか、まちがっている。' };
+  if (p[1] !== GEN_VER) return { err: 'ゲームの版が違うため、マップが合わず救助できない。両方とも最新版にしてから試してほしい。' };
+  let s; try { s = decodeURIComponent(p[2]); } catch (_) { return { err: 'コードがまちがっている。' }; }
+  return { seed: s, floor: +p[3], x: +p[4], y: +p[5], boss: p[6] === 'B', id: p[7], done: false };
+}
+const okCheck = r => codeCheck(['ERD-OK', r.id, r.seed, r.floor, r.x, r.y].join('.'));
+const okCode = r => `ERD-OK.${r.id}.${okCheck(r)}`;
+function checkOk(text, sos) {
+  const m = String(text || '').match(/ERD-OK\.([A-Z0-9]+)\.([A-Z0-9]+)/i); if (!m) return '救助完了コードが見つからない。';
+  if (m[1].toUpperCase() !== sos.id) return 'このコードは、別の救助依頼のものだ。';
+  if (m[2].toUpperCase() !== okCheck(sos)) return 'コードが途中で切れているか、まちがっている。';
+  return null;
+}
+// 人に送る文面（コードはこの中から読み取るので、まるごと貼ってもらえばよい）
+const sosMessage = r => `【救助依頼】エンドレスローグダンジョン\nB${r.floor}F${r.boss ? 'のボス部屋' : ''}で力尽きた。救助求む！\n${sosCode(r)}`;
+const okMessage = r => `【救助完了】エンドレスローグダンジョン\nB${r.floor}Fで救助した！ タイトルの「救助」に入れてね\n${okCode(r)}`;
+
+// ===== 倒れた回数（端末全体の記録） =====
+function loadDeaths() { try { return parseInt(localStorage.getItem(DEATHS_KEY), 10) || 0; } catch (_) { return 0; } }
+function addDeath() { try { localStorage.setItem(DEATHS_KEY, String(loadDeaths() + 1)); } catch (_) {} }
+
+// ===== 救助待ち（端末に1つだけ。中断セーブとは別に持つので、待っている間も別の挑戦ができる） =====
+function peekWait() { try { return JSON.parse(localStorage.getItem(WAIT_KEY)); } catch (_) { return null; } }
+function clearWait() { try { localStorage.removeItem(WAIT_KEY); } catch (_) {} }
+
+let sosArmed = false;
+// 倒れた画面の「救助を求める」：倒れた瞬間の状態（装備・持ち物・ボスの残りHPなど）をそのまま凍結する
+function requestRescue() {
+  const old = peekWait();
+  if (old && !sosArmed) { sosArmed = true; document.getElementById('sosBtn').textContent = `もう一度押すと、前の救助待ち（B${old.sos.floor}F）は消える`; return; }
+  const sos = { seed, floor, x: player.x, y: player.y, boss: isReturnFloor(floor) && enemies.some(e => e.boss), id: newSeed() };
+  const d = snapshotRun(); d.sos = sos; d.at = Date.now();
+  try { localStorage.setItem(WAIT_KEY, JSON.stringify(d)); } catch (_) { addLog('保存できなかった…'); return; }
+  overCode = sosMessage(sos);
+  showOverlay('sos');
+}
+
+// タイトルの「復活する」：救助完了コードを確かめて、倒れた場所でよみがえる
+let reviveArmed = false;
+function reviveFromWait(text) {
+  const d = peekWait(); if (!d) return '救助待ちの冒険はない。';
+  const err = checkOk(text, d.sos); if (err) return err;
+  if (hasSave() && !reviveArmed) { reviveArmed = true; return 'confirm'; }
+  reviveArmed = false;
+  clearSave();
+  applyRunData(d);
+  player.hp = player.maxHp;
+  // 普通の階では、すぐ囲まれて倒れないよう、近くの敵を見えない部屋へ散らす（ボスはそのまま）
+  if (!isReturnFloor(floor)) {
+    for (const e of enemies) if (cheb(e.x, e.y, player.x, player.y) <= 2) scatterEnemy(e);
+  }
+  clearWait();
+  computeVis();
+  sfx('heal'); popup(player.x, player.y, '復活', COL.accent);
+  addLog(`救助された！ B${floor}F でよみがえった。（倒れた回数 ${player.deaths}）`);
+  if (d.sos.boss && enemies.some(e => e.boss)) addLog('ボスは傷ついたまま待ち構えている。');
+  draw(); saveRun();
+  return null;
+}
+function scatterEnemy(e) {
+  const prid = roomOf[player.y][player.x];
+  for (let t = 0; t < 60; t++) {
+    const ri = rnd(0, rooms.length - 1); if (ri === prid && rooms.length > 1) continue;
+    const r = rooms[ri], x = rnd(r.x, r.x + r.w - 1), y = rnd(r.y, r.y + r.h - 1);
+    if (plainFloor(x, y) && !occupied(x, y) && cheb(x, y, player.x, player.y) > 4) { e.x = x; e.y = y; e.tx = e.ty = null; e.chase = 0; return; }
+  }
+}
+
+// ===== 救助に向かう側 =====
+let rescueArmed = false;
+function startRescue(text) {
+  const goal = parseSos(text); if (goal.err) return goal.err;
+  if (hasSave() && !rescueArmed) { rescueArmed = true; return 'confirm'; }
+  clearSave(); rescueArmed = false;
+  startDive(goal.seed);
+  rescueGoal = goal;
+  addLog(`救助に向かう：B${goal.floor}F${goal.boss ? 'のボス部屋' : ''}で冒険者が待っている。`);
+  rescueFloorNote();
+  draw(); saveRun();
+  return null;
+}
+const onGoalFloor = () => rescueGoal && !rescueGoal.done && rescueGoal.seed === seed && rescueGoal.floor === floor;
+// 階に降りたとき
+function rescueFloorNote() {
+  if (!onGoalFloor()) return;
+  addLog(rescueGoal.boss ? 'この階のボス部屋で、冒険者が救助を待っている。ボスを倒さねば近づけない。' : 'この階のどこかで冒険者が救助を待っている。（地図の赤い印）');
+}
+// ターンの終わりに：倒れたマスに着いたら救助完了（滑る氷の上なら隣でもよい）
+let bossWarned = false;
+function rescueCheck() {
+  if (!onGoalFloor()) return;
+  const g = rescueGoal, near = plainFloor(g.x, g.y) ? player.x === g.x && player.y === g.y : cheb(player.x, player.y, g.x, g.y) <= 1;
+  if (!near) { bossWarned = false; return; }
+  if (enemies.some(e => e.boss)) {
+    if (!bossWarned) { bossWarned = true; addLog('冒険者が倒れている…ボスを倒さないと救助できない！'); interrupt = true; }
+    return;
+  }
+  g.done = true; interrupt = true;
+  sfx('fanfare'); popup(player.x, player.y, '救助', COL.accent);
+  addLog('倒れていた冒険者を救助した！ 救助完了コードを相手に送ろう。');
+  overCode = okMessage(g);
+  saveRun();
+  showOverlay('rescued');
+}
+// 地図に救助先の印（まだ見ていない場所でも出す）
+function drawRescueMark(ox, oy, ts) {
+  if (!onGoalFloor()) return;
+  const g = rescueGoal, px = ox + g.x * ts, py = oy + g.y * ts, k = 0.5 + 0.5 * Math.sin(performance.now() / 250);
+  ctx.save();
+  ctx.strokeStyle = COL.hp; ctx.globalAlpha = 0.55 + 0.45 * k; ctx.lineWidth = Math.max(2, ts / 10);
+  const m = ts * (0.18 - 0.06 * k);
+  ctx.strokeRect(px + m, py + m, ts - m * 2, ts - m * 2);
+  ctx.beginPath(); ctx.moveTo(px + ts * 0.32, py + ts * 0.32); ctx.lineTo(px + ts * 0.68, py + ts * 0.68);
+  ctx.moveTo(px + ts * 0.68, py + ts * 0.32); ctx.lineTo(px + ts * 0.32, py + ts * 0.68); ctx.stroke();
+  ctx.restore();
+}
+function drawRescueMini(mx, my, s) {
+  if (!onGoalFloor()) return;
+  if ((performance.now() / 400 | 0) % 2) return;                               // 点滅
+  ctx.fillStyle = COL.hp; ctx.fillRect(mx + rescueGoal.x * s - s / 2, my + rescueGoal.y * s - s / 2, s * 2, s * 2);
+}
+
+// ===== コードのコピー =====
+async function copyCode() {
+  const box = document.getElementById('codeBox'), b = document.getElementById('copyCode');
+  try { await navigator.clipboard.writeText(box.value); b.textContent = 'コピーした！'; }
+  catch (_) { box.focus(); box.select(); b.textContent = '選択したので長押しでコピーしてね'; }
+  setTimeout(() => { b.textContent = 'コードをコピー'; }, 2000);
+}
+
+// ===== タイトルの「救助」欄 =====
+let dropWaitArmed = false;
+function renderRescueTitle() {
+  const $ = id => document.getElementById(id), w = peekWait();
+  $('tWait').hidden = !w;
+  if (!w) $('waitCode').hidden = true;
+  if (w) $('tWaitInfo').innerHTML = `B${w.sos.floor}F${w.sos.boss ? '（ボス部屋）' : ''}で救助を待っている。シード ${w.seed}・所持 ${w.player.gold}G・倒れた回数 ${w.player.deaths || 1}`;
+  $('dropWait').textContent = dropWaitArmed ? `もう一度押すと救助待ちをやめる（${w ? w.player.gold : 0}Gは失う）` : '救助待ちをやめる';
+  $('tDeaths').textContent = loadDeaths();
+}
+function rescueMsg(id, msg) { const el = document.getElementById(id); el.textContent = msg || ''; el.hidden = !msg; }

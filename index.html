@@ -42,6 +42,10 @@
       <button id="sfxBtn" type="button">効果音：中</button>
       <h2 id="overTitle">力尽きた…</h2>
       <p id="overText"></p>
+      <textarea id="codeBox" class="codebox" readonly hidden rows="4" aria-label="コード"></textarea>
+      <button id="copyCode" class="primary" type="button" hidden>コードをコピー</button>
+      <button id="sosBtn" class="primary" type="button" hidden>救助を求める</button>
+      <button id="showOk" type="button" hidden>救助完了コードを見る</button>
       <button id="goReturn" class="primary" type="button">帰還する</button>
       <button id="goOn" type="button">進撃する</button>
       <button id="choiceCancel" type="button">まだ探索する</button>
@@ -72,6 +76,25 @@
         <button id="dive" class="primary" type="button">潜る</button>
         <button id="openShop" type="button">ショップ</button>
         <p class="tnote">倒れると、その挑戦で拾ったゴールドはすべて失う。10階と25階ごとの帰還地点で「帰還」を選ぶと持ち帰れる。</p>
+      </section>
+      <section class="tsec" id="rescueSec">
+        <h3>救助 <span>倒れた回数 <b id="tDeaths">0</b></span></h3>
+        <div class="twait" id="tWait" hidden>
+          <p id="tWaitInfo"></p>
+          <textarea id="okInput" class="codebox" rows="3" placeholder="届いた「救助完了」の文面をまるごと貼る" aria-label="救助完了コード"></textarea>
+          <p class="tmsg" id="okMsg" hidden></p>
+          <button id="reviveBtn" class="primary" type="button">復活する</button>
+          <button id="showSos" class="linkbtn" type="button">救助依頼の文面をもう一度見る</button>
+          <textarea id="waitCode" class="codebox" readonly hidden rows="4" aria-label="救助依頼コード"></textarea>
+          <button id="dropWait" class="linkbtn" type="button">救助待ちをやめる</button>
+        </div>
+        <button id="openRescue" type="button">救助に向かう（救助依頼コードを入れる）</button>
+        <div class="tgo" id="tGo" hidden>
+          <textarea id="sosInput" class="codebox" rows="3" placeholder="届いた「救助依頼」の文面をまるごと貼る" aria-label="救助依頼コード"></textarea>
+          <p class="tmsg" id="sosMsg" hidden></p>
+          <button id="goRescue" class="primary" type="button">救助に向かう（持ち込み品も持っていく）</button>
+          <p class="tnote">救助依頼と同じダンジョンを1階から攻略し、倒れたマスまでたどり着くと救助完了。ボス部屋で倒れた人は、ボスを倒してから。</p>
+        </div>
       </section>
       <section class="tsec" id="shopSec" hidden>
         <h3>ショップ <button id="closeShop" class="linkbtn" type="button">閉じる</button></h3>
@@ -152,4 +175,5 @@
 <script src="js/pfx.js"></script>
 <script src="js/game.js"></script>
 <script src="js/save.js"></script>
+<script src="js/rescue.js"></script>
 <script src="js/input.js"></script>

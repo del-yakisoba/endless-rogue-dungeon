@@ -14,23 +14,34 @@ function showOverlay(mode) {
   paused = true; cancelWalk(); stopRepeat(); closeInv(); closeTechPanel();
   overMode = mode; giveUpArmed = false;
   const $ = id => document.getElementById(id);
-  const title = { menu: 'メニュー', over: '力尽きた…', return: '帰還した', choice: `B${floor}F 帰還地点` }[mode];
+  const title = { menu: 'メニュー', over: '力尽きた…', return: '帰還した', choice: `B${floor}F 帰還地点`, sos: '救助を求めた', rescued: '救助成功！' }[mode];
   $('overTitle').textContent = title;
   const rec = newRecord ? '<span class="record">最高記録更新！</span>' : `最高 B${best}F`;
+  const deaths = player.deaths ? `<br>この挑戦で倒れた回数 ${player.deaths}` : '';
+  const goal = rescueGoal ? (rescueGoal.done ? '<br>救助：完了（メニューからコードを見られる）' : `<br>救助先 B${rescueGoal.floor}F${rescueGoal.boss ? 'のボス部屋' : ''}`) : '';
   $('overText').innerHTML = {
-    menu: `いま B${floor}F・所持 ${player.gold}G`,
-    over: `B${floor}F・Lv${player.lv}・${turn}ターン　${rec}<br>持っていた${player.gold}Gは失われた。`,
-    return: `B${floor}F・Lv${player.lv}　${rec}<br><span class="record">${player.gold}G</span>を持ち帰った。（所持金 ${bank}G）`,
+    menu: `いま B${floor}F・所持 ${player.gold}G${deaths}${goal}`,
+    over: `B${floor}F・Lv${player.lv}・${turn}ターン　${rec}<br>救助を求めると、誰かが同じダンジョンを攻略してここまで来てくれれば、この場所から続けられる（${player.gold}Gも持ったまま）。<br>あきらめると、持っていた${player.gold}Gは失われる。`,
+    return: `B${floor}F・Lv${player.lv}　${rec}<br><span class="record">${player.gold}G</span>を持ち帰った。（所持金 ${bank}G）${deaths}`,
+    sos: `下の文面を、救助してくれる人に送ろう。<br>救助完了コードが届いたら、タイトルの「救助」に入れると B${floor}F でよみがえる。<br>待っている間も、別の挑戦や救助に行ける。`,
+    rescued: `B${floor}F で倒れていた冒険者を救助した！<br>下の文面を、救助を待っている人に送ろう。<br>このまま探索を続けられる。`,
     choice: `帰還すると、持っている<span class="record">${player.gold}G</span>を持ち帰って挑戦を終える。<br>進撃すると先へ進むが、倒れたらゴールドは全部失う。`,
   }[mode];
   $('overSeed').textContent = seed;
-  $('closeOver').hidden = mode !== 'menu';
+  $('closeOver').hidden = !(mode === 'menu' || mode === 'rescued');
+  $('closeOver').textContent = mode === 'rescued' ? '探索を続ける' : 'ゲームに戻る';
+  $('codeBox').hidden = $('copyCode').hidden = !(mode === 'sos' || mode === 'rescued');
+  $('codeBox').value = overCode; $('copyCode').textContent = 'コードをコピー';
+  $('sosBtn').hidden = !(mode === 'over' && runActive); $('sosBtn').textContent = '救助を求める'; sosArmed = false;
+  $('showOk').hidden = !(mode === 'menu' && rescueGoal && rescueGoal.done);
   $('gridBtn').hidden = $('speedBtn').hidden = mode !== 'menu';             // 設定（tiles.js・options.js）                              // マス目の濃さ（tiles.js）
   $('giveUp').hidden = mode !== 'menu'; $('giveUp').textContent = 'あきらめてタイトルへ';
   $('dbgBox').hidden = !(DEBUG && mode === 'menu');
   $('dbgKill').hidden = !enemies.some(e => e.boss);
   $('dbgBossDoor').hidden = !(isReturnFloor(floor) && !bossLocked && enemies.some(e => e.boss));
-  $('toTitle').hidden = !(mode === 'over' || mode === 'return');
+  $('toTitle').hidden = !(mode === 'over' || mode === 'return' || mode === 'sos');
+  $('toTitle').textContent = mode === 'over' && runActive ? `あきらめてタイトルへ（${player.gold}Gを失う）` : 'タイトルへ';
+  $('toTitle').classList.toggle('primary', mode !== 'over');
   $('goReturn').hidden = $('goOn').hidden = $('choiceCancel').hidden = mode !== 'choice';
   $('goReturn').textContent = `帰還する（${player.gold}Gを持ち帰る）`;
   $('over').classList.toggle('menu', mode !== 'over');
@@ -88,6 +99,7 @@ function renderTitle() {
   if (sv) $('resume').textContent = `続きから（B${sv.floor}F・所持${sv.player.gold}G）`;
   $('dive').classList.toggle('primary', !sv);
   $('dive').textContent = sv ? (diveArmed ? `もう一度押すと、中断中の挑戦をあきらめて新しく潜る（${sv.player.gold}Gは失う）` : '新しく潜る') : '潜る';
+  renderRescueTitle();
   $('openShop').textContent = $('shopSec').hidden ? 'ショップ（持ち込み品・初期SPを買う）' : 'ショップを閉じる';
 }
 function buy(id) {
@@ -118,10 +130,10 @@ function newGame(s) {
   skillBranch = 0;
   cancelWalk(); stopRepeat(); hideOverlay(); hideTitle(); closeInv(); closeTechPanel(); if (pendingAim) finishAim();
   seed = s ? normSeed(s) : newSeed();
-  floor = 1; turn = 0; logs = []; dead = false; fx = []; newRecord = false;
+  floor = 1; turn = 0; logs = []; dead = false; fx = []; newRecord = false; rescueGoal = null;
   const ch = ADVENTURER;
   player = { x: -1, y: -1, dir: [0, 1], lv: 1, exp: 0, inv: [], eq: {}, sp: 0, skills: new Map(),
-             guts: 0, barrier: 0, phoenixUsed: false, reviveUsed: false, fury: false, fortify: false,
+             deaths: 0, guts: 0, barrier: 0, phoenixUsed: false, reviveUsed: false, fury: false, fortify: false,
              gold: 0, maxHp: ch.maxHp, hp: ch.maxHp, atk: ch.atk, def: ch.def,
              maxSt: ch.st, st: ch.st, maxMp: ch.mp, mp: ch.mp, techs: [], techBook: {} };
   brokenSlots.clear();
@@ -186,6 +198,7 @@ function enterFloor() {
   computeVis();
   document.getElementById('descend').hidden = true;
   addLog(`B${floor}F に降り立った。`);
+  rescueFloorNote();
   draw();
   saveRun();
 }
@@ -247,6 +260,7 @@ function setupBossFloor() {
   computeVis();
   document.getElementById('descend').hidden = true;
   addLog(`B${floor}F ボスの階。通路の先の扉の向こうに、ボスが待っている。`);
+  rescueFloorNote();
   draw();
   saveRun();
 }

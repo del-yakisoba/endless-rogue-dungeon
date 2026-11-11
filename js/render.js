@@ -129,6 +129,8 @@ function draw() {
     if (!vis.has(k)) { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(px, py, ts, ts); }
   }
 
+  drawRescueMark(ox, oy, ts);                                          // 救助先（rescue.js）
+
   // アイテム（一度見た場所のもの）
   for (const it of items) {
     if (!seen.has(idx(it.x, it.y))) continue;
@@ -405,6 +407,7 @@ function drawMinimap(cw) {
   for (const it of items) if (seen.has(idx(it.x, it.y)) || has('c_ex1')) { ctx.fillStyle = COL.heal; ctx.fillRect(mx + it.x * s, my + it.y * s, s, s); } // 地図読み
   const sense = 3 * R('c_ex4');                                                   // 気配察知
   for (const e of enemies) if (seenBy(e) || (sense && cheb(e.x, e.y, player.x, player.y) <= sense)) { ctx.fillStyle = COL[e.id]; ctx.fillRect(mx + e.x * s, my + e.y * s, s, s); }
+  drawRescueMini(mx, my, s);
   ctx.fillStyle = COL.accent; ctx.fillRect(mx + player.x * s - s / 2, my + player.y * s - s / 2, s * 2, s * 2);
 }
 

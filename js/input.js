@@ -281,6 +281,32 @@ document.getElementById('openShop').addEventListener('click', () => { const sec 
 document.getElementById('closeShop').addEventListener('click', () => { document.getElementById('shopSec').hidden = true; renderTitle(); });
 document.getElementById('tDebug').addEventListener('click', () => { bank += 1000; saveBank(); renderTitle(); });
 document.getElementById('descend').addEventListener('click', () => descend());
+// 救助（rescue.js）
+document.getElementById('sosBtn').addEventListener('click', requestRescue);
+document.getElementById('copyCode').addEventListener('click', copyCode);
+document.getElementById('showOk').addEventListener('click', () => { overCode = okMessage(rescueGoal); showOverlay('rescued'); });
+document.getElementById('openRescue').addEventListener('click', () => { const el = document.getElementById('tGo'); el.hidden = !el.hidden; rescueArmed = false; rescueMsg('sosMsg'); });
+document.getElementById('goRescue').addEventListener('click', () => {
+  const r = startRescue(document.getElementById('sosInput').value);
+  if (r === 'confirm') rescueMsg('sosMsg', 'いま中断中の挑戦がある。もう一度押すと、それをあきらめて救助に向かう。');
+  else if (r) rescueMsg('sosMsg', r);
+  else { document.getElementById('sosInput').value = ''; rescueMsg('sosMsg'); document.getElementById('tGo').hidden = true; }
+});
+document.getElementById('reviveBtn').addEventListener('click', () => {
+  const r = reviveFromWait(document.getElementById('okInput').value);
+  if (r === 'confirm') rescueMsg('okMsg', 'いま中断中の挑戦がある。もう一度押すと、それをあきらめて復活する。');
+  else if (r) rescueMsg('okMsg', r);
+  else { document.getElementById('okInput').value = ''; rescueMsg('okMsg'); }
+});
+document.getElementById('showSos').addEventListener('click', () => {
+  const w = peekWait(), box = document.getElementById('waitCode'); if (!w) return;
+  box.hidden = !box.hidden; box.value = sosMessage(w.sos);
+  if (!box.hidden) { navigator.clipboard?.writeText(box.value).then(() => rescueMsg('okMsg', '救助依頼の文面をコピーした。'), () => { box.focus(); box.select(); }); }
+});
+document.getElementById('dropWait').addEventListener('click', () => {
+  if (!dropWaitArmed) { dropWaitArmed = true; renderRescueTitle(); return; }
+  dropWaitArmed = false; clearWait(); renderTitle();
+});
 new ResizeObserver(resize).observe(document.getElementById('stage'));
 best = loadBest();
 loadBank(); loadCart(); loadLastSeed();
