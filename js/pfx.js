@@ -42,7 +42,7 @@ function fxSwing(dx, dy) {
   const o = pfxDirOpts(dx, dy);
   // 斬撃の弧の中心（見た目の中心はエフェクト内の 18, -32 付近）を攻撃先のマスに合わせる
   spawnPfx(PixelFX.FX.swordSlash, player.x + dx + 0.5, player.y + dy + 0.5, { ...o, radius: 20, light: 0.8 }, [18, -32], { speed: 1.9 }); // 0.75秒→約0.4秒
-  playerFxUntil = performance.now() + 260;
+  playerFxUntil = performance.now() + 160;
 }
 // 命中：敵のマスに火花。会心は大きな星
 function fxHit(e, dx, dy, crit) {
@@ -58,7 +58,7 @@ const PAL_WIND = ['#0b2a1a', '#145a35', '#1f8a4c', '#4fc36e', '#9ee7a8', '#d8ffe
 const PAL_ARCANE = ['#1a0b2a', '#3b1466', '#6b2cc0', '#9a5cec', '#c9a0ff', '#f0e2ff', '#ffffff'];
 function fxTech(id, dir, tiles, targets) {
   if (!PFX_ON) return;
-  playerFxUntil = performance.now() + 450;                          // 技の演出は長めなので、敵の攻撃はもう少し待つ
+  playerFxUntil = performance.now() + 350;                          // 技の演出は長めなので、敵の攻撃はもう少し待つ
   const [dx, dy] = dir, o = pfxDirOpts(dx, dy), F = PixelFX.FX;
   const hit = (e, delay = 0, mod = F.hitSpark, opts = { aim: Math.atan2(dy, dx), height: 6, light: 0.8 }, anchor = [0, -6]) =>
     spawnPfx(mod, e.x + 0.5, e.y + 0.5, opts, anchor, { delay });
