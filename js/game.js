@@ -21,9 +21,9 @@ function showOverlay(mode) {
   const goal = rescueGoal ? (rescueGoal.done ? '<br>救助：完了（メニューからコードを見られる）' : `<br>救助先 B${rescueGoal.floor}F${rescueGoal.boss ? 'のボス部屋' : ''}`) : '';
   $('overText').innerHTML = {
     menu: `いま B${floor}F・所持 ${player.gold}G${deaths}${goal}`,
-    over: `B${floor}F・Lv${player.lv}・${turn}ターン　${rec}<br>救助を求めると、誰かが同じダンジョンを攻略してここまで来てくれれば、この場所から続けられる（${player.gold}Gも持ったまま）。<br>あきらめると、持っていた${player.gold}Gは失われる。`,
+    over: `B${floor}F・Lv${player.lv}・${turn}ターン　${rec}<br>救助を求めると、誰かに助けてもらえればここから続けられる。<br>あきらめると、持っていた${player.gold}Gは失われる。`,
     return: `B${floor}F・Lv${player.lv}　${rec}<br><span class="record">${player.gold}G</span>を持ち帰った。（所持金 ${bank}G）${deaths}`,
-    sos: `下の文面を、救助してくれる人に送ろう。<br>救助完了コードが届いたら、タイトルの「救助」に入れると B${floor}F でよみがえる。<br>救助を待っている間は、新しく潜ることも救助に行くこともできない。待つのをやめると、最初からやり直しになる。`,
+    sos: `下の文面を、救助してくれる人に送ろう。<br>救助完了コードが届いたら、タイトルの「救助」に入れると B${floor}F でよみがえる。`,
     rescued: `B${floor}F で倒れていた冒険者を救助した！<br>下の文面を、救助を待っている人に送ろう。<br>救助の挑戦はここで終わり。<span class="record">${player.gold}G</span>を持ち帰った。（所持金 ${bank}G）`,
     choice: `帰還すると、持っている<span class="record">${player.gold}G</span>を持ち帰って挑戦を終える。<br>進撃すると先へ進むが、倒れたらゴールドは全部失う。`,
   }[mode];

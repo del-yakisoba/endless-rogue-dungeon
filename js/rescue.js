@@ -204,6 +204,7 @@ function renderRescueTitle() {
   const $ = id => document.getElementById(id), w = previewWait || peekWait();
   $('dbgPreview').hidden = !DEBUG;
   $('tWait').hidden = !w;
+  $('rescueHead').textContent = w ? '救助待機中' : '救助';
   // 救助待ちの間は、待つ以外のこと（新しく潜る・続きから・ショップ・救助に向かう）はできない
   if (w) rescueMode = false;
   $('openRescue').hidden = !!w;

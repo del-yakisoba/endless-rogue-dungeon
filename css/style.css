@@ -373,3 +373,4 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .pvbar { position: fixed; left: 8px; right: 8px; top: calc(env(safe-area-inset-top, 0px) + 6px); z-index: 100; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px; background: #3a2d0d; border: 1px solid var(--accent); font-size: 13px; }
 .pvbar span { flex: 1; min-width: 0; color: var(--accent); }
 .pvbar button { font-size: 13px; padding: 5px 10px; }
+.tsec h3 #rescueHead { font-weight: normal; }
