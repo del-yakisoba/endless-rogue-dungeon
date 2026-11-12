@@ -158,6 +158,7 @@ function rescueCheck() {
   addLog('倒れていた旅人を救助した！ 救助完了コードを相手に送ろう。');
   overCode = okMessage(g);
   markUsed(g.id);                                                    // 同じ救助依頼では二度と救助できない
+  saveRecentOk(g);                                                   // タイトルから見直せるよう、直近3回分を残す
   dead = true; cancelWalk(); stopRepeat(); clearSave();
   document.getElementById('descend').hidden = true;
   showOverlay('rescued');
@@ -178,6 +179,30 @@ function drawRescueMini(mx, my, s) {
   if (!onGoalFloor()) return;
   if ((performance.now() / 400 | 0) % 2) return;                               // 点滅
   ctx.fillStyle = COL.hp; ctx.fillRect(mx + rescueGoal.x * s - s / 2, my + rescueGoal.y * s - s / 2, s * 2, s * 2);
+}
+
+// ===== 最近の救助完了コード（直近3回。うっかり控え忘れたときにタイトルから見直せる） =====
+const RECENT_KEY = 'erd.recentOk', RECENT_MAX = 3;
+function recentOks() { try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch (_) { return []; } }
+function saveRecentOk(g) {
+  const list = [{ floor: g.floor, boss: g.boss, at: Date.now(), msg: okMessage(g) }, ...recentOks()].slice(0, RECENT_MAX);
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch (_) {}
+}
+function renderRecentOk() {
+  const list = recentOks(), el = document.getElementById('recentList');
+  document.getElementById('openRecent').hidden = !list.length;
+  const two = n => String(n).padStart(2, '0');
+  el.innerHTML = list.map((r, i) => {
+    const d = new Date(r.at), when = `${d.getMonth() + 1}/${d.getDate()} ${two(d.getHours())}:${two(d.getMinutes())}`;
+    const code = (r.msg.match(/OK-[0-9A-Z-]+/) || [''])[0];
+    return `<li><span class="rwhen">${when}・B${r.floor}F${r.boss ? '（ボス部屋）' : ''}</span><b class="rcode">${code}</b><button type="button" data-recent="${i}">コピー</button></li>`;
+  }).join('');
+}
+async function copyRecent(i, btn) {
+  const r = recentOks()[i]; if (!r) return;
+  try { await navigator.clipboard.writeText(r.msg); btn.textContent = 'コピーした'; }
+  catch (_) { btn.textContent = '失敗…長押しで選んでね'; }
+  setTimeout(() => { btn.textContent = 'コピー'; }, 2000);
 }
 
 // ===== コードのコピー =====
@@ -226,6 +251,7 @@ function renderRescueTitle() {
   $('dbgWait').hidden = !(DEBUG && w);
   if (w) $('tWaitInfo').innerHTML = `B${w.sos.floor}F${w.sos.boss ? '（ボス部屋）' : ''}で救助を待っている。シード ${w.seed}・所持 ${w.player.gold}G`;
   $('dropWait').textContent = dropWaitArmed ? `もう一度押すとあきらめる（${w ? w.player.gold : 0}Gを失い、届く救助も無駄になる）` : '救助待ちをやめて、最初からやり直す';
+  renderRecentOk();
   $('tDeaths').textContent = w ? (w.player.deaths || 1) : loadDeaths();
 }
 function rescueMsg(id, msg) { const el = document.getElementById(id); el.textContent = msg || ''; el.hidden = !msg; }

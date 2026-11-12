@@ -375,3 +375,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .pvbar button { font-size: 13px; padding: 5px 10px; }
 .tsec h3 #rescueHead { font-weight: normal; }
 .rsteps small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+/* 最近の救助完了コード */
+.recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.recent li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.recent .rwhen { grid-column: 1; color: var(--muted); font-size: 12px; }
+.recent .rcode { grid-column: 1; font-weight: normal; color: var(--rescue); letter-spacing: 0.06em; -webkit-user-select: text; user-select: text; }
+.title .recent button { grid-column: 2; grid-row: 1 / 3; width: auto; font-size: 13px; padding: 6px 10px; }

@@ -314,6 +314,8 @@ document.getElementById('showSos').addEventListener('click', () => {
 // デバッグ：1台で救助を試す（救助待ちは消さずに、自分の救助依頼で救助に向かう／救助完了コードを入れる）
 document.getElementById('dbgSelfRescue').addEventListener('click', () => { const w = peekWait(); if (w) startRescue(sosCode(w.sos)); });
 document.getElementById('dbgOkCode').addEventListener('click', () => { const w = peekWait(); if (w) document.getElementById('okInput').value = okMessage(w.sos); });
+document.getElementById('openRecent').addEventListener('click', () => { const el = document.getElementById('recentList'); el.hidden = !el.hidden; });
+document.getElementById('recentList').addEventListener('click', e => { const b = e.target.closest('[data-recent]'); if (b) copyRecent(+b.dataset.recent, b); });
 document.getElementById('dbgPreview').addEventListener('click', startPreview);
 document.getElementById('pvNext').addEventListener('click', () => { pvStep = (pvStep + 1) % PREVIEWS.length; showPreview(); });
 document.getElementById('pvEnd').addEventListener('click', endPreview);
