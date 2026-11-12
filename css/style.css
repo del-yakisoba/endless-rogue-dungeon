@@ -333,7 +333,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .techbar .tb-empty { border-radius: 6px; }
 /* 救助：コードの表示・入力 */
 .codebox {
-  box-sizing: border-box; display: block; width: min(100%, 320px); font: inherit; font-size: 13px; line-height: 1.5; padding: 8px 10px; border-radius: 6px; resize: none;
+  box-sizing: border-box; display: block; width: min(100%, 340px); font: inherit; font-size: 16px; line-height: 1.45;   /* iPhoneは16px未満の入力欄をタップすると拡大するので16px */ padding: 8px 10px; border-radius: 6px; resize: none;
   background: var(--bg); color: var(--fg); border: 1px solid var(--line); -webkit-user-select: text; user-select: text; word-break: break-all;
 }
 .title .codebox { width: 100%; font-size: 16px; }   /* iPhoneで入力時に拡大されないよう16px */
