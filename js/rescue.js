@@ -91,16 +91,13 @@ function requestRescue() {
 
 // タイトルの「復活する」：救助完了コードを確かめて、倒れた場所でよみがえる
 function reviveFromWait(text) {
-  const d = peekWait(); if (!d) return '救助待ちの冒険はない。';
+  const d = peekWait(); if (!d) return '救助待ちの旅はない。';
   const err = checkOk(text, d.sos); if (err) return err;
   clearSave();
   applyRunData(d);
   player.hp = player.maxHp;
   player.rescues = (player.rescues || 0) + 1;
-  // 普通の階では、すぐ囲まれて倒れないよう、近くの敵を見えない部屋へ散らす（ボスはそのまま）
-  if (!isReturnFloor(floor)) {
-    for (const e of enemies) if (cheb(e.x, e.y, player.x, player.y) <= 2) scatterEnemy(e);
-  }
+  // 倒れた瞬間からそのまま再開する（周りの敵もそのまま。容赦なし）
   clearWait();
   computeVis();
   sfx('heal'); popup(player.x, player.y, '復活', COL.accent);
@@ -108,14 +105,6 @@ function reviveFromWait(text) {
   if (d.sos.boss && enemies.some(e => e.boss)) addLog('ボスは傷ついたまま待ち構えている。');
   draw(); saveRun();
   return null;
-}
-function scatterEnemy(e) {
-  const prid = roomOf[player.y][player.x];
-  for (let t = 0; t < 60; t++) {
-    const ri = rnd(0, rooms.length - 1); if (ri === prid && rooms.length > 1) continue;
-    const r = rooms[ri], x = rnd(r.x, r.x + r.w - 1), y = rnd(r.y, r.y + r.h - 1);
-    if (plainFloor(x, y) && !occupied(x, y) && cheb(x, y, player.x, player.y) > 4) { e.x = x; e.y = y; e.tx = e.ty = null; e.chase = 0; return; }
-  }
 }
 
 // ===== 救助に向かう側 =====
