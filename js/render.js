@@ -160,6 +160,7 @@ function draw() {
       ctx.drawImage(esp, ex - esp.pad, ey - esp.pad);
     }
     drawEnemyGear(e, ex, ey, ts, g);
+    drawEnemyStatus(e, ex, ey, ts);                                     // 状態異常（status.js）
     if (has('m_tm2') && canZapPlayer(e)) { ctx.strokeStyle = COL.aim; ctx.lineWidth = g * 2; ctx.strokeRect(ex + g, ey + g, ts - g * 2, ts - g * 2); } // 予知
     if (e.boss) {                                                       // ボス：王冠と赤い枠
       const bx = ex, by = ey;
@@ -464,6 +465,7 @@ function updateBar() {
   rt.hidden = !rescueGoal; rt.textContent = going ? `✚ 救助 → B${rescueGoal.floor}F` : rescueGoal ? '✚ 救助済み' : '';
   rt.classList.toggle('done', !going);
   document.querySelector('.app').classList.toggle('rescuing', going);
+  renderPlayerStatus();                                                  // 状態異常（status.js）
   document.getElementById('turn').textContent = turn;
   document.getElementById('ecount').textContent = enemies.length;
   document.getElementById('hp').textContent = `${player.hp}/${player.maxHp}`;

@@ -203,6 +203,7 @@ function enterFloor() {
   document.getElementById('descend').hidden = true;
   addLog(`B${floor}F に降り立った。`);
   rescueFloorNote();
+  floorStartSkills();                                                  // 雄叫び・加速・巻き戻しの記録（status.js）
   draw();
   saveRun();
 }
@@ -225,7 +226,7 @@ function spawnEnemy(pos) {
   const atk = Math.round(t.atk * (1 + ATK_SCALE * (floor - 1)));
   const e = { ...t, ...pos, hp, maxHp: hp, atk, tx: null, ty: null, eq: {}, bag: [], chase: 0 };
   if (t.start && bagRand() < t.start[1]) e.bag.push(makeItem(t.start[0], (a, b) => a + Math.floor(bagRand() * (b - a + 1))));
-  return e;
+  return giveEnemyGauge(e);                                          // 技に使うST・MP（etech.js）
 }
 
 // 敵の湧き：見えない部屋の空いている床に1体
@@ -252,7 +253,7 @@ function makeBoss(x, y) {
   const hp = Math.max(1, Math.round(t.hp * (1 + HP_SCALE * (floor - 1)) * BOSS.hp) - BOSS.hpCut);
   const atk = Math.round(t.atk * (1 + ATK_SCALE * (floor - 1)) * BOSS.atk);
   return { ...t, name: `${t.name}の主`, x, y, hp, maxHp: hp, atk, def: t.def + BOSS.def, hit: BOSS.hit,
-           boss: true, awake: false, erratic: false, gear: null, uses: null, eq: {}, bag: [], chase: 0, tx: null, ty: null };
+           boss: true, awake: false, erratic: false, gear: null, uses: null, eq: {}, bag: [], chase: 0, tx: null, ty: null, maxSt: 0, maxMp: 0 };
 }
 function setupBossFloor() {
   generateBoss();
@@ -260,11 +261,12 @@ function setupBossFloor() {
   const sr = rooms[0], br = rooms[BOSS_ROOM];
   player.x = sr.x + 3; player.y = sr.y + 3; player.dir = [0, -1];
   stairs = { x: -9, y: -9 };                                  // 階段はボスを倒すと現れる
-  enemies.push(makeBoss(br.x + Math.floor(br.w / 2), br.y + 3));   // ボスは部屋の奥（上）で待つ
+  enemies.push(giveEnemyGauge(makeBoss(br.x + Math.floor(br.w / 2), br.y + 3)));   // ボスは部屋の奥（上）で待つ
   computeVis();
   document.getElementById('descend').hidden = true;
   addLog(`B${floor}F ボスの階。通路の先の扉の向こうに、ボスが待っている。`);
   rescueFloorNote();
+  floorStartSkills();
   draw();
   saveRun();
 }

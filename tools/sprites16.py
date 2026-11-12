@@ -117,6 +117,9 @@ SPRITES = [
                     "...aabbyybbaa...", "...aabbbbbbaa...", "...aaaaaaaaaa...", "....bbbbbbbb...."], {**pal(LEATHER), 'y': GOLD[0]})),
     ('star',   art(["", "", ".......aa.......", ".......aa.......", "......aaaa......", "..aaaaabbaaaaa..", "...aaabbbbaaa...",
                     "....abbbbbba....", ".....abbbba.....", "....abba.abb....", "....ab....ba....", "...a........a..."], pal(GOLD))),
+    ('cure',   art(["", "", "", ".........ww.....", "........wyyw....", ".......abwwa....", "......abbba.....",
+                    ".....abbba......", "....abbba.......", "....bbba........", "...cc...........", "..cc............"],
+                   {'a': LEAF[0], 'b': LEAF[1], 'c': LEAF[2], 'w': (246, 244, 236), 'y': GOLD[0]})),   # 万能草：薬草に白い花
 ]
 
 def main():

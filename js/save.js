@@ -25,13 +25,14 @@ function snapshotRun() {
 }
 function saveRun() {
   if (!runActive || !player || dead || !document.getElementById('title').hidden) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshotRun())); } catch (_) {}
+  try { const d = snapshotRun(); d.floorSnap = floorSnap; localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (_) {}
 }
 
 function resumeRun() {
   const d = peekSave();
   if (!d || d.v !== SAVE_VERSION) { clearSave(); renderTitle(); return false; }
   if (applyRunData(d)) addLog(`B${floor}F の続きから再開した。`);
+  floorSnap = d.floorSnap || null;
   draw();
   return true;
 }

@@ -8,6 +8,7 @@ function act(dx, dy) {
   interrupt = false;
   if (dead || paused) return;
   if (dx || dy) {
+    if (hasSts(player, 'conf')) { [dx, dy] = confDir(dx, dy); if (!canStep(player.x, player.y, dx, dy) && !enemyAt(player.x + dx, player.y + dy)) { player.dir = [dx, dy]; addLog('混乱してよろけた。'); endTurn(false); return; } }
     player.dir = [dx, dy];           // 壁に向かって押しても向きは変わる
     const e = enemyAt(player.x + dx, player.y + dy);
     if (e && canShoot(player.x, player.y, dx, dy)) { fxSwing(dx, dy); playerAttack(e); } // 敵がいれば攻撃（1ターン消費）。水・溶岩の上を飛ぶ敵にも届く
@@ -15,6 +16,7 @@ function act(dx, dy) {
     else { player.x += dx; player.y += dy; heroStepped(); if (slideOnIce(player, dx, dy)) { interrupt = true; cancelWalk(); } pickUp(); }
   }
   if (!dx && !dy && has('w_def5b')) player.fortify = true; // 要塞：足踏みで次のダメージを軽減
+  if (!dx && !dy && chance(0.05 * R('m_tm3b'))) { const vs = visibleEnemies(); if (vs.length) { addLog('停滞！ 時の流れが淀んだ。'); vs.forEach(e => inflictEnemy(e, 'stop', 1)); } } // 停滞
   endTurn(!!(dx || dy));
 }
 
@@ -24,6 +26,7 @@ function attack(dx, dy) {
   interrupt = false;
   if (dead || paused) return;
   cancelWalk();
+  [dx, dy] = confDir(dx, dy);                                                   // 混乱：でたらめな方向（status.js）
   player.dir = [dx, dy];
   fxSwing(dx, dy);                                                              // 斬撃の演出（pfx.js）
   const e = enemyAt(player.x + dx, player.y + dy);
@@ -138,9 +141,14 @@ function useItem(i) {
     if (player.hp >= player.maxHp) { player.maxHp++; player.hp++; addLog('薬草を飲んだ。最大HPが1上がった。'); }
     else { const h = Math.min(Math.round(25 * (1 + 0.2 * R('c_sv3a'))), player.maxHp - player.hp); player.hp += h; addLog(`薬草を飲んだ。HPが${h}回復した。`); } // 薬師
     popup(player.x, player.y, '+HP', COL.heal); fxHeal('hp');
+  } else if (it.id === 'cure') {
+    const n = curePlayer();
+    if (n) { addLog('万能草を飲んだ。状態異常がすべて治った。'); popup(player.x, player.y, '回復', COL.heal); fxHeal('hp'); }
+    else { const h = Math.min(10, player.maxHp - player.hp); player.hp += h; addLog(`万能草を飲んだ。HPが${h}回復した。`); popup(player.x, player.y, '+HP', COL.heal); fxHeal('hp'); }
   } else if (it.id === 'potion') {
     player.maxHp += 2 + Math.floor(2 * 0.2 * R('c_sv3a')); player.hp = player.maxHp;      // 薬師で最大HPの伸びも少し増える
-    addLog('回復の薬を飲んだ。HPが全回復し、最大HPが2上がった。'); popup(player.x, player.y, '+HP', COL.heal); fxHeal('big');
+    const cured = curePlayer();                                                  // 状態異常も治る
+    addLog(`回復の薬を飲んだ。HPが全回復し、最大HPが2上がった。${cured ? '状態異常も治った。' : ''}`); popup(player.x, player.y, '+HP', COL.heal); fxHeal('big');
   } else if (it.id === 'blast') {
     const boom = () => {
       sfx('blast');
@@ -225,8 +233,11 @@ function boltHit(e, d, label) {
   if (has('m_cu1')) { e.weak = Math.max(e.weak || 0, R('m_cu1')); if (e.hp > 0) fxWeak(e); }   // 弱体
   if (has('m_cu3b')) { const h = Math.max(1, Math.round(d * 0.05 * R('m_cu3b'))); player.hp = Math.min(player.maxHp, player.hp + h); } // 吸収
   if (e.hp > 0 && !e.boss && has('m_cu5b') && e.hp <= e.maxHp * 0.2) { e.hp = 0; addLog(`死の宣告！ ${e.name}は倒れた。`); fxDoom(e); } // 死の宣告
-  if (e.hp <= 0) killEnemy(e, `${label}が${e.name}に落ちた。${d}のダメージ。`);
-  else addLog(`${label}が${e.name}に落ちた。${d}のダメージ。`);
+  if (e.hp <= 0) { killEnemy(e, `${label}が${e.name}に落ちた。${d}のダメージ。`); return; }
+  addLog(`${label}が${e.name}に落ちた。${d}のダメージ。`);
+  if (chance(0.02 * R('m_cu5a'))) { inflictEnemy(e, 'stone', 1, '石化！ '); return; }  // 石化
+  if (chance(0.1 * R('m_cu2'))) inflictEnemy(e, 'slow', SLOW_TURNS, '鈍化！ ');        // 鈍化
+  if (chance(0.1 * R('m_cu3a'))) inflictEnemy(e, 'conf', statusDuration('conf'), '混乱！ '); // 混乱
 }
 
 function dropItem(i) {
@@ -259,7 +270,7 @@ function startTechAim(id) {
 function resolveAim(dx, dy) {
   if (enemyBusy) return;
   const pa = pendingAim; finishAim();
-  if (dx || dy) player.dir = [dx, dy];
+  if (dx || dy) player.dir = confDir(dx, dy);                                   // 混乱：でたらめな方向
   if (pa.kind === 'tech') { useTech(pa.id, player.dir); endTurn(false); return; }
   useItem(pa.i); endTurn(false);
 }

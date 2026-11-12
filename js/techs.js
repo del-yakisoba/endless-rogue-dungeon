@@ -41,6 +41,7 @@ function techHit(e, mult, magic, label) {
 function useTech(id, dir) {
   const t = TECHS[id];
   const gk = techGauge(t);
+  if (fearBlocks()) return;                                                       // 恐怖：技も出せない（status.js）
   if (!canPay(t)) { addLog(`${GAUGES[gk].name}が足りない。`); return; }
   player[gk] -= t.cost;
   if (t.kind === 'phys' && !(has('w_tec1') && chance(0.1 * R('w_tec1')))) wear('weapon');
@@ -90,6 +91,8 @@ function renderTechPanel() {
   document.getElementById('techTitle').textContent = '技';
   let html = '';
   for (let k = 0; k < TECH_MAX; k++) { const id = player.techs[k]; html += id ? card(id, 'data-tech', !canPay(TECHS[id])) : '<div class="empty">空き（技の書で覚える）</div>'; }
+  const acts = Object.keys(ACTIVE_SKILLS).filter(has);                            // 手動で発動するスキル（status.js）
+  for (const id of acts) { const a = ACTIVE_SKILLS[id], cd = (player.cd || {})[id] || 0; html += `<button type="button" data-active="${id}" ${cd > 0 ? 'disabled' : ''} class="activebtn"><span>${a.name}<em>${cd > 0 ? `あと${cd}ターン` : 'スキル'}</em></span><small>${a.desc}（クールタイム${a.cd()}ターン）</small></button>`; }
   document.getElementById('techGrid').innerHTML = html;
   document.getElementById('techNote').textContent = '技を使うと1ターン経過。物理の技はスタミナ、魔法の技は魔力を使う。どちらも自然には回復せず、階を降りると最大値の1割、気力の水などで回復する。';
 }

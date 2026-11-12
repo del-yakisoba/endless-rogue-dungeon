@@ -6,6 +6,7 @@
 const calcDamage = (atk, def) => Math.max(1, Math.round(atk * (0.85 + Math.random() * 0.3) - def));
 
 function playerAttack(e, extra = false) {
+  if (fearBlocks()) return;                                                       // 恐怖：攻撃できない（status.js）
   if (!(has('w_tec1') && chance(0.1 * R('w_tec1')))) wear('weapon'); // 武器は攻撃するたびに耐久が減る（手入れで減らないことも）
   if (Math.random() > PLAYER_HIT) { addLog(`${e.name}に攻撃したが外れた。`); sfx('miss'); popup(e.x, e.y, 'MISS', COL.fg); return; }
   if (e.eq.anklet && Math.random() < eAcc(e, 'anklet') * 0.05) { addLog(`${e.name}はひらりとかわした。`); sfx('miss'); popup(e.x, e.y, 'MISS', COL.fg); eWear(e, 'anklet'); return; }
@@ -30,6 +31,7 @@ function playerAttack(e, extra = false) {
   if (e.hp <= 0) killEnemy(e, `${pre}${e.name}に${d}のダメージ。`);
   else addLog(`${pre}${e.name}に${d}のダメージ。`);
   if (has('w_str3a')) cleave(e, Math.max(1, Math.round(d * (0.3 + 0.1 * (R('w_str3a') - 1)))));
+  if (e.hp > 0 && enemies.includes(e) && chance(0.1 * R('w_int5b'))) inflictEnemy(e, 'fear', 3, '恐怖！ ');   // 恐怖
   if (!extra && e.hp > 0 && enemies.includes(e) && chance(0.1 * R('w_str5a'))) playerAttack(e, true); // 連撃
 }
 // 薙ぎ払い：攻撃した方向の左右45°のマスにいる敵にもダメージ
@@ -123,6 +125,7 @@ function reduceDamage(d) {
   let m = 1 - 0.03 * R('m_gd1');                                                  // 護身
   if (player.hp <= player.maxHp * 0.1) m -= 0.1 * R('c_sv3b');                   // 粘り
   if (player.fortify) { m -= 0.2 * R('w_def5b'); player.fortify = false; }        // 要塞
+  if (hasSts(player, 'stone')) m *= 0.5;                                          // 石化中は受けるダメージ半分
   return Math.max(1, Math.round(d * Math.max(0.1, m)));
 }
 // HPを減らす。倒れるときは 不屈・延命（各階）→ 不死鳥・再起（1回の挑戦で1度）の順に踏みとどまる

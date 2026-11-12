@@ -167,7 +167,10 @@ let skipEnemyTurn = false; // 時の砂・鬼神で、敵のターンを飛ば�
 function endTurn(moved) {
   const before = visibleEnemies();
   turn++;
-  if (turn % REGEN_TURNS === 0 && player.hp < player.maxHp) {
+  tickPlayerStatus();                                                             // 状態異常の残りターン・毒（status.js）
+  for (const k in (player.cd || {})) if (player.cd[k] > 0) player.cd[k]--;        // 手動スキルのクールタイム
+  if (hasSts(player, 'haste') && player.sts.haste % 2 === 1) skipEnemyTurn = true; // 加速：2回に1回、敵の番を飛ばす
+  if (turn % REGEN_TURNS === 0 && player.hp < player.maxHp && !hasSts(player, 'poison')) {
     player.hp = Math.min(player.maxHp, player.hp + 1 + R('c_sv2'));               // 自然治癒
     if (player.eq.pendant) { player.hp = Math.min(player.maxHp, player.hp + accVal('pendant')); wear('pendant'); } // 癒しのペンダント
   }
@@ -191,11 +194,13 @@ function endTurn(moved) {
     document.getElementById('descend').hidden = !onStairs;
     draw();
     saveRun();
+    autoPassIfBlocked();                                                        // 足止め・石化・鈍足の休みなら自動でターンを進める
   };
   if (skipEnemyTurn) { skipEnemyTurn = false; rest(); } else enemiesAct(rest);  // 攻撃してくる敵は1体ずつ見せる（enemy.js）
 }
 
 function gameOver() {
+  if (tryRewind()) return;                                                        // 巻き戻し（status.js）
   dead = true; cancelWalk(); stopRepeat(); clearSave(); sfx('gameover');
   if (runActive) { player.deaths = (player.deaths || 0) + 1; addDeath(); }      // 倒れた回数（救助されても残る）
   addLog(`B${floor}F で力尽きた…`);

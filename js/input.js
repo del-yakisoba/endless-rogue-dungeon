@@ -242,6 +242,7 @@ document.getElementById('techGrid').addEventListener('click', e => {
     const id = b.dataset.tech; closeTechPanel();
     if (TECHS[id].aim) startTechAim(id); else { useTech(id, player.dir); endTurn(false); }
   }
+  if (b.dataset.active) { closeTechPanel(); if (useActive(b.dataset.active)) endTurn(false); else draw(); }   // 一喝・時間停止
 });
 document.getElementById('invDrop').addEventListener('click', () => {
   if (invSel < 0) return;

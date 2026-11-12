@@ -195,9 +195,13 @@ function enemiesAct(done = () => {}) {
 function enemyTurn(e) {
   e.bag = e.bag || []; e.eq = e.eq || {};
   if (e.boss && !e.awake) return;                                   // ボスはボス部屋に入るまで動かない
+  if (enemyStatusTurn(e) || !enemies.includes(e)) return;           // 状態異常：毒・足止め・時間停止・鈍足の休み（status.js）
+  if (hasSts(e, 'fear')) { fleeStep(e); return; }                   // 恐怖：逃げる
+  if (hasSts(e, 'conf')) return confusedStep(e);                    // 混乱：でたらめに動く
   if (e.slow && (e.rest = !e.rest)) return;                        // 鈍足：1ターンおきに休む
   if (e.eq.pendant && turn % REGEN_TURNS === 0 && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + 1 + eAcc(e, 'pendant')); eWear(e, 'pendant'); }
   if (enemyHeal(e)) return;
+  const tr = enemyTech(e); if (tr) return tr;                       // 敵の技（etech.js）
   const dx = Math.sign(player.x - e.x), dy = Math.sign(player.y - e.y);
   const adjacent = cheb(e.x, e.y, player.x, player.y) === 1 && canStep(e.x, e.y, dx, dy);
   if (!adjacent && enemyZap(e)) return 'zap';
