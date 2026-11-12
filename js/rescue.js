@@ -6,7 +6,8 @@
 //   → 救助待ちの側は救助完了コードを入れると、倒れた場所でよみがえって続きから遊べる（倒れた回数は残る）
 // ボス階で倒れたときは、ボスを倒してからでないと救助できない。よみがえると、ボスは減らしたHPのまま
 
-const WAIT_KEY = 'erd.rescueWait', DEATHS_KEY = 'erd.deaths';
+const WAIT_KEY = 'erd.rescueWait', DEATHS_KEY = 'erd.deaths', USED_KEY = 'erd.rescueUsed';
+const RESCUE_MAX = 3;    // 1回の挑戦で救助されるのは3回まで
 const RESCUE_SALT = 'erd-rescue-2';
 const GEN_VER = TERRAIN_VERSION * 16 + BOSS_LAYOUT;   // マップの作り方の版。違うとマップが合わないので救助できない
 let rescueGoal = null;   // 救助しに行っている相手 { seed, floor, x, y, boss, id, done }
@@ -95,6 +96,7 @@ function reviveFromWait(text) {
   clearSave();
   applyRunData(d);
   player.hp = player.maxHp;
+  player.rescues = (player.rescues || 0) + 1;
   // 普通の階では、すぐ囲まれて倒れないよう、近くの敵を見えない部屋へ散らす（ボスはそのまま）
   if (!isReturnFloor(floor)) {
     for (const e of enemies) if (cheb(e.x, e.y, player.x, player.y) <= 2) scatterEnemy(e);
@@ -102,7 +104,7 @@ function reviveFromWait(text) {
   clearWait();
   computeVis();
   sfx('heal'); popup(player.x, player.y, '復活', COL.accent);
-  addLog(`救助された！ B${floor}F でよみがえった。（倒れた回数 ${player.deaths}）`);
+  addLog(`救助された！ B${floor}F でよみがえった。（救助 ${player.rescues}/${RESCUE_MAX}回）`);
   if (d.sos.boss && enemies.some(e => e.boss)) addLog('ボスは傷ついたまま待ち構えている。');
   draw(); saveRun();
   return null;
@@ -117,9 +119,14 @@ function scatterEnemy(e) {
 }
 
 // ===== 救助に向かう側 =====
+// 1つの救助依頼コードで救助できるのは1回だけ（この端末で救助を終えたIDを覚えておく）
+function usedIds() { try { return JSON.parse(localStorage.getItem(USED_KEY)) || []; } catch (_) { return []; } }
+function markUsed(id) { try { localStorage.setItem(USED_KEY, JSON.stringify([...usedIds().filter(x => x !== id), id].slice(-200))); } catch (_) {} }
+const USED_MSG = 'この救助依頼は、もう救助済みだ。（1つの救助依頼で救助できるのは1回だけ）';
+function parseSosFresh(text) { const g = parseSos(text); return g.err || !usedIds().includes(g.id) ? g : { err: USED_MSG }; }
 let rescueArmed = false;
 function startRescue(text) {
-  const goal = parseSos(text); if (goal.err) return goal.err;
+  const goal = parseSosFresh(text); if (goal.err) return goal.err;
   if (hasSave() && !rescueArmed) { rescueArmed = true; return 'confirm'; }
   clearSave(); rescueArmed = false; rescueMode = false;
   startDive(goal.seed);
@@ -145,12 +152,12 @@ function rescueCheck() {
     if (!bossWarned) { bossWarned = true; addLog('冒険者が倒れている…ボスを倒さないと救助できない！'); interrupt = true; }
     return;
   }
-  // 救助を終えたら、救助した側の挑戦はそこで終わり（持っていたゴールドは持ち帰る）
+  // 救助を終えたら、救助した側の挑戦はそこで終わり（持っていたゴールドは持ち帰れない＝救助で稼ぐ周回を防ぐ）
   g.done = true; interrupt = true;
   sfx('fanfare'); popup(player.x, player.y, '救助', COL.accent);
   addLog('倒れていた冒険者を救助した！ 救助完了コードを相手に送ろう。');
   overCode = okMessage(g);
-  bank += player.gold; saveBank();
+  markUsed(g.id);                                                    // 同じ救助依頼では二度と救助できない
   dead = true; cancelWalk(); stopRepeat(); clearSave();
   document.getElementById('descend').hidden = true;
   showOverlay('rescued');
@@ -190,7 +197,7 @@ function openRescueMode(on) {
 }
 // 貼った文面を読み取って、どこへ助けに行くのかを見せる
 function renderSosPreview() {
-  const $ = id => document.getElementById(id), text = $('sosInput').value.trim(), g = text ? parseSos(text) : null;
+  const $ = id => document.getElementById(id), text = $('sosInput').value.trim(), g = text ? parseSosFresh(text) : null;
   $('sosPreview').hidden = !text;
   if (g && !g.err) $('sosPreview').innerHTML = `<span><b>B${g.floor}F${g.boss ? '・ボス部屋' : ''}</b> で冒険者が待っている</span><small>シード ${g.seed}</small>`;
   else if (g) $('sosPreview').innerHTML = `<span class="bad">${g.err}</span>`;

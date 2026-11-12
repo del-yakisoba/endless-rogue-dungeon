@@ -17,21 +17,21 @@ function showOverlay(mode) {
   const title = { menu: 'メニュー', over: '力尽きた…', return: '帰還した', choice: `B${floor}F 帰還地点`, sos: '救助を求めた', rescued: '救助成功！' }[mode];
   $('overTitle').textContent = title;
   const rec = newRecord ? '<span class="record">最高記録更新！</span>' : `最高 B${best}F`;
-  const deaths = player.deaths ? `<br>この挑戦で倒れた回数 ${player.deaths}` : '';
+  const deaths = player.deaths ? `<br>この挑戦で倒れた回数 ${player.deaths}${player.rescues ? `・救助された回数 ${player.rescues}/${RESCUE_MAX}` : ''}` : '';
   const goal = rescueGoal ? (rescueGoal.done ? '<br>救助：完了（メニューからコードを見られる）' : `<br>救助先 B${rescueGoal.floor}F${rescueGoal.boss ? 'のボス部屋' : ''}`) : '';
   $('overText').innerHTML = {
     menu: `いま B${floor}F・所持 ${player.gold}G${deaths}${goal}`,
-    over: `B${floor}F・Lv${player.lv}・${turn}ターン　${rec}<br>誰かに助けてもらえればここから続けられる。<br>あきらめると、持っていた${player.gold}Gは失われる。`,
+    over: `B${floor}F・Lv${player.lv}・${turn}ターン　${rec}<br>${canSos() ? `誰かに助けてもらえればここから続けられる。（救助 あと${RESCUE_MAX - (player.rescues || 0)}回）` : runActive ? `この挑戦ではもう救助を求められない。（${RESCUE_MAX}回まで）` : ''}<br>あきらめると、持っていた${player.gold}Gは失われる。`,
     return: `B${floor}F・Lv${player.lv}　${rec}<br><span class="record">${player.gold}G</span>を持ち帰った。（所持金 ${bank}G）${deaths}`,
     sos: `下の文面を、救助してくれる人に送ろう。<br>救助完了コードが届いたら、タイトルの「救助」に入れると B${floor}F でよみがえる。`,
-    rescued: `B${floor}F で倒れていた冒険者を救助した！<br>下の文面を、救助を待っている人に送ろう。<br>救助の挑戦はここで終わり。<span class="record">${player.gold}G</span>を持ち帰った。（所持金 ${bank}G）`,
+    rescued: `B${floor}F で倒れていた冒険者を救助した！<br>下の文面を、救助を待っている人に送ろう。<br>救助の挑戦はここで終わり。（救助した側のゴールドは持ち帰れない）`,
     choice: `帰還すると、持っている<span class="record">${player.gold}G</span>を持ち帰って挑戦を終える。<br>進撃すると先へ進むが、倒れたらゴールドは全部失う。`,
   }[mode];
   $('overSeed').textContent = seed;
   $('closeOver').hidden = mode !== 'menu';
   $('codeBox').hidden = $('copyCode').hidden = !(mode === 'sos' || mode === 'rescued');
   $('codeBox').value = overCode; $('copyCode').textContent = 'コードをコピー';
-  $('sosBtn').hidden = !(mode === 'over' && runActive);
+  $('sosBtn').hidden = !(mode === 'over' && canSos());
   $('showOk').hidden = !(mode === 'menu' && rescueGoal && rescueGoal.done);
   $('gridBtn').hidden = $('speedBtn').hidden = $('sfxBtn').hidden = mode !== 'menu';   // 設定はメニューのときだけ             // 設定（tiles.js・options.js）                              // マス目の濃さ（tiles.js）
   $('giveUp').hidden = mode !== 'menu'; $('giveUp').textContent = 'あきらめてタイトルへ';
@@ -49,6 +49,8 @@ function showOverlay(mode) {
   $('over').hidden = false;
 }
 function hideOverlay() { document.getElementById('over').hidden = true; paused = false; overMode = null; document.getElementById('menuBtn').classList.remove('front'); }
+
+const canSos = () => runActive && (player.rescues || 0) < RESCUE_MAX;   // 救助は1回の挑戦で3回まで（rescue.js）
 
 // ===== 所持金・持ち込み（端末に保存） =====
 let bank = 0;

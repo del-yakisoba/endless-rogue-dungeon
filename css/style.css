@@ -374,3 +374,4 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .pvbar span { flex: 1; min-width: 0; color: var(--accent); }
 .pvbar button { font-size: 13px; padding: 5px 10px; }
 .tsec h3 #rescueHead { font-weight: normal; }
+.rsteps small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
