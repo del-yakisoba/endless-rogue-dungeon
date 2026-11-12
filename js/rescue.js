@@ -91,7 +91,7 @@ function requestRescue() {
 
 // タイトルの「復活する」：救助完了コードを確かめて、倒れた場所でよみがえる
 function reviveFromWait(text) {
-  const d = peekWait(); if (!d) return '救助待ちの旅はありません。';
+  const d = peekWait(); if (!d) return '救助待ちのデータはありません。';
   const err = checkOk(text, d.sos); if (err) return err;
   clearSave();
   applyRunData(d);
