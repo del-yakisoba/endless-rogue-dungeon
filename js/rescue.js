@@ -131,7 +131,7 @@ function startRescue(text) {
   clearSave(); rescueArmed = false; rescueMode = false;
   startDive(goal.seed);
   rescueGoal = goal;
-  addLog(`救助に向かう：B${goal.floor}F${goal.boss ? 'のボス部屋' : ''}で冒険者が待っている。`);
+  addLog(`救助に向かう：B${goal.floor}F${goal.boss ? 'のボス部屋' : ''}で旅人が待っている。`);
   rescueFloorNote();
   draw(); saveRun();
   return null;
@@ -140,7 +140,7 @@ const onGoalFloor = () => rescueGoal && !rescueGoal.done && rescueGoal.seed === 
 // 階に降りたとき
 function rescueFloorNote() {
   if (!onGoalFloor()) return;
-  addLog(rescueGoal.boss ? 'この階のボス部屋で、冒険者が救助を待っている。ボスを倒さねば近づけない。' : 'この階のどこかで冒険者が救助を待っている。（地図の赤い印）');
+  addLog(rescueGoal.boss ? 'この階のボス部屋で、旅人が救助を待っている。ボスを倒さねば近づけない。' : 'この階のどこかで旅人が救助を待っている。（地図の赤い印）');
 }
 // ターンの終わりに：倒れたマスに着いたら救助完了（滑る氷の上なら隣でもよい）
 let bossWarned = false;
@@ -149,13 +149,13 @@ function rescueCheck() {
   const g = rescueGoal, near = plainFloor(g.x, g.y) ? player.x === g.x && player.y === g.y : cheb(player.x, player.y, g.x, g.y) <= 1;
   if (!near) { bossWarned = false; return; }
   if (enemies.some(e => e.boss)) {
-    if (!bossWarned) { bossWarned = true; addLog('冒険者が倒れている…ボスを倒さないと救助できない！'); interrupt = true; }
+    if (!bossWarned) { bossWarned = true; addLog('旅人が倒れている…ボスを倒さないと救助できない！'); interrupt = true; }
     return;
   }
   // 救助を終えたら、救助した側の挑戦はそこで終わり（持っていたゴールドは持ち帰れない＝救助で稼ぐ周回を防ぐ）
   g.done = true; interrupt = true;
   sfx('fanfare'); popup(player.x, player.y, '救助', COL.accent);
-  addLog('倒れていた冒険者を救助した！ 救助完了コードを相手に送ろう。');
+  addLog('倒れていた旅人を救助した！ 救助完了コードを相手に送ろう。');
   overCode = okMessage(g);
   markUsed(g.id);                                                    // 同じ救助依頼では二度と救助できない
   dead = true; cancelWalk(); stopRepeat(); clearSave();
@@ -199,7 +199,7 @@ function openRescueMode(on) {
 function renderSosPreview() {
   const $ = id => document.getElementById(id), text = $('sosInput').value.trim(), g = text ? parseSosFresh(text) : null;
   $('sosPreview').hidden = !text;
-  if (g && !g.err) $('sosPreview').innerHTML = `<span><b>B${g.floor}F${g.boss ? '・ボス部屋' : ''}</b> で冒険者が待っている</span><small>シード ${g.seed}</small>`;
+  if (g && !g.err) $('sosPreview').innerHTML = `<span><b>B${g.floor}F${g.boss ? '・ボス部屋' : ''}</b> で旅人が待っている</span><small>シード ${g.seed}</small>`;
   else if (g) $('sosPreview').innerHTML = `<span class="bad">${g.err}</span>`;
   $('sosPreview').classList.toggle('ok', !!(g && !g.err));
   $('goRescue').disabled = !(g && !g.err);

@@ -14,7 +14,7 @@ const CORRIDOR_VIEW = 2;    // 通路での視界（周囲何マス見えるか�
 const WALK_MS = 90;         // 自動移動の1歩の間隔
 const DEBUG = true;         // 本番では false（敵の数などを隠す）
 const PLAYER = { maxHp: 30, atk: 5, def: 0 };
-// 冒険者（1人だけ）の初期能力。育て方はスキルツリーと持ち込みで決まる
+// 旅人（1人だけ）の初期能力。育て方はスキルツリーと持ち込みで決まる
 const ADVENTURER = { maxHp: 35, atk: 5, def: 0, st: 15, mp: 15 };
 
 // ===== ゴールド・帰還・ショップ =====
