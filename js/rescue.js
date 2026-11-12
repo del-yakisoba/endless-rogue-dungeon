@@ -128,7 +128,7 @@ let rescueArmed = false;
 function startRescue(text) {
   const goal = parseSosFresh(text); if (goal.err) return goal.err;
   if (hasSave() && !rescueArmed) { rescueArmed = true; return 'confirm'; }
-  clearSave(); rescueArmed = false; rescueMode = false;
+  clearSave(); rescueArmed = false; rescueMode = false; rescueShop = false;
   startDive(goal.seed);
   rescueGoal = goal;
   addLog(`救助に向かう：B${goal.floor}F${goal.boss ? 'のボス部屋' : ''}で旅人が待っている。`);
@@ -214,9 +214,9 @@ async function copyCode() {
 }
 
 // ===== タイトルの「救助」欄 =====
-let dropWaitArmed = false, rescueMode = false;
+let dropWaitArmed = false, rescueMode = false, rescueShop = false;
 function openRescueMode(on) {
-  rescueMode = on; rescueArmed = false; rescueMsg('sosMsg');
+  rescueMode = on; rescueShop = false; rescueArmed = false; rescueMsg('sosMsg');
   renderTitle();
   document.getElementById('title').scrollTop = 0;
 }
@@ -230,7 +230,8 @@ function renderSosPreview() {
   $('goRescue').disabled = !(g && !g.err);
   $('goRescue').textContent = rescueArmed ? 'もう一度押すと、中断中の挑戦をあきらめて救助に出発' : g && !g.err ? `B${g.floor}F へ救助に出発` : '救助に出発';
   const names = cart.items.map(id => shopType(id).name).concat(cart.sp ? [`SP+${cart.sp}`] : []);
-  $('goCart').textContent = `持ち込み：${names.length ? names.join('、') : 'なし'}（ショップは前の画面から）`;
+  $('goCart').textContent = `所持金 ${bank}G・持ち込み：${names.length ? names.join('、') : 'なし'}`;
+  $('goShop').textContent = rescueShop ? 'ショップを閉じる' : 'ショップに寄る';
 }
 function renderRescueTitle() {
   const $ = id => document.getElementById(id), w = previewWait || peekWait();
@@ -243,7 +244,9 @@ function renderRescueTitle() {
   // 「救助に向かう」を押したら、救助に向かうためだけの画面にする
   $('diveSec').hidden = !!w || rescueMode;
   $('rescueSec').hidden = rescueMode;
-  if (w || rescueMode) $('shopSec').hidden = true;
+  if (w || (rescueMode && !rescueShop)) $('shopSec').hidden = true;
+  if (rescueMode && rescueShop) $('shopSec').hidden = false;
+  $('shopBack').hidden = !(rescueMode && rescueShop);
   $('goSec').hidden = !rescueMode;
   $('title').classList.toggle('rescuing', rescueMode);
   if (rescueMode) renderSosPreview();

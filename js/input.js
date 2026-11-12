@@ -285,7 +285,23 @@ document.getElementById('tLastSeed').addEventListener('click', () => { document.
 document.getElementById('tShop').addEventListener('click', e => { const b = e.target.closest('[data-buy]'); if (b && !b.disabled) buy(b.dataset.buy); });
 document.getElementById('tCart').addEventListener('click', e => { const b = e.target.closest('[data-refund]'); if (b) refund(b.dataset.refund); });
 document.getElementById('openShop').addEventListener('click', () => { const sec = document.getElementById('shopSec'); sec.hidden = !sec.hidden; renderTitle(); if (!sec.hidden) sec.scrollIntoView?.({ block: 'start', behavior: 'smooth' }); });
-document.getElementById('closeShop').addEventListener('click', () => { document.getElementById('shopSec').hidden = true; renderTitle(); });
+document.getElementById('closeShop').addEventListener('click', () => { document.getElementById('shopSec').hidden = true; rescueShop = false; renderTitle(); });
+// 救助に向かう画面からショップに寄る（買ったものは救助に持っていける）
+const setRescueShop = on => {
+  rescueShop = on; if (!on) document.getElementById('shopSec').hidden = true;
+  renderTitle();
+  (on ? document.getElementById('shopSec') : document.getElementById('goSec')).scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+};
+document.getElementById('goShop').addEventListener('click', () => setRescueShop(!rescueShop));
+document.getElementById('shopBack').addEventListener('click', () => setRescueShop(false));
+// スマホのキーボードを閉じる：入力欄の外をタップ・完了（改行）キー・正しいコードを貼ったとき
+document.addEventListener('pointerdown', e => {
+  const a = document.activeElement;
+  if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT') && !e.target.closest('textarea, input')) a.blur();
+}, true);
+for (const id of ['sosInput', 'okInput']) document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+document.getElementById('sosInput').addEventListener('input', e => { if (!parseSos(e.target.value).err) e.target.blur(); });
+document.getElementById('okInput').addEventListener('input', e => { if (/OK-[2-9A-HJ-NP-Z]{4}-?[2-9A-HJ-NP-Z]{4}/i.test(e.target.value)) e.target.blur(); });
 document.getElementById('tDebug').addEventListener('click', () => { bank += 1000; saveBank(); renderTitle(); });
 document.getElementById('descend').addEventListener('click', () => descend());
 // 救助（rescue.js）
