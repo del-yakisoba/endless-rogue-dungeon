@@ -21,7 +21,7 @@ function showOverlay(mode) {
   const goal = rescueGoal ? (rescueGoal.done ? '<br>救助：完了（メニューからコードを見られる）' : `<br>救助先 B${rescueGoal.floor}F${rescueGoal.boss ? 'のボス部屋' : ''}`) : '';
   $('overText').innerHTML = {
     menu: `いま B${floor}F・所持 ${player.gold}G${deaths}${goal}`,
-    over: `B${floor}F・Lv${player.lv}・${turn}ターン　${rec}<br>${canSos() ? `誰かに助けてもらえればここから続けられる。<br>（救助可能回数残り${RESCUE_MAX - (player.rescues || 0)}回）` : runActive ? `この挑戦ではもう救助を求められない。（${RESCUE_MAX}回まで）` : ''}<br>あきらめると、持っていた${player.gold}Gは失われる。`,
+    over: `B${floor}F・Lv${player.lv}・${turn}ターン　${rec}<br>${canSos() ? `誰かに助けてもらえればここから続けられる。<br>（救助可能回数残り${RESCUE_MAX - (player.rescues || 0)}回）` : rescuing() ? '救助に向かっている途中なので、救助を求めることはできない。' : runActive ? `この挑戦ではもう救助を求められない。（${RESCUE_MAX}回まで）` : ''}<br>あきらめると、持っていた${player.gold}Gは失われる。`,
     return: `B${floor}F・Lv${player.lv}　${rec}<br><span class="record">${player.gold}G</span>を持ち帰った。（所持金 ${bank}G）${deaths}`,
     sos: `下のコードを、他の旅人に送ろう。`,
     rescued: `B${floor}F で倒れていた旅人を救助した！<br>下のコードを、倒れた旅人に送ろう。`,
@@ -50,7 +50,9 @@ function showOverlay(mode) {
 }
 function hideOverlay() { document.getElementById('over').hidden = true; paused = false; overMode = null; document.getElementById('menuBtn').classList.remove('front'); }
 
-const canSos = () => runActive && (player.rescues || 0) < RESCUE_MAX;   // 救助は1回の挑戦で3回まで（rescue.js）
+// 救助は1回の挑戦で3回まで。救助に向かっている途中で倒れたときは救助を求められない（rescue.js）
+const rescuing = () => !!(rescueGoal && !rescueGoal.done);
+const canSos = () => runActive && !rescuing() && (player.rescues || 0) < RESCUE_MAX;
 
 // ===== 所持金・持ち込み（端末に保存） =====
 let bank = 0;
