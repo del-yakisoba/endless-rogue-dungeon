@@ -50,7 +50,7 @@ function parseSos(text) {
   if (body.length < 11 + len) return bad;
   const use = body.slice(0, 11 + len);
   if (hashStr(bytesKey(use) + RESCUE_SALT) !== chk) return bad;
-  if (use[0] !== GEN_VER) return { err: `救助依頼主とこのゲームのバージョンが違うため、救助できない。（依頼 v${use[0]}／このゲーム v${GEN_VER}）<br>おたがいのゲームのバージョンを揃えてから、もう一度試してほしい。` };
+  if (use[0] !== GEN_VER) return { err: `救助依頼主とこのゲームのバージョンが違うため、救助できない。（依頼 v${use[0]}／このゲーム v${GEN_VER}）<br>おたがいのゲームのバージョンを揃えてから、もう一度試してください。` };
   let seedStr; try { seedStr = new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(use.slice(11))); } catch (_) { return bad; }
   return { seed: seedStr, floor: (use[1] << 8) | use[2], x: use[3], y: use[4], boss: use[5] === 1,
            id: use.slice(6, 10).map(b => b.toString(16).padStart(2, '0')).join(''), done: false };
