@@ -294,12 +294,11 @@ const setRescueShop = on => {
 };
 document.getElementById('goShop').addEventListener('click', () => setRescueShop(!rescueShop));
 document.getElementById('shopBack').addEventListener('click', () => setRescueShop(false));
-// スマホのキーボードを閉じる：入力欄の外をタップ・完了（改行）キー・正しいコードを貼ったとき
+// スマホのキーボードを閉じる：入力欄の外をタップ・正しいコードを貼ったとき（改行は入れられる）
 document.addEventListener('pointerdown', e => {
   const a = document.activeElement;
   if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT') && !e.target.closest('textarea, input')) a.blur();
 }, true);
-for (const id of ['sosInput', 'okInput']) document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
 document.getElementById('sosInput').addEventListener('input', e => { if (!parseSos(e.target.value).err) e.target.blur(); });
 document.getElementById('okInput').addEventListener('input', e => { if (/OK-[2-9A-HJ-NP-Z]{4}-?[2-9A-HJ-NP-Z]{4}/i.test(e.target.value)) e.target.blur(); });
 document.getElementById('tDebug').addEventListener('click', () => { bank += 1000; saveBank(); renderTitle(); });
