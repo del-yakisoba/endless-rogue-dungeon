@@ -226,7 +226,7 @@ function renderSosPreview() {
   $('goShop').textContent = rescueShop ? 'ショップを閉じる' : 'ショップに寄る';
 }
 function renderRescueTitle() {
-  const $ = id => document.getElementById(id), w = previewWait || peekWait();
+  const $ = id => document.getElementById(id), w = previewing ? previewWait : peekWait();   // 画面確認中は、本物の救助待ちがあっても見本だけを使う
   $('dbgPreview').hidden = !DEBUG;
   $('tWait').hidden = !w;
   $('rescueHead').textContent = w ? '救助待機中' : '救助';
