@@ -111,7 +111,7 @@ function reviveFromWait(text) {
 // 1つの救助依頼コードで救助できるのは1回だけ（この端末で救助を終えたIDを覚えておく）
 function usedIds() { try { return JSON.parse(localStorage.getItem(USED_KEY)) || []; } catch (_) { return []; } }
 function markUsed(id) { try { localStorage.setItem(USED_KEY, JSON.stringify([...usedIds().filter(x => x !== id), id].slice(-200))); } catch (_) {} }
-const USED_MSG = 'この救助依頼は、もう救助済みです。（1つの救助依頼で救助できるのは1回だけです）';
+const USED_MSG = 'この救助依頼は、救助済みです。（1つの救助依頼で救助できるのは1回だけです）';
 function parseSosFresh(text) { const g = parseSos(text); return g.err || !usedIds().includes(g.id) ? g : { err: USED_MSG }; }
 let rescueArmed = false;
 function startRescue(text) {
