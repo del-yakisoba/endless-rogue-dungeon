@@ -41,8 +41,8 @@ function sosCode(r, ver = GEN_VER) {   // ver はデバッグの画面確認（�
   return 'SOS-' + group(toB32([...u32(chk), ...body.map((b, i) => b ^ ks[i])]));
 }
 function parseSos(text) {
-  const m = String(text || '').toUpperCase().match(/(?<![A-Z0-9])SOS-([2-9A-HJ-NP-Z-]+)/); if (!m) return { err: '救助依頼コードが見つからない。' };
-  const str = m[1].replace(/-/g, ''), raw = fromB32(str), bad = { err: 'コードが途中で切れているか、まちがっている。' };
+  const m = String(text || '').toUpperCase().match(/(?<![A-Z0-9])SOS-([2-9A-HJ-NP-Z-]+)/); if (!m) return { err: '救助依頼コードが見つかりません。' };
+  const str = m[1].replace(/-/g, ''), raw = fromB32(str), bad = { err: 'コードが途中で切れているか、まちがっています。' };
   if (!raw || raw.length < 15 || toB32(raw) !== str) return bad;   // 最後の1文字の余りのビットも含めて、完全に一致するものだけ
   const chk = ((raw[0] << 24) | (raw[1] << 16) | (raw[2] << 8) | raw[3]) >>> 0;
   const ks = keyStream(chk, raw.length - 4), body = raw.slice(4).map((b, i) => b ^ ks[i]);
@@ -50,7 +50,7 @@ function parseSos(text) {
   if (body.length < 11 + len) return bad;
   const use = body.slice(0, 11 + len);
   if (hashStr(bytesKey(use) + RESCUE_SALT) !== chk) return bad;
-  if (use[0] !== GEN_VER) return { err: `救助依頼主とこのゲームのバージョンが違うため、救助できない。（依頼 v${use[0]}／このゲーム v${GEN_VER}）<br>おたがいのゲームのバージョンを揃えてから、もう一度試してください。` };
+  if (use[0] !== GEN_VER) return { err: `救助依頼主とこのゲームのバージョンが違うため、救助できません。（依頼 v${use[0]}／このゲーム v${GEN_VER}）<br>おたがいのゲームのバージョンを揃えてから、もう一度試してください。` };
   let seedStr; try { seedStr = new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(use.slice(11))); } catch (_) { return bad; }
   return { seed: seedStr, floor: (use[1] << 8) | use[2], x: use[3], y: use[4], boss: use[5] === 1,
            id: use.slice(6, 10).map(b => b.toString(16).padStart(2, '0')).join(''), done: false };
@@ -59,8 +59,8 @@ function parseSos(text) {
 const okBytes = r => { const h1 = hashStr(['OK', r.id, r.seed, r.floor, r.x, r.y, RESCUE_SALT].join('|')), h2 = hashStr(h1 + r.id + RESCUE_SALT); return [...u32(h1), h2 & 255]; };
 const okCode = r => 'OK-' + group(toB32(okBytes(r)));
 function checkOk(text, sos) {
-  const m = String(text || '').toUpperCase().match(/(?<![A-Z0-9])OK-([2-9A-HJ-NP-Z]{4}-?[2-9A-HJ-NP-Z]{4})(?![A-Z0-9])/); if (!m) return '救助完了コードが見つからない。';
-  if (m[1].replace(/-/g, '') !== toB32(okBytes(sos))) return 'このコードは使えない。（別の救助依頼のものか、途中で切れているか、まちがっている）';
+  const m = String(text || '').toUpperCase().match(/(?<![A-Z0-9])OK-([2-9A-HJ-NP-Z]{4}-?[2-9A-HJ-NP-Z]{4})(?![A-Z0-9])/); if (!m) return '救助完了コードが見つかりません。';
+  if (m[1].replace(/-/g, '') !== toB32(okBytes(sos))) return 'このコードは使えません。（別の救助依頼のものか、途中で切れているか、まちがっています）';
   return null;
 }
 // 人に送る文面（コードはこの中から読み取るので、まるごと貼ってもらえばよい）
@@ -91,7 +91,7 @@ function requestRescue() {
 
 // タイトルの「復活する」：救助完了コードを確かめて、倒れた場所でよみがえる
 function reviveFromWait(text) {
-  const d = peekWait(); if (!d) return '救助待ちの旅はない。';
+  const d = peekWait(); if (!d) return '救助待ちの旅はありません。';
   const err = checkOk(text, d.sos); if (err) return err;
   clearSave();
   applyRunData(d);
@@ -111,7 +111,7 @@ function reviveFromWait(text) {
 // 1つの救助依頼コードで救助できるのは1回だけ（この端末で救助を終えたIDを覚えておく）
 function usedIds() { try { return JSON.parse(localStorage.getItem(USED_KEY)) || []; } catch (_) { return []; } }
 function markUsed(id) { try { localStorage.setItem(USED_KEY, JSON.stringify([...usedIds().filter(x => x !== id), id].slice(-200))); } catch (_) {} }
-const USED_MSG = 'この救助依頼は、もう救助済みだ。（1つの救助依頼で救助できるのは1回だけ）';
+const USED_MSG = 'この救助依頼は、もう救助済みです。（1つの救助依頼で救助できるのは1回だけです）';
 function parseSosFresh(text) { const g = parseSos(text); return g.err || !usedIds().includes(g.id) ? g : { err: USED_MSG }; }
 let rescueArmed = false;
 function startRescue(text) {
@@ -198,7 +198,7 @@ async function copyRecent(i, btn) {
 // 文面は自由に書き換えてよい（ひとこと添えるなど）。ただしコードが消えたり壊れたりしていたらコピーしない
 const hasValidCode = text => !parseSos(text).err || /(?<![A-Z0-9])OK-[2-9A-HJ-NP-Z]{4}-?[2-9A-HJ-NP-Z]{4}(?![A-Z0-9])/i.test(text);
 async function copyText(box, b, label) {
-  if (!hasValidCode(box.value)) { b.textContent = 'コードが消えているか壊れている'; setTimeout(() => { b.textContent = label; }, 2500); return; }
+  if (!hasValidCode(box.value)) { b.textContent = 'コードが消えているか壊れています'; setTimeout(() => { b.textContent = label; }, 2500); return; }
   try { await navigator.clipboard.writeText(box.value); b.textContent = 'コピーした！'; }
   catch (_) { box.focus(); box.select(); b.textContent = '選択したので長押しでコピーしてね'; }
   setTimeout(() => { b.textContent = label; }, 2000);
