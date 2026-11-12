@@ -323,9 +323,10 @@ document.getElementById('reviveBtn').addEventListener('click', () => {
 });
 document.getElementById('showSos').addEventListener('click', () => {
   const w = peekWait(), box = document.getElementById('waitCode'); if (!w) return;
-  box.hidden = !box.hidden; box.value = sosMessage(w.sos);
-  if (!box.hidden) { navigator.clipboard?.writeText(box.value).then(() => rescueMsg('okMsg', '救助依頼の文面をコピーした。'), () => { box.focus(); box.select(); }); }
+  box.hidden = !box.hidden; document.getElementById('copyWait').hidden = box.hidden;
+  if (!box.hidden) box.value = sosMessage(w.sos);
 });
+document.getElementById('copyWait').addEventListener('click', e => copyText(document.getElementById('waitCode'), e.currentTarget, 'この文面をコピー'));
 // デバッグ：1台で救助を試す（救助待ちは消さずに、自分の救助依頼で救助に向かう／救助完了コードを入れる）
 document.getElementById('dbgSelfRescue').addEventListener('click', () => { const w = peekWait(); if (w) startRescue(sosCode(w.sos)); });
 document.getElementById('dbgOkCode').addEventListener('click', () => { const w = peekWait(); if (w) document.getElementById('okInput').value = okMessage(w.sos); });

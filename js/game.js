@@ -29,8 +29,8 @@ function showOverlay(mode) {
   }[mode];
   $('overSeed').textContent = seed;
   $('closeOver').hidden = mode !== 'menu';
-  $('codeBox').hidden = $('copyCode').hidden = !(mode === 'sos' || mode === 'rescued');
-  $('codeBox').value = overCode; $('copyCode').textContent = 'コードをコピー';
+  $('codeBox').hidden = $('copyCode').hidden = $('codeNote').hidden = !(mode === 'sos' || mode === 'rescued');
+  $('codeBox').value = overCode; $('copyCode').textContent = '文面をコピー';
   $('sosBtn').hidden = !(mode === 'over' && canSos());
   $('showOk').hidden = !(mode === 'menu' && rescueGoal && rescueGoal.done);
   $('gridBtn').hidden = $('speedBtn').hidden = $('sfxBtn').hidden = mode !== 'menu';   // 設定はメニューのときだけ             // 設定（tiles.js・options.js）                              // マス目の濃さ（tiles.js）

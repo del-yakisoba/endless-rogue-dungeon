@@ -206,12 +206,15 @@ async function copyRecent(i, btn) {
 }
 
 // ===== コードのコピー =====
-async function copyCode() {
-  const box = document.getElementById('codeBox'), b = document.getElementById('copyCode');
+// 文面は自由に書き換えてよい（ひとこと添えるなど）。ただしコードが消えたり壊れたりしていたらコピーしない
+const hasValidCode = text => !parseSos(text).err || /(?<![A-Z0-9])OK-[2-9A-HJ-NP-Z]{4}-?[2-9A-HJ-NP-Z]{4}(?![A-Z0-9])/i.test(text);
+async function copyText(box, b, label) {
+  if (!hasValidCode(box.value)) { b.textContent = 'コードが消えているか壊れている'; setTimeout(() => { b.textContent = label; }, 2500); return; }
   try { await navigator.clipboard.writeText(box.value); b.textContent = 'コピーした！'; }
   catch (_) { box.focus(); box.select(); b.textContent = '選択したので長押しでコピーしてね'; }
-  setTimeout(() => { b.textContent = 'コードをコピー'; }, 2000);
+  setTimeout(() => { b.textContent = label; }, 2000);
 }
+const copyCode = () => copyText(document.getElementById('codeBox'), document.getElementById('copyCode'), '文面をコピー');
 
 // ===== タイトルの「救助」欄 =====
 let dropWaitArmed = false, rescueMode = false, rescueShop = false;
@@ -250,7 +253,7 @@ function renderRescueTitle() {
   $('goSec').hidden = !rescueMode;
   $('title').classList.toggle('rescuing', rescueMode);
   if (rescueMode) renderSosPreview();
-  if (!w) $('waitCode').hidden = true;
+  if (!w) $('waitCode').hidden = $('copyWait').hidden = true;
   $('dbgWait').hidden = !(DEBUG && w);
   if (w) $('tWaitInfo').innerHTML = `B${w.sos.floor}F${w.sos.boss ? '（ボス部屋）' : ''}で救助を待っている。シード ${w.seed}・所持 ${w.player.gold}G`;
   $('dropWait').textContent = dropWaitArmed ? `もう一度押すとあきらめる（${w ? w.player.gold : 0}Gを失い、届く救助も無駄になる）` : '救助待ちをやめて、最初からやり直す';
