@@ -224,9 +224,9 @@ function renderRescueTitle() {
   if (rescueMode) renderSosPreview();
   if (!w) $('waitCode').hidden = true;
   $('dbgWait').hidden = !(DEBUG && w);
-  if (w) $('tWaitInfo').innerHTML = `B${w.sos.floor}F${w.sos.boss ? '（ボス部屋）' : ''}で救助を待っている。シード ${w.seed}・所持 ${w.player.gold}G・倒れた回数 ${w.player.deaths || 1}`;
+  if (w) $('tWaitInfo').innerHTML = `B${w.sos.floor}F${w.sos.boss ? '（ボス部屋）' : ''}で救助を待っている。シード ${w.seed}・所持 ${w.player.gold}G`;
   $('dropWait').textContent = dropWaitArmed ? `もう一度押すとあきらめる（${w ? w.player.gold : 0}Gを失い、届く救助も無駄になる）` : '救助待ちをやめて、最初からやり直す';
-  $('tDeaths').textContent = loadDeaths();
+  $('tDeaths').textContent = w ? (w.player.deaths || 1) : loadDeaths();
 }
 function rescueMsg(id, msg) { const el = document.getElementById(id); el.textContent = msg || ''; el.hidden = !msg; }
 
@@ -236,8 +236,8 @@ let previewing = false, previewWait = null, pvStep = 0, pvSaved = null;
 const PV_SOS = { seed: 'SAMPLE', floor: 12, x: 0, y: 0, boss: false, id: '0badcafe' };
 const PREVIEWS = [
   ['倒れた画面', () => { hideTitle(); runActive = true; showOverlay('over'); runActive = false; }],
-  ['救助を求めた', () => { hideTitle(); overCode = sosMessage(PV_SOS); showOverlay('sos'); }],
-  ['救助待ちのタイトル', () => { hideOverlay(); previewWait = { sos: PV_SOS, seed: PV_SOS.seed, player: { gold: 123, deaths: 1 } }; renderTitle(); document.getElementById('title').hidden = false; paused = true; }],
+  ['救助依頼', () => { hideTitle(); overCode = sosMessage(PV_SOS); showOverlay('sos'); }],
+  ['救助待ちのタイトル', () => { hideOverlay(); previewWait = { sos: PV_SOS, seed: PV_SOS.seed, player: { gold: 123, deaths: 1, rescues: 0 } }; renderTitle(); document.getElementById('title').hidden = false; paused = true; }],
   ['救助に向かう', () => { previewWait = null; rescueMode = true; document.getElementById('sosInput').value = sosMessage({ ...PV_SOS, boss: true, floor: 10 }); renderTitle(); document.getElementById('title').hidden = false; }],
   ['救助中のゲーム画面', () => { rescueMode = false; hideTitle(); hideOverlay(); rescueGoal = { seed, floor, x: player.x + 2, y: player.y, boss: false, id: '0badcafe', done: false }; paused = true; draw(); }],
   ['救助成功', () => { rescueGoal = null; overCode = okMessage(PV_SOS); showOverlay('rescued'); }],
