@@ -253,7 +253,7 @@ function renderRescueTitle() {
   $('goSec').hidden = !rescueMode;
   $('title').classList.toggle('rescuing', rescueMode);
   if (rescueMode) renderSosPreview();
-  if (!w) $('waitCode').hidden = $('copyWait').hidden = true;
+  if (!w) $('waitCode').hidden = $('copyWait').hidden = $('resetWait').hidden = true;
   $('dbgWait').hidden = !(DEBUG && w);
   if (w) $('tWaitInfo').innerHTML = `B${w.sos.floor}F${w.sos.boss ? '（ボス部屋）' : ''}で救助を待っている。シード ${w.seed}・所持 ${w.player.gold}G`;
   $('dropWait').textContent = dropWaitArmed ? `もう一度押すとあきらめる（${w ? w.player.gold : 0}Gを失い、届く救助も無駄になる）` : '救助待ちをやめて、最初からやり直す';

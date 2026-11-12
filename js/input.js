@@ -323,9 +323,12 @@ document.getElementById('reviveBtn').addEventListener('click', () => {
 });
 document.getElementById('showSos').addEventListener('click', () => {
   const w = peekWait(), box = document.getElementById('waitCode'); if (!w) return;
-  box.hidden = !box.hidden; document.getElementById('copyWait').hidden = box.hidden;
+  box.hidden = !box.hidden; document.getElementById('copyWait').hidden = document.getElementById('resetWait').hidden = box.hidden;
   if (!box.hidden) box.value = sosMessage(w.sos);
 });
+// 書き換えてコードを壊してしまったとき用：元の文面に戻す
+document.getElementById('resetCode').addEventListener('click', () => { document.getElementById('codeBox').value = overCode; document.getElementById('copyCode').textContent = '文面をコピー'; });
+document.getElementById('resetWait').addEventListener('click', () => { const w = peekWait(); if (w) document.getElementById('waitCode').value = sosMessage(w.sos); });
 document.getElementById('copyWait').addEventListener('click', e => copyText(document.getElementById('waitCode'), e.currentTarget, 'この文面をコピー'));
 // デバッグ：1台で救助を試す（救助待ちは消さずに、自分の救助依頼で救助に向かう／救助完了コードを入れる）
 document.getElementById('dbgSelfRescue').addEventListener('click', () => { const w = peekWait(); if (w) startRescue(sosCode(w.sos)); });

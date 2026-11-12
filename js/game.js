@@ -29,7 +29,7 @@ function showOverlay(mode) {
   }[mode];
   $('overSeed').textContent = seed;
   $('closeOver').hidden = mode !== 'menu';
-  $('codeBox').hidden = $('copyCode').hidden = $('codeNote').hidden = !(mode === 'sos' || mode === 'rescued');
+  $('codeBox').hidden = $('copyCode').hidden = $('codeNote').hidden = $('resetCode').hidden = !(mode === 'sos' || mode === 'rescued');
   $('codeBox').value = overCode; $('copyCode').textContent = '文面をコピー';
   $('sosBtn').hidden = !(mode === 'over' && canSos());
   $('showOk').hidden = !(mode === 'menu' && rescueGoal && rescueGoal.done);
