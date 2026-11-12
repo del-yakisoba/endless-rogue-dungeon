@@ -34,9 +34,9 @@ const u32 = n => [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
 const bytesKey = bytes => bytes.map(b => String.fromCharCode(b)).join('');
 const keyStream = (n, len) => { const r = mulberry32(n ^ hashStr(RESCUE_SALT)); return Array.from({ length: len }, () => Math.floor(r() * 256)); };
 const newRescueId = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('');
-function sosCode(r) {
+function sosCode(r, ver = GEN_VER) {   // ver はデバッグの画面確認（バージョン違い）用
   const sb = [...new TextEncoder().encode(r.seed)].slice(0, 255), id = (/^[0-9a-f]{8}$/.test(r.id) ? r.id : hashStr(String(r.id)).toString(16).padStart(8, '0')).match(/../g).map(h => parseInt(h, 16));
-  const body = [GEN_VER, r.floor >> 8, r.floor & 255, r.x, r.y, r.boss ? 1 : 0, ...id, sb.length, ...sb];
+  const body = [ver, r.floor >> 8, r.floor & 255, r.x, r.y, r.boss ? 1 : 0, ...id, sb.length, ...sb];
   const chk = hashStr(bytesKey(body) + RESCUE_SALT), ks = keyStream(chk, body.length);
   return 'SOS-' + group(toB32([...u32(chk), ...body.map((b, i) => b ^ ks[i])]));
 }
@@ -50,7 +50,7 @@ function parseSos(text) {
   if (body.length < 11 + len) return bad;
   const use = body.slice(0, 11 + len);
   if (hashStr(bytesKey(use) + RESCUE_SALT) !== chk) return bad;
-  if (use[0] !== GEN_VER) return { err: 'ゲームの版が違うため、マップが合わず救助できない。両方とも最新版にしてから試してほしい。' };
+  if (use[0] !== GEN_VER) return { err: `救助依頼とこのゲームのバージョンが違うため、救助できない。（依頼 v${use[0]}／このゲーム v${GEN_VER}）<br>おたがいのゲームのバージョンを揃えてから、もう一度試してほしい。` };
   let seedStr; try { seedStr = new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(use.slice(11))); } catch (_) { return bad; }
   return { seed: seedStr, floor: (use[1] << 8) | use[2], x: use[3], y: use[4], boss: use[5] === 1,
            id: use.slice(6, 10).map(b => b.toString(16).padStart(2, '0')).join(''), done: false };
@@ -95,7 +95,7 @@ function reviveFromWait(text) {
   const err = checkOk(text, d.sos); if (err) return err;
   clearSave();
   applyRunData(d);
-  player.hp = player.maxHp;
+  player.hp = player.maxHp; player.st = player.maxSt; player.mp = player.maxMp;   // HP・スタミナ・魔力は全快
   player.rescues = (player.rescues || 0) + 1;
   // 倒れた瞬間からそのまま再開する（周りの敵もそのまま。容赦なし）
   clearWait();
@@ -249,7 +249,7 @@ function renderRescueTitle() {
   renderRecentOk();
   $('tDeaths').textContent = w ? (w.player.deaths || 1) : loadDeaths();
 }
-function rescueMsg(id, msg) { const el = document.getElementById(id); el.textContent = msg || ''; el.hidden = !msg; }
+function rescueMsg(id, msg) { const el = document.getElementById(id); el.innerHTML = msg || ''; el.hidden = !msg; }
 
 // ===== デバッグ：救助まわりの画面を、ボタン1つで順に見る =====
 // 見ている間は画面のボタンを押しても何も起きない（保存データは変えない）。上のバーの「次へ」「終わる」だけ効く
@@ -260,6 +260,7 @@ const PREVIEWS = [
   ['救助依頼', () => { hideTitle(); overCode = sosMessage(PV_SOS); showOverlay('sos'); }],
   ['救助待ちのタイトル', () => { hideOverlay(); previewWait = { sos: PV_SOS, seed: PV_SOS.seed, player: { gold: 123, deaths: 1, rescues: 0 } }; renderTitle(); document.getElementById('title').hidden = false; paused = true; }],
   ['救助に向かう', () => { previewWait = null; rescueMode = true; document.getElementById('sosInput').value = sosMessage({ ...PV_SOS, boss: true, floor: 10 }); renderTitle(); document.getElementById('title').hidden = false; }],
+  ['バージョン違いの救助依頼', () => { const t = document.getElementById('sosInput'); t.value = `【救助依頼】エンドレスローグダンジョン\nB3Fで力尽きた。救助求む！\n${sosCode({ ...PV_SOS, floor: 3 }, GEN_VER - 1)}`; renderTitle(); }],
   ['救助中のゲーム画面', () => { rescueMode = false; hideTitle(); hideOverlay(); rescueGoal = { seed, floor, x: player.x + 2, y: player.y, boss: false, id: '0badcafe', done: false }; paused = true; draw(); }],
   ['救助成功', () => { rescueGoal = null; overCode = okMessage(PV_SOS); showOverlay('rescued'); }],
 ];
