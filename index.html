@@ -72,6 +72,7 @@
     <div class="over title" id="title" hidden><div class="over-inner">
       <h1>Endless Rogue Dungeon<small>エンドレスローグダンジョン</small></h1>
       <p class="tstats">所持金 <b id="tBank">0</b>G　最高到達 <b id="tBest">B1F</b></p>
+      <button id="openStory" class="linkbtn storybtn" type="button">物語を読む</button>
       <section class="tsec" id="diveSec">
         <h3>持ち込み <span id="tCartCount">0/12</span></h3>
         <div class="tcart" id="tCart"></div>
@@ -176,6 +177,15 @@
     <div class="bagrow"><button type="button" class="bag" id="techBtn"><span class="ic16" data-ic="book"></span>技</button><button type="button" class="bag skillbtn" id="skillBtn"><span class="ic16" data-ic="star"></span><span id="skillLabel">スキル</span></button></div>
   </div>
   </div>
+  <div class="story" id="story" hidden>
+    <button id="storySkip" class="story-skip" type="button">スキップ</button>
+    <div class="story-inner" id="storyInner">
+      <div class="story-hero" id="storyHero" hidden></div>
+      <h3 id="storyHead"></h3>
+      <p id="storyText"></p>
+    </div>
+    <small class="story-tap" id="storyTap">タップで次へ</small>
+  </div>
 </div>
 
 <script src="js/data.js"></script>
@@ -199,4 +209,5 @@
 <script src="js/game.js"></script>
 <script src="js/save.js"></script>
 <script src="js/rescue.js"></script>
+<script src="js/story.js"></script>
 <script src="js/input.js"></script>
