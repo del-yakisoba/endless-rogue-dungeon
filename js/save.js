@@ -18,7 +18,7 @@ function snapshotRun() {
   for (const k in player.eq) if (player.eq[k]) eq[k] = player.inv.indexOf(player.eq[k]);
   return {
     v: SAVE_VERSION, seed, floor, turn, floorTurns, newRecord, logs, bossLocked, bossLayout: BOSS_LAYOUT, terrain: TERRAIN_VERSION,
-    rescue: rescueGoal,
+    rescue: rescueGoal, floorLog,
     player: { ...player, eq, skills: [...player.skills] },
     enemies, items, stairs, seen: [...seen],
   };
@@ -39,7 +39,7 @@ function resumeRun() {
 // 保存した挑戦を盤面に戻す（続きから・救助されて復活）。ボス階を最初からやり直したときは false
 function applyRunData(d) {
   cancelWalk(); stopRepeat(); hideOverlay(); hideTitle(); closeInv(); closeTechPanel(); if (pendingAim) finishAim();
-  seed = d.seed; floor = d.floor; turn = d.turn; floorTurns = d.floorTurns || 0; newRecord = d.newRecord; logs = d.logs || [];
+  seed = d.seed; floor = d.floor; turn = d.turn; floorTurns = d.floorTurns || 0; newRecord = d.newRecord; logs = d.logs || []; floorLog = d.floorLog || [...logs];
   dead = false; fx = []; skillBranch = 0; runActive = true; rescueGoal = d.rescue || null;
   genRand = mulberry32(hashStr(seed + '#' + floor));       // マップの形を作り直す
   if (isReturnFloor(floor)) generateBoss(); else generate(d.terrain === TERRAIN_VERSION);   // 地形を入れる前の中断データは地形なしで作り直す

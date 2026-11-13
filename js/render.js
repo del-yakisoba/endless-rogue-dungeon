@@ -43,7 +43,20 @@ function animPos(ent, now) {
 const visibleEnemies = () => enemies.filter(e => vis.has(idx(e.x, e.y)));
 
 // ===== ログ =====
-function addLog(t) { logs.push(t); if (logs.length > 3) logs.shift(); renderLog(); }
+// 画面下には直近3行。その階のログはすべて floorLog に残し、ログ欄をタップすると一覧で見られる
+let floorLog = [];
+const FLOOR_LOG_MAX = 400;
+function addLog(t) { logs.push(t); if (logs.length > 3) logs.shift(); floorLog.push(t); if (floorLog.length > FLOOR_LOG_MAX) floorLog.shift(); renderLog(); }
+function openLogPanel() {
+  if (dead || enemyBusy || !floor || !document.getElementById('title').hidden) return;
+  cancelWalk(); stopRepeat(); closeTechPanel(); paused = true;
+  document.getElementById('logTitle').textContent = `B${floor}F のログ（${floorLog.length}件）`;
+  const list = document.getElementById('logList');
+  list.innerHTML = floorLog.length ? floorLog.map(t => `<li>${t}</li>`).join('') : '<li class="muted">まだ何もない</li>';
+  document.getElementById('logPanel').hidden = false;
+  list.scrollTop = list.scrollHeight;                                         // いちばん新しいログが見えるように
+}
+function closeLogPanel() { const p = document.getElementById('logPanel'); if (p.hidden) return; p.hidden = true; paused = false; }
 function renderLog() { document.getElementById('log').innerHTML = logs.map(t => `<div>${t}</div>`).join(''); }
 
 // ===== 描画 =====
