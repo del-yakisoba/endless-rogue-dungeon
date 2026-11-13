@@ -149,7 +149,7 @@ function rescueCheck() {
   sfx('fanfare'); popup(player.x, player.y, '救助', COL.accent);
   addLog('倒れていた旅人を救助した！ 救助完了コードを相手に送ろう。');
   overCode = okMessage(g);
-  clearTitleGains(); earnBadge('r_saver');                           // 称号（titles.js）
+  clearTitleGains(); earnBadge('r_saver'); earnRescueTitle(g.floor);                           // 称号（titles.js）
   markUsed(g.id);                                                    // 同じ救助依頼では二度と救助できない
   saveRecentOk(g);                                                   // タイトルから見直せるよう、直近3回分を残す
   dead = true; cancelWalk(); stopRepeat(); clearSave();
