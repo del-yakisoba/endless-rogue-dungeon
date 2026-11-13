@@ -21,10 +21,10 @@ function showOverlay(mode) {
   const goal = rescueGoal ? (rescueGoal.done ? '<br>救助：完了（メニューからコードを見られる）' : `<br>救助先 B${rescueGoal.floor}F${rescueGoal.boss ? 'のボス部屋' : ''}`) : '';
   $('overText').innerHTML = {
     menu: `いま B${floor}F・所持 ${player.gold}G${deaths}${goal}`,
-    over: `B${floor}F・Lv${player.lv}・${turn}ターン　${rec}${runActive ? titleLine(floor) : ''}<br>${canSos() ? `誰かに助けてもらえればここから続けられる。<br>（救助可能回数残り${RESCUE_MAX - (player.rescues || 0)}回）` : rescuing() ? '救助に向かっている途中なので、救助を求めることはできない。' : runActive ? `この挑戦ではもう救助を求められない。（${RESCUE_MAX}回まで）` : ''}<br>あきらめると、持っていた${player.gold}Gは失われる。`,
-    return: `B${floor}F・Lv${player.lv}　${rec}<br><span class="record">${player.gold}G</span>を持ち帰った。（所持金 ${bank}G）${deaths}`,
+    over: `B${floor}F・Lv${player.lv}・${turn}ターン　${rec}${titleGainLine()}<br>${canSos() ? `誰かに助けてもらえればここから続けられる。<br>（救助可能回数残り${RESCUE_MAX - (player.rescues || 0)}回）` : rescuing() ? '救助に向かっている途中なので、救助を求めることはできない。' : runActive ? `この挑戦ではもう救助を求められない。（${RESCUE_MAX}回まで）` : ''}<br>あきらめると、持っていた${player.gold}Gは失われる。`,
+    return: `B${floor}F・Lv${player.lv}　${rec}<br><span class="record">${player.gold}G</span>を持ち帰った。（所持金 ${bank}G）${deaths}${titleGainLine()}`,
     sos: `下のコードを、他の旅人に送ろう。`,
-    rescued: `B${floor}F で倒れていた旅人を救助した！<br>下のコードを、倒れた旅人に送ろう。`,
+    rescued: `B${floor}F で倒れていた旅人を救助した！<br>下のコードを、倒れた旅人に送ろう。${titleGainLine()}`,
     choice: `帰還すると、持っている<span class="record">${player.gold}G</span>を持ち帰って挑戦を終える。<br>進撃すると先へ進むが、倒れたらゴールドは全部失う。`,
   }[mode];
   $('overSeed').textContent = seed;
@@ -69,6 +69,7 @@ function saveLastSeed() { try { localStorage.setItem(LAST_SEED_KEY, seed); } cat
 function returnHome() {
   bank += player.gold; saveBank(); sfx('home');
   dead = true; clearSave(); // この挑戦は終わり（入力を受け付けない）
+  clearTitleGains(); earnReturnTitle(floor);   // 生還の称号（titles.js）
   showOverlay('return');
 }
 
@@ -87,7 +88,7 @@ function renderTitle() {
   const $ = id => document.getElementById(id);
   $('tBank').textContent = bank;
   $('tBest').textContent = `B${best}F`;
-  $('tTitle').innerHTML = titleHtml(loadTitleRank());
+  renderTitles();
   $('tShop').innerHTML = SHOP_ITEMS.map(s => {
     const t = shopType(s.id), full = cart.items.length >= INV_MAX;
     return `<li><span class="sname"><i style="background:${COL[t.col || t.icon]}"></i>${t.name}${s.note ? `<small>${s.note}</small>` : ''}</span><button type="button" data-buy="${s.id}" ${bank < s.price || full ? 'disabled' : ''}>${s.price}G</button></li>`;
