@@ -21,7 +21,7 @@ function showOverlay(mode) {
   const goal = rescueGoal ? (rescueGoal.done ? '<br>救助：完了（メニューからコードを見られる）' : `<br>救助先 B${rescueGoal.floor}F${rescueGoal.boss ? 'のボス部屋' : ''}`) : '';
   $('overText').innerHTML = {
     menu: `いま B${floor}F・所持 ${player.gold}G${deaths}${goal}`,
-    over: `B${floor}F・Lv${player.lv}・${turn}ターン　${rec}<br>${canSos() ? `誰かに助けてもらえればここから続けられる。<br>（救助可能回数残り${RESCUE_MAX - (player.rescues || 0)}回）` : rescuing() ? '救助に向かっている途中なので、救助を求めることはできない。' : runActive ? `この挑戦ではもう救助を求められない。（${RESCUE_MAX}回まで）` : ''}<br>あきらめると、持っていた${player.gold}Gは失われる。`,
+    over: `B${floor}F・Lv${player.lv}・${turn}ターン　${rec}${runActive ? titleLine(floor) : ''}<br>${canSos() ? `誰かに助けてもらえればここから続けられる。<br>（救助可能回数残り${RESCUE_MAX - (player.rescues || 0)}回）` : rescuing() ? '救助に向かっている途中なので、救助を求めることはできない。' : runActive ? `この挑戦ではもう救助を求められない。（${RESCUE_MAX}回まで）` : ''}<br>あきらめると、持っていた${player.gold}Gは失われる。`,
     return: `B${floor}F・Lv${player.lv}　${rec}<br><span class="record">${player.gold}G</span>を持ち帰った。（所持金 ${bank}G）${deaths}`,
     sos: `下のコードを、他の旅人に送ろう。`,
     rescued: `B${floor}F で倒れていた旅人を救助した！<br>下のコードを、倒れた旅人に送ろう。`,
@@ -87,6 +87,7 @@ function renderTitle() {
   const $ = id => document.getElementById(id);
   $('tBank').textContent = bank;
   $('tBest').textContent = `B${best}F`;
+  $('tTitle').innerHTML = titleHtml(loadTitleRank());
   $('tShop').innerHTML = SHOP_ITEMS.map(s => {
     const t = shopType(s.id), full = cart.items.length >= INV_MAX;
     return `<li><span class="sname"><i style="background:${COL[t.col || t.icon]}"></i>${t.name}${s.note ? `<small>${s.note}</small>` : ''}</span><button type="button" data-buy="${s.id}" ${bank < s.price || full ? 'disabled' : ''}>${s.price}G</button></li>`;

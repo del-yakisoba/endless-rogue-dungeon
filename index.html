@@ -64,6 +64,8 @@
         <button id="dbgHeal" type="button">HP・ST・MPを全回復</button>
         <button id="dbgKill" type="button">ボスを倒す</button>
         <button id="dbgDie" type="button">倒れる（救助のテスト用）</button>
+        <button id="dbgDieDeep" type="button">100階深くして倒れる（称号のテスト用）</button>
+        <button id="dbgTitleReset" type="button">称号をリセット</button>
         <button id="dbgRescue" type="button">救助先のマスへ</button>
         <button id="dbgSfx" type="button">効果音テスト（押すたび次の音）</button>
       </div>
@@ -71,7 +73,7 @@
     </div></div>
     <div class="over title" id="title" hidden><div class="over-inner">
       <h1>Endless Rogue Dungeon<small>エンドレスローグダンジョン</small></h1>
-      <p class="tstats">所持金 <b id="tBank">0</b>G　最高到達 <b id="tBest">B1F</b></p>
+      <p class="tstats">所持金 <b id="tBank">0</b>G　最高到達 <b id="tBest">B1F</b><br>称号 <b id="tTitle">なし</b></p>
       <section class="tsec" id="diveSec">
         <h3>持ち込み <span id="tCartCount">0/12</span></h3>
         <div class="tcart" id="tCart"></div>
@@ -196,6 +198,7 @@
 <script src="js/sfx.js"></script>
 <script src="js/vendor/pixelfx.js"></script>
 <script src="js/pfx.js"></script>
+<script src="js/titles.js"></script>
 <script src="js/game.js"></script>
 <script src="js/save.js"></script>
 <script src="js/rescue.js"></script>

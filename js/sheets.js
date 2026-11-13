@@ -203,6 +203,7 @@ function gameOver() {
   if (tryRewind()) return;                                                        // 巻き戻し（status.js）
   dead = true; cancelWalk(); stopRepeat(); clearSave(); sfx('gameover');
   if (runActive) { player.deaths = (player.deaths || 0) + 1; addDeath(); }      // 倒れた回数（救助されても残る）
+  if (runActive) earnTitle(floor); else lastTitleGain = -1;                    // 称号（titles.js）
   addLog(`B${floor}F で力尽きた…`);
   document.getElementById('descend').hidden = true;
   showOverlay('over');
