@@ -155,7 +155,7 @@ function useItem(i) {
       const targets = visibleEnemies();
       addLog(targets.length ? '爆発の巻物を読んだ。部屋が爆発した！' : '爆発の巻物を読んだ。しかし何もいなかった。');
       for (const e of targets) {
-        const d = Math.round((10 + floor * 2) * (1 + 0.2 * R('m_mp2')));           // 固定ダメージ（増幅で増える）
+        const d = Math.round(BLAST_DMG * (1 + 0.2 * R('m_mp2')));                  // 固定ダメージ（階数で伸びない。増幅で増える）
         e.hp -= d; popup(e.x, e.y, d, COL.fg);
         if (e.hp <= 0) killEnemy(e);
       }

@@ -28,6 +28,7 @@ const goldPile = (f, rng) => rng(5, 12) + f * 3;            // 床のゴール�
 const goldPilesPerFloor = rng => rng(1, 3);
 const KILL_GOLD_RATE = 0.3;                                   // 敵を倒したときにゴールドを落とす確率
 // 潜る直前に買える持ち込み品と初期SP
+const BLAST_DMG = 30;                                         // 爆発の巻物のダメージ（階数で伸びない。中盤から決め手でなくなる）
 const SHOP_ITEMS = [
   { id: 'herb', price: 40 }, { id: 'potion', price: 150 }, { id: 'cure', price: 100 }, { id: 'ether', price: 80 },
   { id: 'blast', price: 120 }, { id: 'warp', price: 80 }, { id: 'thunder', price: 200, max: 2 },
@@ -191,7 +192,7 @@ const ITEM_TYPES = [
   { id: 'herb',    icon: 'herb',   name: '薬草',         w: 30, desc: 'HPを25回復する。HPが満タンなら最大HPが1上がる。' },
   { id: 'potion',  icon: 'potion', name: '回復の薬',     w: 10, desc: 'HPを全回復し、最大HPが2上がる。状態異常も治る。' },
   { id: 'cure',    icon: 'herb', col: 'acc', name: '万能草', w: 10, from: 20, desc: '状態異常をすべて治す。状態異常がなければ、HPを10回復する。' },
-  { id: 'blast',   icon: 'scroll', name: '爆発の巻物',   w: 12, desc: '見えている敵すべてに、10＋階数×2のダメージを与える。' },
+  { id: 'blast',   icon: 'scroll', name: '爆発の巻物',   w: 12, desc: '見えている敵すべてに、30のダメージを与える。' },
   { id: 'warp',    icon: 'scroll', name: 'ワープの巻物', w: 12, desc: 'このフロアのどこかへ瞬間移動する。' },
   { id: 'ether',   icon: 'potion', col: 'heal', name: '気力の水',   w: 12, desc: 'スタミナと魔力をそれぞれ10回復する。' },
   { id: 'elixir',  icon: 'potion', col: 'heal', name: '気力の秘薬', w: 4, from: 3, desc: 'スタミナと魔力を全回復し、最大値がそれぞれ2上がる。' },
