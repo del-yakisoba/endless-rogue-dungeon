@@ -112,7 +112,7 @@ function fxHurt(e) {
   spawnPfx(PixelFX.FX.hitSpark, player.x + 0.5, player.y + 0.5, { aim, height: 6, light: 0.8 }, [0, -6]);
 }
 function fxLevelUp() { sfx('levelup'); if (PFX_ON) spawnPfx(PixelFX.FX.powerStar, player.x + 0.5, player.y - 0.3, { light: 0.9 }, [0, -25], { life: 1200 }); } // 頭上に星
-function fxZap(e) { sfx('zap'); if (PFX_ON) spawnPfx(PixelFX.FX.zapHit, e.x + 0.5, e.y + 0.5, { light: 0.9 }, [0, 0]); }       // 雷が落ちたマス
+function fxZap(e) { sfx('zap'); if (PFX_ON) spawnPfx(PixelFX.FX.zapHit, e.x + 0.5, e.y + 0.5, { light: 0.9, angle: Math.PI / 2 }, [0, 0]); }   // 雷が落ちたマス（素材は左から走る電撃なので、90°回して上から落とす）
 function fxWeak(e) { if (PFX_ON) spawnPfx(PixelFX.FX.hexSigil, e.x + 0.5, e.y + 0.5, { light: 0.8 }, [0, -47], { life: 900 }); }   // 弱体
 function fxDoom(e) { if (PFX_ON) spawnPfx(PixelFX.FX.necroSkulls, e.x + 0.5, e.y + 0.5, { light: 0.9 }, [0, -44], { life: 900 }); } // 死の宣告
 function fxBurn(e) { sfx('burn'); if (PFX_ON) spawnPfx(PixelFX.FX.hitSpark, e.x + 0.5, e.y + 0.5, { aim: -Math.PI / 2, height: 4, light: 0.7 }, [0, -4]); } // 溶岩の火傷
