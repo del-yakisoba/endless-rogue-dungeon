@@ -399,3 +399,4 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .tbadges ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
 .tbadges li { display: flex; justify-content: space-between; gap: 8px; }
 .tbadges li small { color: var(--muted); }
+.tbadges li.tgroup { color: var(--fg); margin-top: 6px; border-bottom: 1px solid var(--line); }

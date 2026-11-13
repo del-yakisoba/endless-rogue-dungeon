@@ -1,9 +1,10 @@
 // Endless Rogue Dungeon — 称号（端末に保存）
 // 各ファイルは index.html の順に読み込まれ、トップレベルの宣言を共有する（ビルド不要）
 // 仮実装。称号は2種類
-//   生還の称号：帰還地点で「帰還」を選んで生きて帰った階で決まる「○の旅人」（いちばん上のものだけ残す）
-//   救助の称号：倒れた旅人を救助した階で決まる「○の勇者」（いちばん上のものだけ残す）
-//   いろいろな称号：倒れたとき・救助などで手に入る（集めたものをすべて残す）
+//   生還の称号：帰還地点で「帰還」を選んで生きて帰った階で決まる「○の旅人」
+//   救助の称号：倒れた旅人を救助した階で決まる「○の勇者」
+//   いろいろな称号：倒れたとき・救助などで手に入る
+// 手に入れた称号はすべて残す（id の一覧で保存。旅人は t0〜t6、勇者は h0〜h6）
 
 const TITLE_KEY = 'erd.title', HERO_KEY = 'erd.heroTitle', BADGE_KEY = 'erd.titles';
 // 階の区切りと色（生還は「○の旅人」、救助は「○の勇者」）
@@ -31,35 +32,50 @@ const BADGES = [
 const BADGE_COL = '#d8c48a';
 
 // ===== 保存 =====
-function loadRank(key) { try { const r = parseInt(localStorage.getItem(key), 10); return r >= 0 && r < TITLES.length ? r : -1; } catch (_) { return -1; } }
-function saveRank(key, r) { try { localStorage.setItem(key, String(r)); } catch (_) {} }
-function loadBadges() { try { return JSON.parse(localStorage.getItem(BADGE_KEY)) || []; } catch (_) { return []; } }
+function loadBadges() {
+  let a; try { a = JSON.parse(localStorage.getItem(BADGE_KEY)) || []; } catch (_) { a = []; }
+  // 「いちばん上だけ残す」だった頃のデータを取り込む
+  try {
+    for (const [key, pre] of [[TITLE_KEY, 't'], [HERO_KEY, 'h']]) {
+      const v = localStorage.getItem(key); if (v == null) continue;
+      const r = parseInt(v, 10);
+      if (r >= 0 && r < TITLES.length && !a.includes(pre + r)) a.push(pre + r);
+      localStorage.setItem(BADGE_KEY, JSON.stringify(a)); localStorage.removeItem(key);
+    }
+  } catch (_) {}
+  return a;
+}
 function saveBadges(a) { try { localStorage.setItem(BADGE_KEY, JSON.stringify(a)); } catch (_) {} }
 
+// ===== 一覧（並び順＝タイトル画面の表示順） =====
+const tierList = (pre, kind, what) => TITLES.map((t, i) => ({ id: pre + i, name: `${t.name}の${kind}`, col: t.col,
+  note: `B${t.min}F${TITLES[i + 1] ? `〜${TITLES[i + 1].min - 1}F` : '以降'}で${what}` }));
+const TITLE_GROUPS = [
+  { name: '生還の称号', list: tierList('t', TRAVELER, '帰還する') },
+  { name: '救助の称号', list: tierList('h', HERO, '救助する') },
+  { name: 'いろいろな称号', list: BADGES.map(b => ({ ...b, col: BADGE_COL })) },
+];
+const ALL_TITLES = TITLE_GROUPS.flatMap(g => g.list);
+
 // ===== 表示 =====
-const titleHtml = (r, kind) => r < 0 ? '<span class="muted">なし</span>' : `<span class="ttl" style="color:${TITLES[r].col}">${TITLES[r].name}の${kind}</span>`;
-const badgeHtml = id => `<span class="ttl" style="color:${BADGE_COL}">${BADGES.find(b => b.id === id).name}</span>`;
+const badgeHtml = id => { const t = ALL_TITLES.find(x => x.id === id); return `<span class="ttl" style="color:${t.col}">${t.name}</span>`; };
 // 今回の結果で手に入った称号（画面に出す用）。結果画面を出す前に clearTitleGains() で空にする
 let titleGains = [];
 function clearTitleGains() { titleGains = []; }
 const titleGainLine = () => titleGains.map(h => `<br>称号「${h}」を手に入れた！`).join('');
 
 // ===== 手に入れる =====
-function titleRankFor(fl) { let r = -1; TITLES.forEach((t, i) => { if (fl >= t.min) r = i; }); return r; }
-// 今までより上の称号なら保存
-function earnRank(key, kind, fl) {
-  const r = titleRankFor(fl);
-  if (r > loadRank(key)) { saveRank(key, r); titleGains.push(titleHtml(r, kind)); }
-}
-const earnReturnTitle = fl => earnRank(TITLE_KEY, TRAVELER, fl);   // 生還したとき：○の旅人
-const earnRescueTitle = fl => earnRank(HERO_KEY, HERO, fl);        // 救助したとき（救助した階）：○の勇者
-// いろいろな称号：まだ持っていなければ保存（手に入ったら true）
+// まだ持っていなければ保存（手に入ったら true）
 function earnBadge(id) {
   const a = loadBadges();
   if (a.includes(id)) return false;
   a.push(id); saveBadges(a); titleGains.push(badgeHtml(id));
   return true;
 }
+function titleRankFor(fl) { let r = -1; TITLES.forEach((t, i) => { if (fl >= t.min) r = i; }); return r; }
+const earnTier = (pre, fl) => { const r = titleRankFor(fl); if (r >= 0) earnBadge(pre + r); };
+const earnReturnTitle = fl => earnTier('t', fl);   // 生還したとき（帰還した階）：○の旅人
+const earnRescueTitle = fl => earnTier('h', fl);   // 救助したとき（救助した階）：○の勇者
 // 倒れたとき（addDeath() のあとに呼ぶ）
 function earnDeathTitles() {
   const n = loadDeaths();
@@ -71,14 +87,13 @@ function earnDeathTitles() {
   if (n >= 50) earnBadge('d_50');
 }
 
-// タイトル画面：生還の称号といろいろな称号の一覧
+// タイトル画面：持っている称号の一覧（まだのものは「？？？」と条件）
 function renderTitles() {
-  const $ = id => document.getElementById(id);
-  $('tTitle').innerHTML = titleHtml(loadRank(TITLE_KEY), TRAVELER);
-  $('tHero').innerHTML = titleHtml(loadRank(HERO_KEY), HERO);
   const own = loadBadges();
-  $('tBadgeCount').textContent = `${own.length}/${BADGES.length}`;
-  $('tBadges').innerHTML = BADGES.map(b => own.includes(b.id)
-    ? `<li>${badgeHtml(b.id)}<small>${b.note}</small></li>`
-    : `<li class="muted">？？？<small>${b.note}</small></li>`).join('');
+  document.getElementById('tBadgeCount').textContent = `${own.length}/${ALL_TITLES.length}`;
+  document.getElementById('tBadges').innerHTML = TITLE_GROUPS.map(g =>
+    `<li class="tgroup">${g.name}（${g.list.filter(t => own.includes(t.id)).length}/${g.list.length}）</li>` +
+    g.list.map(t => own.includes(t.id)
+      ? `<li>${badgeHtml(t.id)}<small>${t.note}</small></li>`
+      : `<li class="muted">？？？<small>${t.note}</small></li>`).join('')).join('');
 }
