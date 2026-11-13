@@ -85,7 +85,7 @@ function enemyHeal(e) {
 // 敵が今、雷をプレイヤーに当てられる位置にいるか（予知の表示にも使う）
 function canZapPlayer(e) {
   const st = (e.bag || []).find(it => it.id === 'thunder' && it.charges > 0);
-  if (!st || !seenBy(e)) return false;
+  if (!st || !seenBy(e) || turn + 1 < (e.zapAt || 0)) return false;   // 次の敵の番に振れるか
   const ddx = player.x - e.x, ddy = player.y - e.y, dist = cheb(e.x, e.y, player.x, player.y);
   if (dist < 2 || dist > 10 || !(ddx === 0 || ddy === 0 || Math.abs(ddx) === Math.abs(ddy))) return false;
   const sx = Math.sign(ddx), sy = Math.sign(ddy);
@@ -98,9 +98,11 @@ function canZapPlayer(e) {
   }
   return false;
 }
+const ENEMY_ZAP_CD = 1;   // 敵が雷を振ったあと、次に振れるまで休むターン数
 // 雷の杖：プレイヤーと一直線（縦・横・斜め）に並び、間に障害物がなく、2〜10マス離れていれば振る
 function enemyZap(e) {
   const st = e.bag.find(it => it.id === 'thunder' && it.charges > 0);
+  if (turn < (e.zapAt || 0)) return false;                          // 振った次のターンは振らない（連発で一気に削られないように）
   if (!st || !seenBy(e)) return false;
   const ddx = player.x - e.x, ddy = player.y - e.y, dist = cheb(e.x, e.y, player.x, player.y);
   if (dist < 2 || dist > 10 || !(ddx === 0 || ddy === 0 || Math.abs(ddx) === Math.abs(ddy))) return false;
@@ -112,7 +114,7 @@ function enemyZap(e) {
     if (x === player.x && y === player.y) break;
     if (enemyAt(x, y)) return false;
   }
-  st.charges--;
+  st.charges--; e.zapAt = turn + 1 + ENEMY_ZAP_CD;
   if (player.eq.anklet && Math.random() < accVal('anklet') * 0.05) {
     addLog(`${e.name}は雷の杖を振った！　ひらりとかわした。`); sfx('miss'); popup(player.x, player.y, 'MISS', COL.heal); wear('anklet');
   } else if (dodgeBySkill()) {

@@ -2,8 +2,9 @@
 // 各ファイルは index.html の順に読み込まれ、トップレベルの宣言を共有する（ビルド不要）
 
 // ===== 戦闘 =====
-// ダメージ = 攻撃力 × 0.85〜1.15 − 防御力（最低1）
-const calcDamage = (atk, def) => Math.max(1, Math.round(atk * (0.85 + Math.random() * 0.3) - def));
+// ダメージ = 攻撃力 × 0.85〜1.15 − 防御力。ただし最低でも攻撃力の20%（最低1）は通る
+const MIN_DMG_RATE = 0.2;
+const calcDamage = (atk, def) => { const a = atk * (0.85 + Math.random() * 0.3); return Math.max(1, Math.round(Math.max(a * MIN_DMG_RATE, a - def))); };
 
 function playerAttack(e, extra = false) {
   if (fearBlocks()) return;                                                       // 恐怖：攻撃できない（status.js）
