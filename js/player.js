@@ -102,6 +102,13 @@ function pickUp() {
     addLog(`${it.amount}ゴールドを拾った。（所持 ${player.gold}G）`); popup(player.x, player.y, '+' + it.amount + 'G', COL.acc); sfx('coin');
     return;
   }
+  if (it.id === 'heart') {                                                       // 大きなハート（ボスの後）：その場で全快
+    items.splice(items.indexOf(it), 1);
+    player.hp = player.maxHp; player.st = player.maxSt; player.mp = player.maxMp; curePlayer();
+    addLog('大きなハートを手に入れた。HP・スタミナ・魔力が全回復した！'); popup(player.x, player.y, '全回復', COL.heal); fxHeal('big');
+    bossHeartStory();                                                            // 初めて拾ったときだけストーリー（story.js）
+    return;
+  }
   if (player.inv.length >= invMax()) { addLog(`${itemLabel(it)}がある。持ち物がいっぱいだ。`); return; }
   items.splice(items.indexOf(it), 1);
   delete it.x; delete it.y;

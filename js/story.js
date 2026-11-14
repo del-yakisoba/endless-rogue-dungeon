@@ -5,9 +5,9 @@
 // ・タイトルの「プロローグを見る」で読み返せる
 
 // ===== 見た記録（端末に保存） =====
-const STORY_KEY = 'erd.story';   // { prologue: 見たか }
-let story = { prologue: false };
-try { const s = JSON.parse(localStorage.getItem(STORY_KEY)); if (s) story.prologue = !!s.prologue; } catch (_) {}
+const STORY_KEY = 'erd.story';   // { prologue: 見たか, boss: 初めてのボスの後の話を見たか }
+let story = { prologue: false, boss: false };
+try { const s = JSON.parse(localStorage.getItem(STORY_KEY)); if (s) { story.prologue = !!s.prologue; story.boss = !!s.boss; } } catch (_) {}
 function saveStory() { try { localStorage.setItem(STORY_KEY, JSON.stringify(story)); } catch (_) {} }
 
 // ===== 文章 =====
@@ -27,6 +27,11 @@ const PROLOGUE = [
   { text: 'そして数百年経った今。' },
   { text: '各地で新たな魔神の痕跡が\n見つかりつつあった。' },
 ];
+// 初めてボスを倒して、大きなハートを拾ったとき（文章は仮）
+const BOSS_STORY = [
+  { text: '（ここに、初めてボスを倒した後の\nストーリーが入ります）' },
+];
+
 // ===== 再生 =====
 let storyPages = null, storyAt = 0, storyShownAt = 0, storyEnd = null, storyWasPaused = false;
 function playStory(pages, onEnd, skipLabel = 'スキップ') {
@@ -63,6 +68,13 @@ function endStory() {
 function playPrologue() { playStory(PROLOGUE, () => { story.prologue = true; saveStory(); }); }
 // タイトルの「プロローグを見る」
 function replayStory() { playStory(PROLOGUE, null, '閉じる'); }
+
+// 大きなハートを拾ったとき（player.js の pickUp から呼ぶ）。初めての1回だけ
+function bossHeartStory() {
+  if (story.boss || previewing) return;
+  story.boss = true; saveStory();
+  playStory(BOSS_STORY);
+}
 
 // ===== 入力 =====
 document.getElementById('story').addEventListener('click', e => { if (!e.target.closest('#storySkip')) nextStory(); });

@@ -36,6 +36,8 @@ const SHOP_ITEMS = [
 ];
 const SHOP_SP_MAX = 10;                                       // 1回の挑戦で買える初期SP
 const spPrice = n => 500 * 2 ** n;                            // n＝すでに買った数（500, 1000, 2000, 4000, 8000）
+// 大きなハート：ボスを倒すと出る。持ち物に入れず、拾った瞬間にHP・ST・MPを全快（player.js の pickUp）
+const HEART = { id: 'heart', icon: 'heart', col: 'hp', name: '大きなハート' };
 const BANK_KEY = 'erd.gold', CART_KEY = 'erd.cart', LAST_SEED_KEY = 'erd.lastSeed';
 // ===== スキルツリー =====
 // 各系統は5段。3段目と5段目は二択（opt: 'A'/'B'、片方を取るともう片方は取れない）
