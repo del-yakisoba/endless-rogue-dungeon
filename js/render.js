@@ -253,8 +253,33 @@ function draw() {
     ctx.fillStyle = f.color; ctx.fillText(f.text, ox + (f.x + 0.5) * ts, oy + (f.y + 0.1 - p * 0.4) * ts);
   }
   ctx.globalAlpha = 1;
+  drawHeartAnim(now, ox, oy, ts);
 
   drawMinimap(cw);
+}
+
+// ===== 大きなハートを拾ったとき：頭の上に浮かび上がり、脈打って、ふくらみながら消える =====
+const HEART_ANIM_MS = 1300;
+let heartAnim = null;
+function startHeartAnim(x, y) {
+  const now = performance.now();
+  heartAnim = { x, y, t0: now + MOVE_MS };                              // 1歩の移動が終わってから
+  moveAnimUntil = Math.max(moveAnimUntil, heartAnim.t0 + HEART_ANIM_MS);  // そのあいだ描き続ける
+  if (!fxRaf) fxRaf = requestAnimationFrame(fxLoop);
+}
+function drawHeartAnim(now, ox, oy, ts) {
+  if (!heartAnim) return;
+  const t = now - heartAnim.t0, i = SPRITE16.heart;
+  if (t >= HEART_ANIM_MS) { heartAnim = null; return; }
+  if (t < 0 || !sprites16.complete || !sprites16.naturalWidth) return;
+  const rise = 1 - (1 - Math.min(1, t / 450)) ** 3;                     // 0.45秒で頭の上へ
+  const fade = t > 950 ? (t - 950) / (HEART_ANIM_MS - 950) : 0;          // 最後にふくらみながら消える
+  const pulse = t > 450 && t < 950 ? 1 + 0.12 * Math.sin((t - 450) / 250 * Math.PI) : 1;
+  const s = Math.round(16 * ts / 24 * (1 + rise * 0.9 + fade * 0.7) * pulse);
+  const cx = ox + (heartAnim.x + 0.5) * ts, cy = oy + (heartAnim.y + 0.55 - rise * 1.05) * ts;
+  ctx.globalAlpha = 1 - fade; ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(sprites16, (i % 16) * 16, Math.floor(i / 16) * 16, 16, 16, Math.round(cx - s / 2), Math.round(cy - s / 2), s, s);
+  ctx.globalAlpha = 1;
 }
 
 // ===== 敵とアイテムの16×16ドット絵（img/sprites16.png、tools/sprites16.py で生成） =====

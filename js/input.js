@@ -359,6 +359,7 @@ best = loadBest();
 loadBank(); loadCart(); loadLastSeed();
 newGame();      // 背景用（タイトルの裏で描画だけしておく）
 showTitle();
+if (!story.prologue) playPrologue();   // 初めて起動したときだけ（story.js）
 // デバッグ・自動テスト用の窓口（DEBUG時のみ）
 if (DEBUG) window.__erd = {
   snap: () => JSON.stringify({ map: map.map(r => Array.from(r).join('')), stairs, enemies: enemies.map(e => [e.id, e.x, e.y, e.hp, e.atk]), items: items.map(it => [it.id, it.x, it.y, it.charges]), start: [player.x, player.y] }),

@@ -25,7 +25,7 @@ function showOverlay(mode) {
     return: `B${floor}F・Lv${player.lv}　${rec}<br><span class="record">${player.gold}G</span>を持ち帰った。（所持金 ${bank}G）${deaths}`,
     sos: `下のコードを、他の旅人に送ろう。`,
     rescued: `B${floor}F で倒れていた旅人を救助した！<br>下のコードを、倒れた旅人に送ろう。`,
-    choice: `帰還すると、持っている<span class="record">${player.gold}G</span>を持ち帰って挑戦を終える。<br>進撃すると先へ進むが、倒れたらゴールドは全部失う。`,
+    choice: `帰還すると、持っている<span class="record">${player.gold}G</span>を持ち帰って挑戦を終える。<br>旅を続けると先へ進むが、倒れたらゴールドは全部失う。`,
   }[mode];
   $('overSeed').textContent = seed;
   $('closeOver').hidden = mode !== 'menu';
@@ -285,6 +285,14 @@ function bossDefeated(e) {
   stairs = { x: br.x + Math.floor(br.w / 2), y: br.y + Math.floor(br.h / 2) };
   const g = bossGold(floor); player.gold += g;
   addLog(`扉が開いた。階段が現れた！ ${g}ゴールドを手に入れた。`);
+  // 大きなハート：階段の2マス手前（部屋の入口側＝下）に置く。拾うとHP・ST・MP全快（player.js）
+  let hx = stairs.x, hy = stairs.y + 2;
+  if (!plainFloor(hx, hy) || itemAt(hx, hy)) {                       // 置けないときは階段の隣
+    const p = DIRS.map(([dx, dy]) => ({ x: stairs.x + dx, y: stairs.y + dy })).find(q => plainFloor(q.x, q.y) && !itemAt(q.x, q.y));
+    if (p) { hx = p.x; hy = p.y; }
+  }
+  items.push({ ...HEART, x: hx, y: hy });
+  addLog('大きなハートが落ちている。');
 }
 // ===== デバッグ（DEBUG のときだけメニューに出る） =====
 function debugToFloor(f) { hideOverlay(); cancelWalk(); floor = f; enterFloor(); }
@@ -297,7 +305,7 @@ const warpRoom = () => bossLocked ? rooms[BOSS_ROOM] : rooms[rnd(0, rooms.length
 function descend(force = false) {
   if (dead || player.x !== stairs.x || player.y !== stairs.y) return;
   cancelWalk(); stopRepeat();
-  if (!force && isReturnFloor(floor)) { showOverlay('choice'); return; }   // 帰還地点：帰還か進撃かを選ぶ
+  if (!force && isReturnFloor(floor)) { showOverlay('choice'); return; }   // 帰還地点：帰還か旅を続けるかを選ぶ
   floor++; sfx('stairs');
   enterFloor();
 }
