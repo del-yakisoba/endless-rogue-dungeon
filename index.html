@@ -33,6 +33,10 @@
     <canvas id="cv"></canvas>
     <button id="descend" class="stairs-btn" type="button" hidden>階段を降りる</button>
     <button id="aimCancel" class="aim-cancel" type="button" hidden>やめる</button>
+    <div class="logpanel" id="logPanel" hidden>
+      <div class="techhead"><b id="logTitle">ログ</b><button id="logClose" type="button">閉じる</button></div>
+      <ol class="loglist" id="logList"></ol>
+    </div>
     <div class="techpanel" id="techPanel" hidden>
       <div class="techhead"><b id="techTitle">技</b><span id="techGauge"></span><button id="techClose" type="button">閉じる</button></div>
       <div class="techgrid" id="techGrid"></div>
@@ -52,7 +56,7 @@
       <button id="sosBtn" class="primary" type="button" hidden>救助を求める</button>
       <button id="showOk" type="button" hidden>救助完了コードを見る</button>
       <button id="goReturn" class="primary" type="button">帰還する</button>
-      <button id="goOn" type="button">進撃する</button>
+      <button id="goOn" type="button">旅を続ける</button>
       <button id="choiceCancel" type="button">まだ探索する</button>
       <button id="toTitle" class="primary" type="button">タイトルへ</button>
       <button id="giveUp" type="button">あきらめてタイトルへ</button>
@@ -75,6 +79,7 @@
       <h1>Endless Rogue Dungeon<small>エンドレスローグダンジョン</small></h1>
       <p class="tstats">所持金 <b id="tBank">0</b>G　最高到達 <b id="tBest">B1F</b></p>
       <details class="tbadges"><summary>称号 <span id="tBadgeCount">0/0</span></summary><ul id="tBadges"></ul></details>
+      <button id="openStory" class="linkbtn storybtn" type="button">プロローグを見る</button>
       <section class="tsec" id="diveSec">
         <h3>持ち込み <span id="tCartCount">0/12</span></h3>
         <div class="tcart" id="tCart"></div>
@@ -159,7 +164,7 @@
       </div>
     </div>
   </div>
-  <div class="log" id="log" aria-live="polite"></div>
+  <div class="log" id="log" aria-live="polite" role="button" title="タップでこの階のログを見る"></div>
   <div class="techbar" id="techBar" aria-label="技（タップで向いている方向、長押しで方向を選ぶ）"></div>
   <div class="controls">
   <div class="pad" id="pad">
@@ -178,6 +183,15 @@
     <div class="bagrow"><button type="button" class="bag" id="bagBtn"><span class="ic16" data-ic="bag"></span>持ち物</button><button type="button" class="bag" id="eqBtn"><span class="ic16" data-ic="ibody"></span>装備</button></div>
     <div class="bagrow"><button type="button" class="bag" id="techBtn"><span class="ic16" data-ic="book"></span>技</button><button type="button" class="bag skillbtn" id="skillBtn"><span class="ic16" data-ic="star"></span><span id="skillLabel">スキル</span></button></div>
   </div>
+  </div>
+  <div class="story" id="story" hidden>
+    <button id="storySkip" class="story-skip" type="button">スキップ</button>
+    <div class="story-inner" id="storyInner">
+      <div class="story-hero" id="storyHero" hidden></div>
+      <h3 id="storyHead"></h3>
+      <p id="storyText"></p>
+    </div>
+    <small class="story-tap" id="storyTap">タップで次へ</small>
   </div>
 </div>
 
@@ -203,4 +217,5 @@
 <script src="js/game.js"></script>
 <script src="js/save.js"></script>
 <script src="js/rescue.js"></script>
+<script src="js/story.js"></script>
 <script src="js/input.js"></script>

@@ -236,6 +236,9 @@ document.getElementById('techBtn').addEventListener('click', () => {
   openTechPanel();
 });
 document.getElementById('techClose').addEventListener('click', closeTechPanel);
+// ログ欄をタップすると、この階のログを一覧で見られる（もう一度タップか「閉じる」で戻る）
+document.getElementById('log').addEventListener('click', () => { if (!document.getElementById('logPanel').hidden) closeLogPanel(); else openLogPanel(); });
+document.getElementById('logClose').addEventListener('click', closeLogPanel);
 document.getElementById('techGrid').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.tech) {
@@ -358,6 +361,7 @@ best = loadBest();
 loadBank(); loadCart(); loadLastSeed();
 newGame();      // 背景用（タイトルの裏で描画だけしておく）
 showTitle();
+if (!story.prologue) playPrologue();   // 初めて起動したときだけ（story.js）
 // デバッグ・自動テスト用の窓口（DEBUG時のみ）
 if (DEBUG) window.__erd = {
   snap: () => JSON.stringify({ map: map.map(r => Array.from(r).join('')), stairs, enemies: enemies.map(e => [e.id, e.x, e.y, e.hp, e.atk]), items: items.map(it => [it.id, it.x, it.y, it.charges]), start: [player.x, player.y] }),
