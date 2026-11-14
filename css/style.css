@@ -394,16 +394,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 
 /* 称号（titles.js） */
 .ttl { font-weight: bold; text-shadow: 0 0 6px currentColor; }
-.tbadges { font-size: 13px; color: var(--muted); }
-.tbadges summary { cursor: pointer; text-align: center; list-style: none; width: fit-content; margin: 0 auto; font-size: 15px; color: var(--fg); padding: 8px 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
-.tbadges summary::-webkit-details-marker { display: none; }
-.tbadges summary::before { content: '▶ '; font-size: 11px; color: var(--muted); }
-.tbadges[open] summary::before { content: '▼ '; }
-.tbadges summary:active { background: var(--line); }
-.tbadges ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
-.tbadges li { display: flex; justify-content: space-between; gap: 8px; }
-.tbadges li small { color: var(--muted); }
-.tbadges li.tgroup { color: var(--fg); margin-top: 6px; border-bottom: 1px solid var(--line); }
+.title .titlesbtn { width: auto; align-self: center; font-size: 15px; padding: 8px 24px; }
+.titles .tbadges { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+.titles .tbadges li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.titles .tbadges li small { color: var(--muted); font-size: 12px; }
+.titles .tbadges li.tgroup { color: var(--fg); font-size: 15px; margin-top: 10px; padding-bottom: 2px; border-bottom: 1px solid var(--line); }
+.titles .tbadges li.tgroup:first-child { margin-top: 0; }
+.titles #closeTitles { position: sticky; bottom: 12px; }
 /* ===== ストーリー（story.js）：プロローグ ===== */
 .title .storybtn { align-self: center; margin-top: -8px; }
 .story {

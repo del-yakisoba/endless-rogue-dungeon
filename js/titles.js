@@ -90,10 +90,14 @@ function earnDeathTitles() {
 // タイトル画面：持っている称号の一覧（まだのものは「？？？」と条件）
 function renderTitles() {
   const own = loadBadges();
-  document.getElementById('tBadgeCount').textContent = `${own.length}/${ALL_TITLES.length}`;
+  document.getElementById('tBadgeCount').textContent = document.getElementById('tBadgeCount2').textContent = `${own.length}/${ALL_TITLES.length}`;
   document.getElementById('tBadges').innerHTML = TITLE_GROUPS.map(g =>
     `<li class="tgroup">${g.name}（${g.list.filter(t => own.includes(t.id)).length}/${g.list.length}）</li>` +
     g.list.map(t => own.includes(t.id)
       ? `<li>${badgeHtml(t.id)}<small>${t.note}</small></li>`
       : `<li class="muted">？？？<small>${t.note}</small></li>`).join('')).join('');
 }
+
+// 称号の画面（タイトル画面の「称号」ボタンで開く）
+document.getElementById('openTitles').addEventListener('click', () => { renderTitles(); const el = document.getElementById('titlesScreen'); el.hidden = false; el.scrollTop = 0; });
+document.getElementById('closeTitles').addEventListener('click', () => { document.getElementById('titlesScreen').hidden = true; });

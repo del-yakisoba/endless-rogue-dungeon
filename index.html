@@ -78,7 +78,7 @@
     <div class="over title" id="title" hidden><div class="over-inner">
       <h1>Endless Rogue Dungeon<small>エンドレスローグダンジョン</small></h1>
       <p class="tstats">所持金 <b id="tBank">0</b>G　最高到達 <b id="tBest">B1F</b></p>
-      <details class="tbadges"><summary>称号 <span id="tBadgeCount">0/0</span></summary><ul id="tBadges"></ul></details>
+      <button id="openTitles" class="titlesbtn" type="button">称号 <span id="tBadgeCount">0/0</span></button>
       <button id="openStory" class="linkbtn storybtn" type="button">プロローグを見る</button>
       <section class="tsec" id="diveSec">
         <h3>持ち込み <span id="tCartCount">0/12</span></h3>
@@ -130,6 +130,11 @@
         <button id="tDebug" class="linkbtn" type="button" hidden>デバッグ：+1000G</button>
         <button id="shopBack" class="rescuego" type="button" hidden>買い物を終えて、救助の画面に戻る</button>
       </section>
+    </div></div>
+    <div class="over title titles" id="titlesScreen" hidden><div class="over-inner">
+      <h1>称号<small id="tBadgeCount2">0/0</small></h1>
+      <ul class="tbadges" id="tBadges"></ul>
+      <button id="closeTitles" class="primary" type="button">もどる</button>
     </div></div>
     <div class="sheet" id="inv" hidden>
       <div class="sheet-head">
