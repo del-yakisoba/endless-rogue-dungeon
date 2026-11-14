@@ -74,8 +74,8 @@ function replayStory() { playStory(PROLOGUE, null, '閉じる'); }
 function bossHeartStory() {
   if (story.boss || previewing) return;
   story.boss = true; saveStory();
-  paused = true; cancelWalk(); stopRepeat();                       // ハートの演出（render.js）が終わるまで操作を止める
-  setTimeout(() => { paused = false; playStory(BOSS_STORY); }, MOVE_MS + HEART_ANIM_MS + 250);
+  // ハートの演出（render.js）が終わってから流す。演出中も操作は止めない（そのまま階段を降りてもよい）
+  setTimeout(() => { if (!dead && floor && document.getElementById('title').hidden) playStory(BOSS_STORY); }, MOVE_MS + HEART_ANIM_MS + 250);
 }
 
 // ===== 入力 =====

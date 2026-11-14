@@ -60,7 +60,7 @@ function effAtk() {
   return Math.round(a * m);
 }
 function effDef() {
-  let d = player.def + ARMOR_SLOTS.reduce((a, k) => a + eqPow(player.eq[k]), 0) + 2 * R('w_def1') + R('w_def3b') * armorCount();
+  let d = player.def + ARMOR_SLOTS.reduce((a, k) => a + eqPow(player.eq[k]), 0) + 2 * R('w_def1') + Math.floor(0.5 * R('w_def3b') * armorCount());
   if (has('w_fur4')) d = Math.floor(d / 2);                                      // 捨て身
   return d;
 }
@@ -162,7 +162,7 @@ function useItem(i) {
       const targets = visibleEnemies();
       addLog(targets.length ? '爆発の巻物を読んだ。部屋が爆発した！' : '爆発の巻物を読んだ。しかし何もいなかった。');
       for (const e of targets) {
-        const d = Math.round((20 + floor * 3) * (1 + 0.2 * R('m_mp2')));           // 固定ダメージ（増幅で増える）
+        const d = Math.round(BLAST_DMG * (1 + 0.2 * R('m_mp2')));                  // 固定ダメージ（階数で伸びない。増幅で増える）
         e.hp -= d; popup(e.x, e.y, d, COL.fg);
         if (e.hp <= 0) killEnemy(e);
       }

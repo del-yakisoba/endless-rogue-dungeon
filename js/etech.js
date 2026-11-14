@@ -11,6 +11,7 @@ const ENEMY_TECHS = {
   skel:   { name: '呪いの剣', g: 'mp', cost: 4, range: 1, mult: 1.1, rate: 0.3, sfx: 'blade', sts: 'poison', p: 0.4 },
   golem:  { name: '石の眼',   g: 'mp', cost: 5, range: 4, mult: 0.7, rate: 0.25, sfx: 'wave', sts: 'stone', p: 0.15 },
 };
+const DEEP_TECH_RATE = 0.15;   // 状態異常が出る階（B26F〜）では、技を使う確率がこれだけ上がる
 // 敵が生まれたときのST・MP（深い階ほど多い。ボスは3倍）
 const ENEMY_GAUGE = { slime: 6, bat: 6, goblin: 6, skel: 8, golem: 10 };
 function giveEnemyGauge(e) {
@@ -48,7 +49,7 @@ function enemyTech(e) {
   const t = ENEMY_TECHS[e.id]; if (!t || !seenBy(e)) return null;
   if (!lineToPlayer(e, t.range)) return null;
   if (enemyDrink(e, t)) return 'zap';
-  if ((e[t.g] || 0) < t.cost || !chance(t.rate)) return null;
+  if ((e[t.g] || 0) < t.cost || !chance(t.rate + (floor >= STATUS_FROM_FLOOR ? DEEP_TECH_RATE : 0))) return null;
   e[t.g] -= t.cost;
   sfx(t.sfx);
   if (Math.random() > e.hit - 0.05 * R('w_int1')) { addLog(`${e.name}の${t.name}！ しかし外れた。`); return 'zap'; }

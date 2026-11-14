@@ -90,8 +90,9 @@ function renderTitle() {
   $('tBest').textContent = `B${best}F`;
   renderTitles();
   $('tShop').innerHTML = SHOP_ITEMS.map(s => {
-    const t = shopType(s.id), full = cart.items.length >= INV_MAX;
-    return `<li><span class="sname"><i style="background:${COL[t.col || t.icon]}"></i>${t.name}${s.note ? `<small>${s.note}</small>` : ''}</span><button type="button" data-buy="${s.id}" ${bank < s.price || full ? 'disabled' : ''}>${s.price}G</button></li>`;
+    const t = shopType(s.id), full = cart.items.length >= INV_MAX, cap = shopCapped(s);
+    const note = [s.note, s.max ? `持ち込みは${s.max}個まで` : ''].filter(Boolean).join('・');
+    return `<li><span class="sname"><i style="background:${COL[t.col || t.icon]}"></i>${t.name}${note ? `<small>${note}</small>` : ''}</span><button type="button" data-buy="${s.id}" ${bank < s.price || full || cap ? 'disabled' : ''}>${cap ? '上限' : s.price + 'G'}</button></li>`;
   }).join('') + `<li><span class="sname"><i style="background:var(--accent)"></i>初期スキルポイント +1<small>潜るときに持っている（${cart.sp}/${SHOP_SP_MAX}）</small></span><button type="button" data-buy="sp" ${cart.sp >= SHOP_SP_MAX || bank < spPrice(cart.sp) ? 'disabled' : ''}>${cart.sp >= SHOP_SP_MAX ? '上限' : spPrice(cart.sp) + 'G'}</button></li>`;
   const carried = cart.items.map((id, i) => `<button type="button" class="chipbtn" data-refund="${i}">${shopType(id).name} ×</button>`);
   if (cart.sp) carried.push(`<button type="button" class="chipbtn" data-refund="sp">SP+${cart.sp} ×</button>`);
@@ -108,9 +109,10 @@ function renderTitle() {
   renderRescueTitle();
   $('openShop').textContent = $('shopSec').hidden ? 'ショップ（持ち込み品・初期SPを買う）' : 'ショップを閉じる';
 }
+const shopCapped = s => !!s.max && cart.items.filter(x => x === s.id).length >= s.max;   // 持ち込みの個数制限
 function buy(id) {
   if (id === 'sp') { if (cart.sp >= SHOP_SP_MAX || bank < spPrice(cart.sp)) return; bank -= spPrice(cart.sp); cart.sp++; }
-  else { const s = SHOP_ITEMS.find(x => x.id === id); if (!s || bank < s.price || cart.items.length >= INV_MAX) return; bank -= s.price; cart.items.push(id); }
+  else { const s = SHOP_ITEMS.find(x => x.id === id); if (!s || bank < s.price || cart.items.length >= INV_MAX || shopCapped(s)) return; bank -= s.price; cart.items.push(id); }
   saveBank(); saveCart(); renderTitle();
 }
 function refund(key) {                                         // 潜る前なら全額返す
@@ -175,7 +177,7 @@ function enterFloor() {
     if (p) enemies.push(spawnEnemy(p));
   }
   // アイテム（敵の後に決めるので、既存シードのマップと敵は変わらない）
-  const pool = ITEM_TYPES.filter(t => (t.from || 1) <= floor);
+  const pool = itemPool(floor);
   const totalW = pool.reduce((a, t) => a + t.w, 0);
   for (let i = 0; i < itemsPerFloor(floor); i++) {
     const r = rooms[grnd(0, rooms.length - 1)];
