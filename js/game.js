@@ -285,10 +285,10 @@ function bossDefeated(e) {
   stairs = { x: br.x + Math.floor(br.w / 2), y: br.y + Math.floor(br.h / 2) };
   const g = bossGold(floor); player.gold += g;
   addLog(`扉が開いた。階段が現れた！ ${g}ゴールドを手に入れた。`);
-  // 大きなハート：ボスが倒れたマスに置く（階段と重なるときは隣の床へ）。拾うとHP・ST・MPが全快（player.js）
-  let hx = e.x, hy = e.y;
-  if ((hx === stairs.x && hy === stairs.y) || !plainFloor(hx, hy)) {
-    const p = DIRS.map(([dx, dy]) => ({ x: stairs.x + dx, y: stairs.y + dy })).find(q => plainFloor(q.x, q.y) && !itemAt(q.x, q.y) && !(q.x === player.x && q.y === player.y));
+  // 大きなハート：階段の2マス手前（部屋の入口側＝下）に置く。拾うとHP・ST・MP全快（player.js）
+  let hx = stairs.x, hy = stairs.y + 2;
+  if (!plainFloor(hx, hy) || itemAt(hx, hy)) {                       // 置けないときは階段の隣
+    const p = DIRS.map(([dx, dy]) => ({ x: stairs.x + dx, y: stairs.y + dy })).find(q => plainFloor(q.x, q.y) && !itemAt(q.x, q.y));
     if (p) { hx = p.x; hy = p.y; }
   }
   items.push({ ...HEART, x: hx, y: hy });
