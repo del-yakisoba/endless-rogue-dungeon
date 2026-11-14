@@ -265,6 +265,8 @@ document.getElementById('dbgLv').addEventListener('click', () => { debugLevelUp(
 document.getElementById('dbgHeal').addEventListener('click', () => { player.hp = player.maxHp; player.st = player.maxSt; player.mp = player.maxMp; hideOverlay(); draw(); });
 document.getElementById('dbgKill').addEventListener('click', () => { const b = enemies.find(e => e.boss); hideOverlay(); if (b) killEnemy(b); draw(); saveRun(); });
 document.getElementById('dbgDie').addEventListener('click', () => { hideOverlay(); player.hp = 0; gameOver(); });
+document.getElementById('dbgReturnDeep').addEventListener('click', () => { hideOverlay(); floor += 100; returnHome(); });
+document.getElementById('dbgTitleReset').addEventListener('click', () => { saveBadges([]); addLog('称号をすべてリセットした。'); });
 // 救助先の階のその場所へ飛んで、着いたかを確かめる（ボス部屋なら、ボスを倒してから足踏みすると救助できる）
 document.getElementById('dbgRescue').addEventListener('click', () => {
   const g = rescueGoal; if (!g) return;

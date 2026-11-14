@@ -395,6 +395,15 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .sts { font-size: 12px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--c); color: var(--c); white-space: nowrap; }
 .techgrid .activebtn { border-color: var(--rescue, #4cc3a0); }
 
+/* 称号（titles.js） */
+.ttl { font-weight: bold; }
+.title .titlesbtn { width: auto; align-self: center; font-size: 15px; padding: 8px 24px; }
+.titles .tbadges { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+.titles .tbadges li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.titles .tbadges li small { color: var(--muted); font-size: 12px; }
+.titles .tbadges li.tgroup { color: var(--fg); font-size: 15px; margin-top: 10px; padding-bottom: 2px; border-bottom: 1px solid var(--line); }
+.titles .tbadges li.tgroup:first-child { margin-top: 0; }
+.titles #closeTitles { position: sticky; bottom: 12px; }
 /* ===== ストーリー（story.js）：プロローグ ===== */
 .title .storybtn { align-self: center; margin-top: -8px; }
 .story {
