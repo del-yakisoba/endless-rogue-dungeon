@@ -8,7 +8,7 @@ const WATER = 3, LAVA = 4, ICE = 5;
 const VIEW_TILES = 11;      // 画面の横に表示するマス数
 const ENEMY_BASE = 4;       // 1階の敵の数（3階ごとに+1、最大9）
 // 敵の湧き：一定ターンごとに、プレイヤーから見えない部屋に1体湧く。深い階ほど間隔が短い
-const respawnTurns = f => Math.max(12, 40 - f);              // B1F 40ターン → B28F以降 12ターン
+const respawnTurns = f => Math.max(8, 40 - f);               // B1F 40ターン → B32F以降 8ターン
 const respawnCap = f => Math.min(14, ENEMY_BASE + 4 + Math.floor(f / 3)); // フロアにいられる敵の上限
 const CORRIDOR_VIEW = 2;    // 通路での視界（周囲何マス見えるか）
 const WALK_MS = 90;         // 自動移動の1歩の間隔
@@ -28,9 +28,10 @@ const goldPile = (f, rng) => rng(5, 12) + f * 3;            // 床のゴール�
 const goldPilesPerFloor = rng => rng(1, 3);
 const KILL_GOLD_RATE = 0.3;                                   // 敵を倒したときにゴールドを落とす確率
 // 潜る直前に買える持ち込み品と初期SP
+const BLAST_DMG = 30;                                         // 爆発の巻物のダメージ（階数で伸びない。中盤から決め手でなくなる）
 const SHOP_ITEMS = [
   { id: 'herb', price: 40 }, { id: 'potion', price: 150 }, { id: 'cure', price: 100 }, { id: 'ether', price: 80 },
-  { id: 'blast', price: 120 }, { id: 'warp', price: 80 }, { id: 'thunder', price: 200 },
+  { id: 'blast', price: 120 }, { id: 'warp', price: 80 }, { id: 'thunder', price: 200, max: 2 },
   { id: 'book', price: 300, note: '技はランダム' },
   { id: 'stick', price: 60 }, { id: 'sword', price: 160 }, { id: 'wshield', price: 120 }, { id: 'lbody', price: 120 },
 ];
@@ -60,7 +61,7 @@ const SKILLS = {
       N('w_def1', 1, '鉄壁', '防御+2', INF),
       N('w_def2', 2, '頑丈', '防具の耐久が10%で減らない', 5),
       N('w_def3a', 3, '盾の心得', '盾を装備中、敵の攻撃を5%で完全に防ぐ', 5, { opt: 'A' }),
-      N('w_def3b', 3, '重装', '装備中の防具1部位ごとに防御+1', 3, { opt: 'B' }),
+      N('w_def3b', 3, '重装', '装備中の防具1部位ごとに防御+0.5（端数切り捨て）', 3, { opt: 'B' }),
       N('w_def4', 4, '不屈', '各階1回、HP1で踏みとどまる（ランクごとに回数+1）', 3),
       N('w_def5a', 5, '反撃', '攻撃を受けるたび10%で、攻撃力の半分でやり返す', 5, { opt: 'A' }),
       N('w_def5b', 5, '要塞', '足踏みすると、次に受けるダメージ-20%', 3, { opt: 'B' }) ] },
@@ -92,7 +93,7 @@ const SKILLS = {
   mage: [
     { name: '雷術', nodes: [
       N('m_th1', 1, '雷術', '杖のダメージ+10%', INF),
-      N('m_th2', 2, '充填', '拾った杖の回数+1（習得時に持っている杖も）', 3),
+      N('m_th2', 2, '充填', '拾った杖の回数+1（習得時に持っている杖も）', 2),
       N('m_th3a', 3, '貫く雷', '雷が敵を貫通し、2体目以降に70%（ランクごと+10%）', 3, { opt: 'A' }),
       N('m_th3b', 3, '連鎖雷', '当たった敵の隣の敵にも30%（ランクごと+10%）', 5, { opt: 'B' }),
       N('m_th4', 4, '射程', '杖の届く距離+2マス', 3),
@@ -193,7 +194,7 @@ const ITEM_TYPES = [
   { id: 'herb',    icon: 'herb',   name: '薬草',         w: 30, desc: 'HPを25回復する。HPが満タンなら最大HPが1上がる。' },
   { id: 'potion',  icon: 'potion', name: '回復の薬',     w: 10, desc: 'HPを全回復し、最大HPが2上がる。状態異常も治る。' },
   { id: 'cure',    icon: 'herb', col: 'acc', name: '万能草', w: 10, from: 20, desc: '状態異常をすべて治す。状態異常がなければ、HPを10回復する。' },
-  { id: 'blast',   icon: 'scroll', name: '爆発の巻物',   w: 12, desc: '見えている敵すべてに、20＋階数×3のダメージを与える。' },
+  { id: 'blast',   icon: 'scroll', name: '爆発の巻物',   w: 12, desc: '見えている敵すべてに、30のダメージを与える。' },
   { id: 'warp',    icon: 'scroll', name: 'ワープの巻物', w: 12, desc: 'このフロアのどこかへ瞬間移動する。' },
   { id: 'ether',   icon: 'potion', col: 'heal', name: '気力の水',   w: 12, desc: 'スタミナと魔力をそれぞれ10回復する。' },
   { id: 'elixir',  icon: 'potion', col: 'heal', name: '気力の秘薬', w: 4, from: 3, desc: 'スタミナと魔力を全回復し、最大値がそれぞれ2上がる。' },
