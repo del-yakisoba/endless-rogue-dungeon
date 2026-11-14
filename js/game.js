@@ -134,7 +134,7 @@ function newGame(s) {
   skillBranch = 0;
   cancelWalk(); stopRepeat(); hideOverlay(); hideTitle(); closeInv(); closeTechPanel(); if (pendingAim) finishAim();
   seed = s ? normSeed(s) : newSeed();
-  floor = 1; turn = 0; logs = []; dead = false; fx = []; newRecord = false; rescueGoal = null;
+  floor = 1; turn = 0; logs = []; floorLog = []; dead = false; fx = []; newRecord = false; rescueGoal = null;
   const ch = ADVENTURER;
   player = { x: -1, y: -1, dir: [0, 1], lv: 1, exp: 0, inv: [], eq: {}, sp: 0, skills: new Map(),
              deaths: 0, guts: 0, barrier: 0, phoenixUsed: false, reviveUsed: false, fury: false, fortify: false,
@@ -146,6 +146,7 @@ function newGame(s) {
 }
 
 function enterFloor() {
+  if (!(floor === 1 && turn === 0)) floorLog = [];                   // ログ一覧はフロアごと（挑戦の最初の「シード…に挑む」は残す）
   genRand = mulberry32(hashStr(seed + '#' + floor)); // この階の形はシードと階数だけで決まる
   bagRand = mulberry32(hashStr(seed + '#' + floor + '#bag')); // 敵の初期の持ち物
   if (floor > best) { best = floor; newRecord = true; saveBest(); }

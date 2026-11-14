@@ -412,3 +412,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .story-hero.front { background-position: 0 0; }
 .story-hero.back { background-position: -96px 0; animation: storyWalk 0.8s steps(1) infinite; }
 @keyframes storyWalk { 0% { background-position: -96px -96px; } 50% { background-position: -96px -192px; } }
+
+/* ログ一覧（ログ欄をタップ）：この階のログをすべて、古い順に */
+.logpanel {
+  position: absolute; inset: 8px; z-index: 6; display: flex; flex-direction: column; gap: 8px;
+  padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+}
+.loglist { list-style: none; margin: 0; padding: 0 2px; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; font-size: 14px; line-height: 1.45; }
+.loglist li { padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--muted); }
+.loglist li:last-child { color: var(--fg); border-bottom: 0; }
+.log { cursor: pointer; }

@@ -33,6 +33,10 @@
     <canvas id="cv"></canvas>
     <button id="descend" class="stairs-btn" type="button" hidden>階段を降りる</button>
     <button id="aimCancel" class="aim-cancel" type="button" hidden>やめる</button>
+    <div class="logpanel" id="logPanel" hidden>
+      <div class="techhead"><b id="logTitle">ログ</b><button id="logClose" type="button">閉じる</button></div>
+      <ol class="loglist" id="logList"></ol>
+    </div>
     <div class="techpanel" id="techPanel" hidden>
       <div class="techhead"><b id="techTitle">技</b><span id="techGauge"></span><button id="techClose" type="button">閉じる</button></div>
       <div class="techgrid" id="techGrid"></div>
@@ -157,7 +161,7 @@
       </div>
     </div>
   </div>
-  <div class="log" id="log" aria-live="polite"></div>
+  <div class="log" id="log" aria-live="polite" role="button" title="タップでこの階のログを見る"></div>
   <div class="techbar" id="techBar" aria-label="技（タップで向いている方向、長押しで方向を選ぶ）"></div>
   <div class="controls">
   <div class="pad" id="pad">
