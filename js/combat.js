@@ -72,7 +72,7 @@ function dropLoot(e) {
   }
   else if (e.bag.length) it = e.bag[rnd(0, e.bag.length - 1)];   // 装備はないが持ち物があれば、それを落とす
   else if (Math.random() < DROP_RATE) {
-    const pool = ITEM_TYPES.filter(t => (t.from || 1) <= floor);
+    const pool = itemPool(floor);
     let roll = Math.random() * pool.reduce((a, t) => a + t.w, 0), t = pool[0];
     for (const tt of pool) { if (roll < tt.w) { t = tt; break; } roll -= tt.w; }
     it = makeItem(t.id, rnd);

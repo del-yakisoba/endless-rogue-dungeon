@@ -175,7 +175,7 @@ function enterFloor() {
     if (p) enemies.push(spawnEnemy(p));
   }
   // アイテム（敵の後に決めるので、既存シードのマップと敵は変わらない）
-  const pool = ITEM_TYPES.filter(t => (t.from || 1) <= floor);
+  const pool = itemPool(floor);
   const totalW = pool.reduce((a, t) => a + t.w, 0);
   for (let i = 0; i < itemsPerFloor(floor); i++) {
     const r = rooms[grnd(0, rooms.length - 1)];
