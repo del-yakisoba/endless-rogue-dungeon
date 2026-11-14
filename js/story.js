@@ -13,7 +13,7 @@ function saveStory() { try { localStorage.setItem(STORY_KEY, JSON.stringify(stor
 // ===== 文章 =====
 // hero：主人公の絵（'front' 正面で立つ／'back' 背中を向けて歩く）
 const PROLOGUE = [
-  { head: 'プロローグ', text: '今からはるか昔のこと' },
+  { text: '今からはるか昔のこと' },
   { text: '人々は時に喧嘩をしながらも、\n平和に暮らしていました。' },
   { text: 'そんなある日、\n絶大な魔力を持つ魔神が現れ、\n人々を恐怖に陥れました。' },
   { text: '世界が滅ぶ。' },
