@@ -105,7 +105,7 @@ function pickUp() {
   if (it.id === 'heart') {                                                       // 大きなハート（ボスの後）：その場で全快
     items.splice(items.indexOf(it), 1);
     player.hp = player.maxHp; player.st = player.maxSt; player.mp = player.maxMp; curePlayer();
-    addLog('大きなハートを手に入れた。HP・スタミナ・魔力が全回復した！'); popup(player.x, player.y, '全回復', COL.heal); fxHeal('big');
+    addLog('大きなハートを手に入れた。HP・スタミナ・魔力が全回復した！'); startHeartAnim(player.x, player.y); fxHeal('big');
     bossHeartStory();                                                            // 初めて拾ったときだけストーリー（story.js）
     return;
   }
