@@ -23,6 +23,13 @@ GOLD = [(254, 231, 97), (234, 165, 51), (171, 104, 34)]
 PAPER = [(242, 226, 190), (210, 182, 132)]
 LEAF = [(140, 214, 92), (82, 170, 64), (40, 112, 58)]
 BONE = [(232, 228, 212), (182, 176, 158)]
+HARD = [(150, 160, 178), (96, 106, 128), (54, 60, 78)]       # 鋼：鉄より暗く青み
+MITHRIL = [(206, 244, 252), (120, 204, 228), (56, 128, 168)] # ミスリル：明るい水色の銀
+ADAMAN = [(196, 132, 214), (124, 66, 156), (66, 32, 94)]     # アダマン：黒みがかった紫
+def metal(three):   # Kenney の鋼色（剣・斧）を別の金属に置き換える表
+    return {STEEL[0]: three[0], STEEL[1]: three[1], STEEL[2]: three[2]}
+def shield(three):  # Kenney の木の盾（革色）を別の金属に置き換える表
+    return {LEATHER[0]: three[0], LEATHER[1]: three[1], LEATHER[2]: three[2]}
 
 def kenney(i, recolor=None):
     src = Image.open(SRC).convert('RGBA')
@@ -124,6 +131,13 @@ SPRITES = [
     ('heart',  art(["", "", "...aaa...aaa....", "..awwbb.abbbb...", "..awbbbbbbbbb...", "..abbbbbbbbbb...", "..bbbbbbbbbbb...",
                     "...bbbbbbbbbc...", "....bbbbbbbc....", ".....bbbbbc.....", "......bbbc......", ".......bc.......", "........"],
                    {'a': (255, 128, 140), 'b': (232, 54, 78), 'c': (160, 28, 52), 'w': (255, 236, 238)})),
+    # 上位素材（鋼・ミスリル・アダマン）。番号を変えないよう末尾に足す
+    ('ssword', kenney(104, metal(HARD))), ('msword', kenney(104, metal(MITHRIL))), ('aaxe', kenney(118, metal(ADAMAN))),
+    ('sshield', kenney(66, shield(HARD))), ('mshield', kenney(66, shield(MITHRIL))), ('ashield', kenney(66, shield(ADAMAN))),
+    ('shelm',  art(HELM, pal(HARD))), ('mhelm',  art(HELM, pal(MITHRIL))), ('ahelm',  art(HELM, pal(ADAMAN))),
+    ('sbody',  art(BODY, pal(HARD))), ('mbody',  art(BODY, pal(MITHRIL))), ('abody',  art(BODY, pal(ADAMAN))),
+    ('slegs',  art(LEGS, pal(HARD))), ('mlegs',  art(LEGS, pal(MITHRIL))), ('alegs',  art(LEGS, pal(ADAMAN))),
+    ('sboots', art(BOOT, pal(HARD))), ('mboots', art(BOOT, pal(MITHRIL))), ('aboots', art(BOOT, pal(ADAMAN))),
 ]
 
 def main():

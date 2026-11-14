@@ -217,21 +217,43 @@ const ARMOR_SLOTS = ['shield', 'head', 'body', 'legs', 'feet'];
 const ACC_SLOTS = ['pendant', 'bracelet', 'belt', 'anklet'];
 const slotLabel = k => SLOTS.find(s => s.key === k).label;
 
-// 装備。pow＝攻撃（武器）・防御（防具）・効果の強さ（アクセサリー）の基本値、dur＝耐久の範囲、from＝出始める階、col＝色
+// 装備。pow＝攻撃（武器）・防御（防具）・効果の強さ（アクセサリー）の基本値、dur＝耐久の範囲、from＝出始める階、to＝出なくなる階（それより深いと落ちていない）、col＝色
+// 素材の段階：木・革（〜11F）→ 銅（〜15F）→ 鉄（4/5F〜30F）→ 鋼（12F〜60F）→ ミスリル（26F〜）→ アダマン（51F〜）
 const EQUIP_TYPES = [
-  { id: 'stick',   slot: 'weapon',   col: 'weapon',  name: '木の棒',             w: 8, from: 1, pow: 2, dur: [30, 40] },
-  { id: 'sword',   slot: 'weapon',   col: 'weapon',  name: '銅の剣',             w: 6, from: 1, pow: 4, dur: [25, 35] },
-  { id: 'axe',     slot: 'weapon',   col: 'weapon',  name: '鉄の斧',             w: 4, from: 4, pow: 7, dur: [20, 28] },
-  { id: 'wshield', slot: 'shield',   col: 'leather', name: '木の盾',             w: 6, from: 1, pow: 2, dur: [30, 40] },
-  { id: 'ishield', slot: 'shield',   col: 'iron',    name: '鉄の盾',             w: 4, from: 4, pow: 5, dur: [25, 35] },
-  { id: 'lhat',    slot: 'head',     col: 'leather', name: '革の帽子',           w: 4, from: 1, pow: 1, dur: [30, 40] },
-  { id: 'lbody',   slot: 'body',     col: 'leather', name: '革の服',             w: 4, from: 1, pow: 3, dur: [30, 40] },
-  { id: 'llegs',   slot: 'legs',     col: 'leather', name: '革のズボン',         w: 4, from: 1, pow: 2, dur: [30, 40] },
-  { id: 'lboots',  slot: 'feet',     col: 'leather', name: '革のブーツ',         w: 4, from: 1, pow: 1, dur: [30, 40] },
-  { id: 'ihelm',   slot: 'head',     col: 'iron',    name: '鉄の兜',             w: 3, from: 5, pow: 2, dur: [25, 35] },
-  { id: 'ibody',   slot: 'body',     col: 'iron',    name: '鉄の鎧',             w: 3, from: 5, pow: 5, dur: [25, 35] },
-  { id: 'ilegs',   slot: 'legs',     col: 'iron',    name: '鉄のレギンス',       w: 3, from: 5, pow: 4, dur: [25, 35] },
-  { id: 'iboots',  slot: 'feet',     col: 'iron',    name: '鉄のブーツ',         w: 3, from: 5, pow: 2, dur: [25, 35] },
+  { id: 'stick',   slot: 'weapon',   col: 'weapon',  name: '木の棒',             w: 8, from: 1, to: 11, pow: 2, dur: [30, 40] },
+  { id: 'sword',   slot: 'weapon',   col: 'weapon',  name: '銅の剣',             w: 6, from: 1, to: 15, pow: 4, dur: [25, 35] },
+  { id: 'axe',     slot: 'weapon',   col: 'weapon',  name: '鉄の斧',             w: 4, from: 4, to: 30, pow: 7, dur: [20, 28] },
+  { id: 'wshield', slot: 'shield',   col: 'leather', name: '木の盾',             w: 6, from: 1, to: 11, pow: 2, dur: [30, 40] },
+  { id: 'ishield', slot: 'shield',   col: 'iron',    name: '鉄の盾',             w: 4, from: 4, to: 30, pow: 5, dur: [25, 35] },
+  { id: 'lhat',    slot: 'head',     col: 'leather', name: '革の帽子',           w: 4, from: 1, to: 11, pow: 1, dur: [30, 40] },
+  { id: 'lbody',   slot: 'body',     col: 'leather', name: '革の服',             w: 4, from: 1, to: 11, pow: 3, dur: [30, 40] },
+  { id: 'llegs',   slot: 'legs',     col: 'leather', name: '革のズボン',         w: 4, from: 1, to: 11, pow: 2, dur: [30, 40] },
+  { id: 'lboots',  slot: 'feet',     col: 'leather', name: '革のブーツ',         w: 4, from: 1, to: 11, pow: 1, dur: [30, 40] },
+  { id: 'ihelm',   slot: 'head',     col: 'iron',    name: '鉄の兜',             w: 3, from: 5, to: 30, pow: 2, dur: [25, 35] },
+  { id: 'ibody',   slot: 'body',     col: 'iron',    name: '鉄の鎧',             w: 3, from: 5, to: 30, pow: 5, dur: [25, 35] },
+  { id: 'ilegs',   slot: 'legs',     col: 'iron',    name: '鉄のレギンス',       w: 3, from: 5, to: 30, pow: 4, dur: [25, 35] },
+  { id: 'iboots',  slot: 'feet',     col: 'iron',    name: '鉄のブーツ',         w: 3, from: 5, to: 30, pow: 2, dur: [25, 35] },
+  // 鋼（12F〜60F）
+  { id: 'ssword',  slot: 'weapon',   col: 'weapon',  name: '鋼の剣',             w: 4, from: 12, to: 60, pow: 10, dur: [25, 35] },
+  { id: 'sshield', slot: 'shield',   col: 'steel',   name: '鋼の盾',             w: 4, from: 12, to: 60, pow: 7,  dur: [25, 35] },
+  { id: 'shelm',   slot: 'head',     col: 'steel',   name: '鋼の兜',             w: 3, from: 12, to: 60, pow: 3,  dur: [25, 35] },
+  { id: 'sbody',   slot: 'body',     col: 'steel',   name: '鋼の鎧',             w: 3, from: 12, to: 60, pow: 7,  dur: [25, 35] },
+  { id: 'slegs',   slot: 'legs',     col: 'steel',   name: '鋼のレギンス',       w: 3, from: 12, to: 60, pow: 6,  dur: [25, 35] },
+  { id: 'sboots',  slot: 'feet',     col: 'steel',   name: '鋼のブーツ',         w: 3, from: 12, to: 60, pow: 3,  dur: [25, 35] },
+  // ミスリル（26F〜）：軽くて丈夫
+  { id: 'msword',  slot: 'weapon',   col: 'weapon',  name: 'ミスリルの剣',       w: 3, from: 26, pow: 14, dur: [30, 40] },
+  { id: 'mshield', slot: 'shield',   col: 'mithril', name: 'ミスリルの盾',       w: 3, from: 26, pow: 9,  dur: [30, 40] },
+  { id: 'mhelm',   slot: 'head',     col: 'mithril', name: 'ミスリルの兜',       w: 2, from: 26, pow: 4,  dur: [30, 40] },
+  { id: 'mbody',   slot: 'body',     col: 'mithril', name: 'ミスリルの鎧',       w: 2, from: 26, pow: 9,  dur: [30, 40] },
+  { id: 'mlegs',   slot: 'legs',     col: 'mithril', name: 'ミスリルのレギンス', w: 2, from: 26, pow: 8,  dur: [30, 40] },
+  { id: 'mboots',  slot: 'feet',     col: 'mithril', name: 'ミスリルのブーツ',   w: 2, from: 26, pow: 4,  dur: [30, 40] },
+  // アダマン（51F〜）
+  { id: 'aaxe',    slot: 'weapon',   col: 'weapon',  name: 'アダマンの斧',       w: 2, from: 51, pow: 19, dur: [30, 40] },
+  { id: 'ashield', slot: 'shield',   col: 'adaman',  name: 'アダマンの盾',       w: 2, from: 51, pow: 12, dur: [35, 45] },
+  { id: 'ahelm',   slot: 'head',     col: 'adaman',  name: 'アダマンの兜',       w: 2, from: 51, pow: 6,  dur: [35, 45] },
+  { id: 'abody',   slot: 'body',     col: 'adaman',  name: 'アダマンの鎧',       w: 2, from: 51, pow: 12, dur: [35, 45] },
+  { id: 'alegs',   slot: 'legs',     col: 'adaman',  name: 'アダマンのレギンス', w: 2, from: 51, pow: 10, dur: [35, 45] },
+  { id: 'aboots',  slot: 'feet',     col: 'adaman',  name: 'アダマンのブーツ',   w: 2, from: 51, pow: 6,  dur: [35, 45] },
   { id: 'pend',    slot: 'pendant',  col: 'acc',     name: '癒しのペンダント',   w: 3, from: 2, pow: 1, dur: [15, 25] },
   { id: 'brace',   slot: 'bracelet', col: 'acc',     name: '力のブレスレット',   w: 3, from: 2, pow: 3, dur: [15, 25] },
   { id: 'belt',    slot: 'belt',     col: 'acc',     name: '守りのベルト',       w: 3, from: 2, pow: 2, dur: [15, 25] },
@@ -252,6 +274,8 @@ EQUIP_TYPES.forEach(t => {
 });
 // 補正値：-1〜+1。6階ごとに上限が1上がる（最大+3）
 const bonusRange = f => [-1, 1 + Math.min(2, Math.floor(f / 6))];
+// その階で落ちている・敵が落とすアイテムの候補（from〜to の階だけ）
+const itemPool = f => ITEM_TYPES.filter(t => (t.from || 1) <= f && (t.to || Infinity) >= f);
 const itemsPerFloor = f => Math.min(7, 3 + Math.floor(f / 4));
 const PLAYER_HIT = 0.95;
 // 仮のレベルアップ（手順5で本格的な成長システムに置き換える）
