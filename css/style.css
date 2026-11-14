@@ -393,7 +393,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .techgrid .activebtn { border-color: var(--rescue, #4cc3a0); }
 
 /* 称号（titles.js） */
-.ttl { font-weight: bold; text-shadow: 0 0 6px currentColor; }
+.ttl { font-weight: bold; }
 .title .titlesbtn { width: auto; align-self: center; font-size: 15px; padding: 8px 24px; }
 .titles .tbadges { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
 .titles .tbadges li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
