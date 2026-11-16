@@ -240,6 +240,14 @@ const TECHS = {
   bolt:   { name: '魔力弾',   cost: 5, kind: 'magic', aim: true,  desc: '直線5マスの最初の敵に1.4倍のダメージ。防御を無視' },
   blade:  { name: '斬撃',     cost: 13, kind: 'phys',  aim: true,  desc: '直線3マスの敵すべてに1.0倍のダメージ' },
   wave:   { name: '衝撃波',   cost: 17, kind: 'phys',  aim: false, desc: '周囲8マスの敵に0.9倍のダメージを与え、1マス押し返す' },
+  trip:   { name: '足払い',   cost: 10, kind: 'phys',  aim: true,  desc: '正面の敵に0.8倍のダメージ。1〜2ターン足止め' },
+  helm:   { name: '兜割り',   cost: 12, kind: 'phys',  aim: true,  desc: '正面の敵に1.4倍のダメージ。敵の防御を50%無視（硬い敵に強い）' },
+  flurry: { name: '乱れ突き', cost: 14, kind: 'phys',  aim: true,  desc: '正面の敵に0.5倍のダメージを3回（1回ずつ防御で減る）' },
+  slam:   { name: 'ぶちかまし', cost: 13, kind: 'phys', aim: true, desc: '正面の敵に0.8倍のダメージを与え、3マス吹き飛ばす。壁や敵にぶつかると、さらに0.4倍' },
+  knife:  { name: '投げナイフ', cost: 8, kind: 'phys', aim: true,  desc: '直線4マスの最初の敵に0.9倍のダメージ' },
+  leap:   { name: '飛び退き斬り', cost: 10, kind: 'phys', aim: true, desc: '正面の敵に1.0倍のダメージを与えてから、1マス後ろに下がる' },
+  desperate: { name: '渾身の一撃', cost: 15, kind: 'phys', aim: true, desc: '正面の敵に1.0倍のダメージ。HPが減っているほど強くなる（HP1で2.5倍）' },
+  reckless:  { name: '捨て身',   cost: 12, kind: 'phys', aim: true, desc: '正面の敵に2.0倍のダメージ。自分も最大HPの5%のダメージ（HPは1残る）' },
 };
 const TECH_IDS = Object.keys(TECHS).filter(id => id !== 'bolt');   // 技の書で覚えられる技（魔力弾はスキル「魔弾」で覚える魔法。spells.js）
 // 属性魔法（雷・火・氷・水・風・岩・木）は spells.js で TECHS に足す（技の書では覚えない）

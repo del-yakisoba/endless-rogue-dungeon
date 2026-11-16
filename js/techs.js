@@ -20,7 +20,8 @@ function rushPath(dx, dy) {                       // 突進：踏み込めるマ
 function techRange(id, dx, dy) {
   // 近接の技も、水・溶岩の上を飛ぶ敵には届く（投擲物と同じ通り方）
   const fx = player.x + dx, fy = player.y + dy, front = canShoot(player.x, player.y, dx, dy) ? [[fx, fy]] : [];
-  if (id === 'smash') return front;
+  if (id === 'smash' || TECH_FRONT.includes(id)) return front;
+  if (id === 'knife') return rayTiles(dx, dy, 4);
   if (id === 'thrust') return front.length && canShoot(fx, fy, dx, dy) ? [[fx, fy], [fx + dx, fy + dy]] : front;
   if (id === 'rush') {
     const p = rushPath(dx, dy), [lx, ly] = p.length ? p[p.length - 1] : [player.x, player.y];
@@ -30,16 +31,19 @@ function techRange(id, dx, dy) {
   if (TECHS[id] && TECHS[id].spell) return spellTiles(id, dx, dy);              // 属性魔法（spells.js）
   return [];
 }
+const TECH_FRONT = ['trip', 'helm', 'flurry', 'slam', 'leap', 'desperate', 'reckless'];   // 正面1マスの技
 const BOOK_BOOST_MAX = 5;
 const techBoost = id => 1 + 0.1 * ((player.techBook || {})[id] || 0);           // 技の書での強化（1冊ごとに+10%、5冊まで）
-function techHit(e, mult, magic, label, aoe = false) {
-  if (!e || !enemies.includes(e)) return;
+// 当てる。defMul＝敵の防御をどれだけ効かせるか（兜割りは0.5）。与えたダメージを返す
+function techHit(e, mult, magic, label, aoe = false, defMul = 1) {
+  if (!e || !enemies.includes(e)) return 0;
   let base = effAtk() * mult;
-  let d = calcDamage(base, magic ? 0 : eDefVsPlayer(e));
+  let d = calcDamage(base, magic ? 0 : Math.round(eDefVsPlayer(e) * defMul));
   if (aoe) d = aoeScale(e, d);                                                    // 範囲攻撃に強い敵（events.js）
   e.hp -= d; popup(e.x, e.y, d, aoe ? aoeCol(e, magic ? COL.heal : COL.accent) : magic ? COL.heal : COL.accent);
   if (e.hp <= 0) killEnemy(e, `${label}！ ${e.name}に${d}のダメージ。`);
   else addLog(`${label}！ ${e.name}に${d}のダメージ。`);
+  return d;
 }
 function useTech(id, dir) {
   const t = TECHS[id];
@@ -65,6 +69,7 @@ function useTech(id, dir) {
     }
     return;
   }
+  if (TECH_FRONT.includes(id) || id === 'knife') { useFrontTech(id, t, dx, dy); return; }   // 追加の技（下）
   if (id === 'rush') {
     const p = rushPath(dx, dy);
     if (p.length) { [player.x, player.y] = p[p.length - 1]; computeVis(); }
@@ -77,6 +82,33 @@ function useTech(id, dir) {
   if (!targets.length) addLog(`${t.name}！　しかし何にも当たらなかった。`);
   targets.forEach((e, k) => techHit(e, mult, t.kind === 'magic', t.name, id === 'blade' || (id === 'thrust' && k > 0)));   // 斬撃と二段突きの奥は範囲攻撃
   if (id === 'rush') { pickUp(); stepTrap(); }
+}
+
+// ===== 追加の技：足払い・兜割り・乱れ突き・ぶちかまし・投げナイフ・飛び退き斬り・渾身の一撃・捨て身 =====
+function useFrontTech(id, t, dx, dy) {
+  const tiles = techRange(id, dx, dy);
+  const e = id === 'knife' ? tiles.map(([x, y]) => enemyAt(x, y)).find(Boolean) : enemyAt(...(tiles[0] || [-1, -1]));
+  fxTech(id, [dx, dy], tiles, e ? [e] : []);                                      // 演出（pfx.js）
+  const b = techBoost(id);
+  if (!e && id !== 'leap') { addLog(`${t.name}！　しかし何にも当たらなかった。`); return; }
+  if (id === 'trip') { if (techHit(e, 0.8 * b, false, t.name) && enemies.includes(e)) inflictEnemy(e, 'stun', rnd(1, 2), '足払い！ '); }
+  else if (id === 'helm') techHit(e, 1.4 * b, false, t.name, false, 0.5);
+  else if (id === 'flurry') { for (let n = 0; n < 3 && enemies.includes(e); n++) techHit(e, 0.5 * b, false, t.name); }
+  else if (id === 'slam') {
+    const d = techHit(e, 0.8 * b, false, t.name);
+    if (d && enemies.includes(e) && pushAway(e, player.x, player.y, 3) && enemies.includes(e)) techHit(e, 0.4 * b, false, 'ぶつかった');   // 吹き飛ばし（spells.js）
+  }
+  else if (id === 'knife') techHit(e, 0.9 * b, false, t.name);
+  else if (id === 'leap') {
+    if (e) techHit(e, 1.0 * b, false, t.name); else addLog(`${t.name}！`);
+    if (canStep(player.x, player.y, -dx, -dy) && !occupied(player.x - dx, player.y - dy)) { player.x -= dx; player.y -= dy; computeVis(); pickUp(); stepTrap(); }   // 1マス下がる
+  }
+  else if (id === 'desperate') techHit(e, (1 + 1.5 * (1 - player.hp / player.maxHp)) * b, false, t.name);
+  else if (id === 'reckless') {
+    techHit(e, 2.0 * b, false, t.name);
+    const s = Math.min(player.hp - 1, Math.max(1, Math.ceil(player.maxHp * 0.05)));
+    if (s > 0) { player.hp -= s; popup(player.x, player.y, s, COL.hp); addLog(`反動で${s}のダメージを受けた。`); }
+  }
 }
 
 // ===== 技パネル：4つの技から選ぶ／技の書で5つ目を覚えるときに忘れる技を選ぶ =====

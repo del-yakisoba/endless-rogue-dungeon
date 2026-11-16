@@ -58,8 +58,10 @@ function fxHit(e, dx, dy, crit) {
 // tiles：効果範囲のマス、targets：当たった敵
 const PAL_WIND = ['#0b2a1a', '#145a35', '#1f8a4c', '#4fc36e', '#9ee7a8', '#d8ffe0', '#ffffff'];
 const PAL_ARCANE = ['#1a0b2a', '#3b1466', '#6b2cc0', '#9a5cec', '#c9a0ff', '#f0e2ff', '#ffffff'];
+const TECH_SFX = { trip: 'smash', helm: 'smash', flurry: 'thrust', slam: 'rush', knife: 'blade', leap: 'swing', desperate: 'crit', reckless: 'crit' };
+const PAL_STEEL = ['#0a0c12', '#1e2430', '#3a4458', '#6a7890', '#a0b0c8', '#d8e2f0', '#ffffff'];
 function fxTech(id, dir, tiles, targets) {
-  sfx(id);
+  sfx(TECH_SFX[id] || id);
   if (!PFX_ON) return;
   playerFxUntil = performance.now() + 350;                          // 技の演出は長めなので、敵の攻撃はもう少し待つ
   const [dx, dy] = dir, o = pfxDirOpts(dx, dy), F = PixelFX.FX;
@@ -89,6 +91,24 @@ function fxTech(id, dir, tiles, targets) {
         if (t) spawnPfx(F.critHit, ex, ey, { light: 0.8, palette: PAL_ARCANE }, [0, -27], { speed: 1.4 });
         else spawnPfx(F.hitSpark, ex, ey, { aim: Math.atan2(-dy, -dx), height: 4, light: 0.7, palette: PAL_ARCANE }, [0, -4]);   // 壁で弾ける
       } } });
+  } else if (id === 'trip' || id === 'helm' || id === 'desperate' || id === 'reckless') {   // 正面に重い一撃
+    spawnPfx(F.swordSlash, player.x + dx + 0.5, player.y + dy + 0.5, { ...o, radius: id === 'trip' ? 16 : 24, light: 1 }, [18, -32]);
+    targets.forEach(e => hit(e, 60, id === 'trip' ? F.bluntHit : F.critHit, (id === 'reckless' ? { light: 0.9, palette: PAL_FIRE } : { light: 0.9 }), [0, id === 'trip' ? -24 : -27]));
+  } else if (id === 'flurry') {                                     // 乱れ突き：3回突く
+    for (let k = 0; k < 3; k++) spawnPfx(F.thrust, player.x + 0.5, player.y + 0.5, { ...o, reach: 26, light: 0.9 }, [0, -21], { delay: k * 90 });
+    targets.forEach(e => { for (let k = 0; k < 3; k++) hit(e, 60 + k * 90); });
+  } else if (id === 'slam') {                                       // ぶちかまし：体当たり
+    spawnPfx(F.thrust, player.x + 0.5, player.y + 0.5, { ...o, reach: 20, light: 0.9 }, [0, -21]);
+    targets.forEach(e => hit(e, 60, F.bluntHit, { light: 0.9 }, [0, -24]));
+  } else if (id === 'knife') {                                      // 投げナイフ：刃が飛んでいく
+    const t = targets[0], [lx, ly] = tiles.length ? tiles[tiles.length - 1] : [player.x, player.y];
+    const ex = t ? t.x + 0.5 : lx + 0.5 + dx * 0.45, ey = t ? t.y + 0.5 : ly + 0.5 + dy * 0.45;
+    const dist = Math.max(0.5, Math.max(Math.abs(ex - player.x - 0.5), Math.abs(ey - player.y - 0.5)));
+    spawnPfx(F.energyDisc, player.x + 0.5, player.y + 0.5, { ...o, light: 0.8, palette: PAL_STEEL }, [0, 0],
+      { move: { x: ex, y: ey, ms: 55 * dist, then: () => spawnPfx(F.hitSpark, ex, ey, { aim: Math.atan2(dy, dx), height: 6, light: 0.8 }, [0, -6]) } });
+  } else if (id === 'leap') {                                       // 飛び退き斬り
+    spawnPfx(F.swordSlash, player.x + dx + 0.5, player.y + dy + 0.5, { ...o, radius: 20, light: 0.9 }, [18, -32], { speed: 1.6 });
+    targets.forEach(e => hit(e, 50));
   } else if (id === 'blade') {                                      // 斬撃：刃が一直線に走る
     tiles.forEach(([x, y], k) => spawnPfx(F.doubleSlash, x + 0.5, y + 0.5, { ...o, light: 0.8, palette: PAL_WIND }, [30, -24], { delay: k * 70 }));
   }
