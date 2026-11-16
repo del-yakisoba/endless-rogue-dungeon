@@ -18,7 +18,7 @@ function snapshotRun() {
   for (const k in player.eq) if (player.eq[k]) eq[k] = player.inv.indexOf(player.eq[k]);
   return {
     v: SAVE_VERSION, seed, floor, turn, floorTurns, newRecord, logs, bossLocked, bossLayout: BOSS_LAYOUT, terrain: TERRAIN_VERSION,
-    rescue: rescueGoal, floorLog,
+    rescue: rescueGoal, floorLog, fev: floorEvent, traps,
     player: { ...player, eq, skills: [...player.skills] },
     enemies, items, stairs, seen: [...seen],
   };
@@ -53,6 +53,7 @@ function applyRunData(d) {
   for (const [id, r] of player.skills) if (!findNode(id)) { refund += r * (r + 1) / 2; player.skills.delete(id); }
   if (refund) { player.sp += refund; setTimeout(() => addLog(`スキルツリーの変更で、${refund}SPを返却した。`), 0); }
   enemies = d.enemies; items = d.items; stairs = d.stairs; seen = new Set(d.seen);
+  floorEvent = d.fev || null; traps = d.traps || [];                    // 特殊フロア・モンスターハウス・罠（events.js）
   brokenSlots.clear();
   paused = false;
   // ボス階の形が変わった古い中断データは、ボス階の最初からやり直す（プレイヤーの状態はそのまま）

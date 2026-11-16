@@ -25,6 +25,7 @@
       <span class="stat" id="ecountStat">敵 <b id="ecount">0</b></span>
       <span class="stat" id="seedStat">シード <b id="seedTxt"></b></span>
       <span class="rtag" id="rescueTag" hidden></span>
+      <span class="rtag evtag" id="eventTag" hidden></span>
     </div>
     <div class="bar-row stsbar" id="stsBar" hidden></div>
   </div>
@@ -32,6 +33,7 @@
   <div class="stage" id="stage">
     <canvas id="cv"></canvas>
     <button id="descend" class="stairs-btn" type="button" hidden>階段を降りる</button>
+    <div class="evbanner" id="evBanner" hidden></div>
     <button id="aimCancel" class="aim-cancel" type="button" hidden>やめる</button>
     <div class="logpanel" id="logPanel" hidden>
       <div class="techhead"><b id="logTitle">ログ</b><button id="logClose" type="button">閉じる</button></div>
@@ -72,6 +74,9 @@
         <button id="dbgTitleReset" type="button">称号をすべてリセット</button>
         <button id="dbgRescue" type="button">救助先のマスへ</button>
         <button id="dbgSfx" type="button">効果音テスト（押すたび次の音）</button>
+        <button id="dbgMh" type="button">次の階をモンスターハウスに</button>
+        <button id="dbgSpecial" type="button">次の階を特殊フロアに（押すたび次の種類）</button>
+        <button id="dbgTraps" type="button">この階の罠をすべて見せる</button>
       </div>
       <p class="seedline">シード <b id="overSeed"></b></p>
     </div></div>
@@ -220,6 +225,7 @@
 <script src="js/pfx.js"></script>
 <script src="js/titles.js"></script>
 <script src="js/game.js"></script>
+<script src="js/events.js"></script>
 <script src="js/save.js"></script>
 <script src="js/rescue.js"></script>
 <script src="js/story.js"></script>

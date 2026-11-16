@@ -20,7 +20,7 @@ function showOverlay(mode) {
   const deaths = player.deaths ? `<br>この挑戦で倒れた回数 ${player.deaths}${player.rescues ? `・救助された回数 ${player.rescues}/${RESCUE_MAX}` : ''}` : '';
   const goal = rescueGoal ? (rescueGoal.done ? '<br>救助：完了（メニューからコードを見られる）' : `<br>救助先 B${rescueGoal.floor}F${rescueGoal.boss ? 'のボス部屋' : ''}`) : '';
   $('overText').innerHTML = {
-    menu: `いま B${floor}F・所持 ${player.gold}G${deaths}${goal}`,
+    menu: `いま B${floor}F・所持 ${player.gold}G${deaths}${goal}${floorEventLine()}`,
     over: `B${floor}F・Lv${player.lv}・${turn}ターン　${rec}${titleGainLine()}<br>${canSos() ? `誰かに助けてもらえればここから続けられる。<br>（救助可能回数残り${RESCUE_MAX - (player.rescues || 0)}回）` : rescuing() ? '救助に向かっている途中なので、救助を求めることはできない。' : runActive ? `この挑戦ではもう救助を求められない。（${RESCUE_MAX}回まで）` : ''}<br>あきらめると、持っていた${player.gold}Gは失われる。`,
     return: `B${floor}F・Lv${player.lv}　${rec}<br><span class="record">${player.gold}G</span>を持ち帰った。（所持金 ${bank}G）${deaths}${titleGainLine()}`,
     sos: `下のコードを、他の旅人に送ろう。`,
@@ -162,7 +162,7 @@ function enterFloor() {
     if (has('w_tec2')) for (const k in player.eq) { const it = player.eq[k]; if (it) it.durNow = Math.min(it.durMax, it.durNow + 2 * R('w_tec2')); } // 修理術
     if (has('m_mp3b')) { const st = player.inv.filter(i => i.charges != null); for (let n = 0; n < R('m_mp3b') && st.length; n++) st[rnd(0, st.length - 1)].charges++; } // 魔力の泉
   }
-  seen = new Set(); enemies = []; items = []; floorTurns = 0; bossLocked = false;
+  seen = new Set(); enemies = []; items = []; floorTurns = 0; bossLocked = false; floorEvent = null; traps = [];
   if (isReturnFloor(floor)) { setupBossFloor(); return; }
   generate();
   player.x = player.y = -1; stairs = { x: -1, y: -1 };
@@ -205,10 +205,12 @@ function enterFloor() {
       items.push({ id: 'gold', icon: 'gold', col: 'acc', name: `${amount}ゴールド`, amount, x, y });
   }
   // 掘り出し物：装備の補正値が+2以上になることがある
+  setupFloorEvents(pr);                                                 // 特殊フロア・モンスターハウス・罠（events.js。専用の乱数なので上の配置は変わらない）
   if (has('c_ex5a')) for (const it of items) if (it.slot && it.bonus < 2 && chance(0.1 * R('c_ex5a'))) it.bonus = 2 + (chance(0.3) ? 1 : 0);
   computeVis();
   document.getElementById('descend').hidden = true;
   addLog(`B${floor}F に降り立った。`);
+  announceFloorEvent();
   rescueFloorNote();
   floorStartSkills();                                                  // 雄叫び・加速・巻き戻しの記録（status.js）
   draw();
@@ -239,6 +241,7 @@ function spawnEnemy(pos, t = pickEnemyType()) {
   const atk = Math.round(t.atk * (1 + ATK_SCALE * (floor - 1)));
   const e = { ...t, ...pos, hp, maxHp: hp, atk, tx: null, ty: null, eq: {}, bag: [], chase: 0, dormant: !!t.mimic };
   if (t.start && bagRand() < t.start[1]) e.bag.push(makeItem(t.start[0], (a, b) => a + Math.floor(bagRand() * (b - a + 1))));
+  if (isSpecial('demon')) demonize(e);                              // 魔神の力（events.js）
   return giveEnemyGauge(e);                                          // 技に使うST・MP（etech.js）
 }
 
@@ -255,7 +258,7 @@ function spawnPack(lead, n) {
 let floorTurns = 0;
 function respawnTick() {
   floorTurns++;
-  if (isReturnFloor(floor)) return;                          // ボス階は湧かない
+  if (isReturnFloor(floor) || isSpecial('quiet')) return;    // ボス階と静寂のフロアは湧かない
   if (floorTurns % respawnTurns(floor) !== 0 || enemies.length >= respawnCap(floor)) return;
   const prid = roomOf[player.y][player.x];
   const cands = rooms.map((_, i) => i).filter(i => i !== prid);

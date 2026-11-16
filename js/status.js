@@ -51,8 +51,8 @@ function resistChance(k) {
   if (k === 'stone') r += 0.15 * R('c_rs5a');
   return r;
 }
-function inflictPlayer(k, src, chanceBase = 1) {
-  if (floor < STATUS_FROM_FLOOR) return false;
+function inflictPlayer(k, src, chanceBase = 1, force = false) {
+  if (floor < STATUS_FROM_FLOOR && !force) return false;                        // 罠（force）はどの階でも
   if (!chance(chanceBase)) return false;
   if (chance(resistChance(k))) { addLog(`${STATUS[k].name}を防いだ！`); popup(player.x, player.y, 'RESIST', COL.heal); return false; }
   let turns = statusDuration(k);

@@ -190,15 +190,16 @@ const ENEMY_TYPES = [
   { id: 'frog',   name: '毒ガエル',   from: 26, hp: 15, atk: 6, def: 1, hit: 0.85, hop: true, swim: true },   // 1ターンおきに2マス跳ぶ。水の中も泳げる
   { id: 'leech',  name: 'ヒル',       from: 26, hp: 18, atk: 5, def: 1, hit: 0.90, drain: 0.5 },              // 与えたダメージの半分だけHPが回復する
   { id: 'ghost',  name: '沼の亡霊',   from: 26, hp: 14, atk: 6, def: 0, hit: 0.85, phase: true },             // 壁をすり抜ける。壁の中にいる間は攻撃しないし、されない
+  { id: 'turtle', name: '鎧亀',       from: 26, hp: 22, atk: 6, def: 4, hit: 0.85, aoeRes: 0.75 },             // 甲羅で範囲攻撃（回転斬り・爆発の巻物など）のダメージを1/4にし、押し返されない（events.js）
 ];
 // バイオームごとの出る敵（tiles.js の BIOMES と同じ順）。pool＝[種類, 出やすさ]、boss＝ボス階のボス。null は草原の決め方（from の新しい3種）
 const ENEMY_BY_BIOME = [
   null,                                                                                                             // 草原
   { pool: [['wolf', 1], ['archer', 3], ['treant', 2], ['skel', 1], ['golem', 1]], boss: 'wolf' },                  // 森林
-  { pool: [['frog', 3], ['leech', 3], ['ghost', 3], ['archer', 1], ['treant', 1]], boss: 'frog' },                  // 沼地
+  { pool: [['frog', 3], ['leech', 3], ['ghost', 3], ['turtle', 2], ['archer', 1], ['treant', 1]], boss: 'frog' },                  // 沼地
 ];
 // まだ専用の敵がいないバイオーム（サバンナ〜）：これまでの敵から満遍なく
-const ENEMY_FALLBACK = { pool: ['goblin', 'skel', 'golem', 'wolf', 'archer', 'treant', 'frog', 'leech', 'ghost'].map(id => [id, 1]), boss: 'golem' };
+const ENEMY_FALLBACK = { pool: ['goblin', 'skel', 'golem', 'wolf', 'archer', 'treant', 'frog', 'leech', 'ghost', 'turtle'].map(id => [id, 1]), boss: 'golem' };
 const enemyTable = f => f <= 10 ? null : (ENEMY_BY_BIOME[biomeIndex(f)] || ENEMY_FALLBACK);
 const enemyType = id => ENEMY_TYPES.find(t => t.id === id);
 // 階数による強化：HP +15%/階、攻撃 +10%/階（1階が基準）

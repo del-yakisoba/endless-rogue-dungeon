@@ -30,11 +30,12 @@ function techRange(id, dx, dy) {
 }
 const BOOK_BOOST_MAX = 5;
 const techBoost = id => 1 + 0.1 * ((player.techBook || {})[id] || 0);           // 技の書での強化（1冊ごとに+10%、5冊まで）
-function techHit(e, mult, magic, label) {
+function techHit(e, mult, magic, label, aoe = false) {
   if (!e || !enemies.includes(e)) return;
   let base = effAtk() * mult;
-  const d = calcDamage(base, magic ? 0 : eDefVsPlayer(e));
-  e.hp -= d; popup(e.x, e.y, d, magic ? COL.heal : COL.accent);
+  let d = calcDamage(base, magic ? 0 : eDefVsPlayer(e));
+  if (aoe) d = aoeScale(e, d);                                                    // 範囲攻撃に強い敵（events.js）
+  e.hp -= d; popup(e.x, e.y, d, aoe ? aoeCol(e, magic ? COL.heal : COL.accent) : magic ? COL.heal : COL.accent);
   if (e.hp <= 0) killEnemy(e, `${label}！ ${e.name}に${d}のダメージ。`);
   else addLog(`${label}！ ${e.name}に${d}のダメージ。`);
 }
@@ -53,8 +54,8 @@ function useTech(id, dir) {
     fxTech(id, dir, [], targets);                                                  // 演出（pfx.js）
     if (!targets.length) addLog(`${t.name}！　しかし周りに敵はいなかった。`);
     for (const e of targets) {
-      techHit(e, (id === 'spin' ? 1.0 : 0.9) * techBoost(id), t.kind === 'magic', t.name);
-      if (id === 'wave' && enemies.includes(e)) {                                   // 押し返す
+      techHit(e, (id === 'spin' ? 1.0 : 0.9) * techBoost(id), t.kind === 'magic', t.name, true);
+      if (id === 'wave' && enemies.includes(e) && !e.aoeRes) {                      // 押し返す（範囲攻撃に強い敵は動かない）
         const px = Math.sign(e.x - player.x), py = Math.sign(e.y - player.y);
         if (canStep(e.x, e.y, px, py) && !occupied(e.x + px, e.y + py)) { e.x += px; e.y += py; slideOnIce(e, px, py); }
       }
@@ -71,8 +72,8 @@ function useTech(id, dir) {
     : tiles.map(([x, y]) => enemyAt(x, y)).filter(Boolean);
   fxTech(id, [dx, dy], tiles, targets);                                           // 演出（pfx.js）
   if (!targets.length) addLog(`${t.name}！　しかし何にも当たらなかった。`);
-  for (const e of targets) techHit(e, mult, t.kind === 'magic', t.name);
-  if (id === 'rush') pickUp();
+  targets.forEach((e, k) => techHit(e, mult, t.kind === 'magic', t.name, id === 'blade' || (id === 'thrust' && k > 0)));   // 鎌鼬と二段突きの奥は範囲攻撃
+  if (id === 'rush') { pickUp(); stepTrap(); }
 }
 
 // ===== 技パネル：4つの技から選ぶ／技の書で5つ目を覚えるときに忘れる技を選ぶ =====
