@@ -57,15 +57,16 @@ let techBarSig = '', tbHold = null;
 function renderTechBar() {
   if (!player) return;
   const bar = document.getElementById('techBar');
-  const list = techList();                                             // 覚えた技＋雷（techs.js）
+  const spell = currentSpell();                                        // 右端の魔法（spells.js）
+  const list = [...player.techs, ...(spell ? [spell] : [])];
   const sig = list.map(id => id + (canPay(TECHS[id]) ? 1 : 0) + TECHS[id].cost).join(',') + (tbHold ? '|' + tbHold.id : '');
   if (sig === techBarSig) return;
   techBarSig = sig;
   let html = '';
-  const slots = TECH_MAX + (list.includes('thunder') ? 1 : 0);          // 雷は技の4枠とは別に右端
+  const slots = TECH_MAX + (spell ? 1 : 0);                            // 魔法は技の4枠とは別に右端
   bar.style.gridTemplateColumns = `repeat(${slots}, 1fr)`;
   for (let k = 0; k < slots; k++) {
-    const id = player.techs[k] || (k === slots - 1 && list.includes('thunder') ? 'thunder' : null);
+    const id = k < TECH_MAX ? player.techs[k] : spell;
     if (!id) { html += '<span class="tb-empty"></span>'; continue; }
     const t = TECHS[id];
     html += `<button type="button" data-tb="${id}" class="${t.kind === 'magic' ? 'mag' : ''}${tbHold && tbHold.id === id ? ' aiming' : ''}" ${canPay(t) ? '' : 'disabled'}>${t.name}<small>${GAUGES[techGauge(t)].short}${t.cost}</small></button>`;

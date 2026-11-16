@@ -5,8 +5,8 @@
 const GAUGES = { st: { name: 'スタミナ', short: 'ST', max: 'maxSt' }, mp: { name: '魔力', short: 'MP', max: 'maxMp' } };
 const techGauge = t => t.kind === 'magic' ? 'mp' : 'st';
 const canPay = t => t.kind === 'magic' ? canCast(t.cost) : player[techGauge(t)] >= t.cost;   // 魔法は命を削るでHPでも払える（player.js）
-// 技ボタン・技パネルに出す一覧：覚えた技（4つまで）＋雷術で覚えた雷
-const techList = () => [...player.techs, ...(has('m_th1') ? ['thunder'] : [])];
+// 技パネルに出す一覧：覚えた技（4つまで）＋属性魔法（spells.js）
+const techList = () => [...player.techs, ...learnedSpells()];
 function restoreGauge(g, n) { const max = player[GAUGES[g].max]; const h = Math.max(0, Math.min(n, max - player[g])); player[g] += h; return h; }
 function rushPath(dx, dy) {                       // 突進：踏み込めるマス（最大2）
   const out = []; let x = player.x, y = player.y;
@@ -28,7 +28,7 @@ function techRange(id, dx, dy) {
   }
   if (id === 'bolt') return rayTiles(dx, dy, 5);
   if (id === 'blade') return rayTiles(dx, dy, 3, true);
-  if (id === 'thunder') return rayTiles(dx, dy, staffRange(), has('m_th3a'));   // 雷（貫く雷なら壁まで）
+  if (TECHS[id] && TECHS[id].spell) return spellTiles(id, dx, dy);              // 属性魔法（spells.js）
   return [];
 }
 const BOOK_BOOST_MAX = 5;
@@ -46,7 +46,7 @@ function useTech(id, dir) {
   const t = TECHS[id];
   const gk = techGauge(t);
   if (fearBlocks()) return;                                                       // 恐怖：技も出せない（status.js）
-  if (id === 'thunder') { castThunder(dir); return; }                           // 魔法「雷」（player.js）
+  if (t.spell) { castSpell(id, dir); return; }                                  // 属性魔法（spells.js）
   if (!canPay(t)) { addLog(`${GAUGES[gk].name}が足りない。`); return; }
   if (t.kind === 'magic') { if (!payMagic(t.cost)) return; } else player[gk] -= t.cost;
   if (t.kind === 'phys' && !(has('w_tec1') && chance(0.1 * R('w_tec1')))) wear('weapon');
@@ -96,7 +96,8 @@ function renderTechPanel() {
   document.getElementById('techTitle').textContent = '技';
   let html = '';
   for (let k = 0; k < TECH_MAX; k++) { const id = player.techs[k]; html += id ? card(id, 'data-tech', !canPay(TECHS[id])) : '<div class="empty">空き（技の書で覚える）</div>'; }
-  if (has('m_th1')) html += card('thunder', 'data-tech', !canPay(TECHS.thunder));   // 雷術で覚えた雷
+  const ls = learnedSpells();                                                     // 属性魔法（使うと技ボタンの右端に出る）
+  if (ls.length) html += `<div class="empty" style="grid-column:1/-1;border:none">属性魔法（使った魔法が技ボタンの右端に出る）</div>` + ls.map(id => card(id, 'data-tech', !canPay(TECHS[id]))).join('');
   const acts = Object.keys(ACTIVE_SKILLS).filter(has);                            // 手動で発動するスキル（status.js）
   for (const id of acts) { const a = ACTIVE_SKILLS[id], cd = (player.cd || {})[id] || 0; html += `<button type="button" data-active="${id}" ${cd > 0 ? 'disabled' : ''} class="activebtn"><span>${a.name}<em>${cd > 0 ? `あと${cd}ターン` : 'スキル'}</em></span><small>${a.desc}（クールタイム${a.cd()}ターン）</small></button>`; }
   document.getElementById('techGrid').innerHTML = html;

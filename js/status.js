@@ -15,13 +15,17 @@ const STATUS = {
   stone:  { name: '石化',     ch: '石', col: '#a8a39a' },
   stop:   { name: '時間停止', ch: '時', col: '#8fd0ff' },
   haste:  { name: '加速',     ch: '速', col: '#4cc3a0', good: true },
+  // 属性魔法で敵にかかる状態（spells.js）
+  burn:   { name: '燃焼',     ch: '燃', col: '#ff7a3a' },
+  freeze: { name: '凍結',     ch: '凍', col: '#9fe6ff' },
+  wet:    { name: '濡れ',     ch: '濡', col: '#5aa8ff' },
 };
 const STATUS_FROM_FLOOR = 26;                       // 敵の状態異常はここから
 const SLOW_TURNS = 4;
 const stsOf = t => (t.sts = t.sts || {});
 const hasSts = (t, k) => ((t && t.sts && t.sts[k]) || 0) > 0;
 const statusDuration = k => ({ stun: rnd(0, 2), stop: rnd(0, 2), slow: SLOW_TURNS, conf: rnd(3, 5), fear: 3, poison: rnd(5, 10), stone: rnd(1, 3) }[k] || 0);
-const blocksMove = t => hasSts(t, 'stun') || hasSts(t, 'stop') || hasSts(t, 'stone') || (hasSts(t, 'slow') && t.sts.slow % 2 === 1);
+const blocksMove = t => hasSts(t, 'stun') || hasSts(t, 'stop') || hasSts(t, 'stone') || hasSts(t, 'freeze') || (hasSts(t, 'slow') && t.sts.slow % 2 === 1);
 
 // ===== 敵にかける（旅人のスキルなど） =====
 // 石化は、かかったらその場で石になって倒れる（経験値なし）。ボスは石化しない
@@ -106,6 +110,11 @@ function enemyStatusTurn(e) {
     const d = Math.max(1, Math.floor(e.maxHp * 0.05));
     e.hp -= d; if (seenBy(e)) popup(e.x, e.y, d, STATUS.poison.col);
     if (e.hp <= 0) { killEnemy(e, `${e.name}は毒で`); return true; }
+  }
+  if (s.burn > 0) {                                                              // 燃焼（火球）：毎ターン火球のダメージの25%＋延焼（最大HPの割合にするとボスに強すぎるので）
+    const d = Math.max(1, spellBase('fire', 0.25 + 0.1 * R('e_fi4')));
+    e.hp -= d; if (seenBy(e)) { popup(e.x, e.y, d, STATUS.burn.col); fxBurn(e); }
+    if (e.hp <= 0) { killEnemy(e, `${e.name}は燃え尽きた。`); return true; }
   }
   const blocked = blocksMove(e);
   for (const k in s) if (s[k] > 0) s[k]--;

@@ -79,6 +79,8 @@ TREE = ["", ".....aaaa.......", "...aaaaaabb.....", "..aaaaabbbbb....", "..aaabb
         ".aabbbbbbbbccc..", "..abbbbbbbccc...", "...bbcccccccc..."]
 TREE_PAL = {'a': LEAF[0], 'b': LEAF[1], 'c': LEAF[2], 'd': (140, 92, 58), 'e': (98, 60, 40), 'k': K}
 
+FLAME = {'a': (214, 246, 255), 'b': (110, 190, 255), 'c': (46, 100, 214), 'w': (255, 255, 255)}   # 魔女の灯火の青い炎
+
 SPRITES = [
     # 敵
     ('slime',  kenney(108)),
@@ -134,7 +136,7 @@ SPRITES = [
     # 大きなハート：ボスを倒すと出る、HP・ST・MPを全快するアイテム
     ('heart',  art(["", ".........a......", "........aa......", "........aba.....", ".......abba..a..", "...a...abwba.ab.", "...ba.abwwbaabb.",
                     "...bbaabwwbbabb.", "....bbabwwwbbb..", "....bbbwwwwbbb..", "....cbbbwwbbbc..", ".....cbbbbbbc...", "......ccbbcc....", "........cc......"],
-                   {'a': (214, 246, 255), 'b': (110, 190, 255), 'c': (46, 100, 214), 'w': (255, 255, 255)})),   # 魔女の灯火（ボスの後に出る青い炎。中の名前は heart のまま）
+                   FLAME)),   # 魔女の灯火（ボスの後に出る青い炎。中の名前は heart のまま）
     # 上位素材（鋼・ミスリル・アダマン）。番号を変えないよう末尾に足す
     ('ssword', kenney(104, metal(HARD))), ('msword', kenney(104, metal(MITHRIL))), ('aaxe', kenney(118, metal(ADAMAN))),
     ('sshield', kenney(66, shield(HARD))), ('mshield', kenney(66, shield(MITHRIL))), ('ashield', kenney(66, shield(ADAMAN))),
@@ -161,6 +163,11 @@ SPRITES = [
                     ".ggabbcbbbbcbba.", "gwkgcccccccccc..", "ggggccccccccccc.", ".ggg.gg....gg...", ".....gg....gg..."],
                    {'a': (190, 196, 176), 'b': (122, 132, 112), 'c': (78, 84, 70), 'g': (120, 170, 104), 'w': (250, 250, 240), 'k': K})),   # 鎧亀：岩のような甲羅
     ('trapscroll', art(SCROLL, {'a': PAPER[0], 'b': PAPER[1], 'r': (230, 150, 40)})),   # 罠探しの巻物：橙の文字
+    # 魔女の灯火のゆらめき（heart と合わせて3コマ）
+    ('heart2', art(["", "..........a.....", ".........aa.....", "........aba.....", "..a.....abba....", ".ab....abwba....", ".bba..abwwba.a..",
+                    ".bbbaabwwbbaab..", "..bbbabwwwbbbb..", "...bbbwwwwbbb...", "...cbbbwwbbbc...", "....cbbbbbbc....", ".....ccbbcc.....", ".......cc......."], FLAME)),
+    ('heart3', art(["", "", ".......a........", ".......aa.......", "......abaa......", "....a.abbba..a..", "...ab.abwba.ab..", "...bbaabwwbabb..",
+                    "...bbbabwwbbbb..", "....bbbwwwwbb...", "....cbbbwwbbc...", ".....cbbbbbbc...", "......ccbbcc....", "........cc......"], FLAME)),
 ]
 
 def main():

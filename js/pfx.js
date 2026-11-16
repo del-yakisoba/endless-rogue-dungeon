@@ -102,6 +102,7 @@ function fxHeal(kind) {
   const F = PixelFX.FX, x = player.x + 0.5, y = player.y + 0.5;
   const HEART_MS = 450;                                           // ハートは短めに出してすぐ消す（素材はくり返し再生なので時間で止める）
   if (kind === 'big') { spawnPfx(F.healAoe, x, y, { reach: 56, light: 0.8 }, [0, -3]); spawnPfx(F.heartPickup, x, y, {}, [0, -19], { delay: 250, life: HEART_MS }); }
+  else if (kind === 'flame') { spawnPfx(F.healAoe, x, y, { reach: 56, light: 0.8, palette: PAL_MANA }, [0, -3], { delay: 1100 }); }   // 魔女の灯火：火の粉が降りてきたころに青い光
   else if (kind === 'stmp') spawnPfx(F.collectBurst, x, y, { palette: PAL_MANA, light: 0.9 }, [0, -32]);
   else spawnPfx(F.heartPickup, x, y, {}, [0, -19], { life: HEART_MS });
 }

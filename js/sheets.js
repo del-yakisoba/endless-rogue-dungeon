@@ -55,7 +55,7 @@ function renderInv() {
 
 // ===== スキルツリーのルール =====
 let skillBranch = 0;
-const branches = () => [...SKILLS.warrior, ...SKILLS.mage, ...SKILLS.common]; // どのキャラでも全系統を取れる
+const branches = () => [...SKILLS.warrior, ...SKILLS.mage, ...SKILLS.element, ...SKILLS.common]; // どのキャラでも全系統を取れる
 const findNode = id => { for (const b of branches()) { const n = b.nodes.find(n => n.id === id); if (n) return { b, n }; } return null; };
 const spentIn = b => b.nodes.reduce((a, n) => a + R(n.id) * (R(n.id) + 1) / 2, 0);        // 系統に使ったSP（ランクkまでの合計＝1+2+…+k）
 // 上の段を1つ以上取っていること（上の段が全部「準備中」のときは免除）
@@ -76,15 +76,17 @@ const branchCan = b => b.nodes.some(n => canLearn(b, n));
 
 // ===== スキル画面：系統タブ（キャラ専用の段・共通の段）と、選んだ系統の段の一覧 =====
 function renderSkills() {
-  const bs = branches(), nW = SKILLS.warrior.length, nM = SKILLS.mage.length;
+  const bs = branches(), nW = SKILLS.warrior.length, nM = SKILLS.mage.length, nE = SKILLS.element.length, oE = nW + nM;
   if (skillBranch >= bs.length) skillBranch = 0;
   document.getElementById('skillSp').textContent = player.sp;
   document.getElementById('skillPassive').textContent = 'どの系統も取れる。段は系統に使ったSPの合計で開く';
   const tab = (b, k) => `<button type="button" data-branch="${k}" class="${branchCan(b) ? 'can' : ''}" aria-pressed="${k === skillBranch}">${b.name}<small>使用${spentIn(b)}</small></button>`;
   document.getElementById('skillTabs').innerHTML =
     `<div class="skill-tabrow own"><span>戦士系</span>${bs.slice(0, nW).map((b, k) => tab(b, k)).join('')}</div>` +
-    `<div class="skill-tabrow own"><span>魔法系</span>${bs.slice(nW, nW + nM).map((b, k) => tab(b, k + nW)).join('')}</div>` +
-    `<div class="skill-tabrow common"><span>共通</span>${bs.slice(nW + nM).map((b, k) => tab(b, k + nW + nM)).join('')}</div>`;
+    `<div class="skill-tabrow own"><span>魔法系</span>${bs.slice(nW, oE).map((b, k) => tab(b, k + nW)).join('')}</div>` +
+    `<div class="skill-tabrow elem"><span>属性</span>${bs.slice(oE, oE + 4).map((b, k) => tab(b, k + oE)).join('')}</div>` +       // 属性魔法は2列（4＋3）
+    `<div class="skill-tabrow elem"><span></span>${bs.slice(oE + 4, oE + nE).map((b, k) => tab(b, k + oE + 4)).join('')}</div>` +
+    `<div class="skill-tabrow common"><span>共通</span>${bs.slice(oE + nE).map((b, k) => tab(b, k + oE + nE)).join('')}</div>`;
   const b = bs[skillBranch], spent = spentIn(b);
   const nextTier = [2, 3, 4, 5].find(t => spent < TIER_SP[t - 1]);
   document.getElementById('skillBranchInfo').textContent =

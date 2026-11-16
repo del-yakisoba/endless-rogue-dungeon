@@ -151,7 +151,8 @@ function draw() {
     const ix = ox + it.x * ts, iy = oy + it.y * ts, lit = vis.has(idx(it.x, it.y));
     ctx.globalAlpha = lit ? 1 : 0.5;
     groundShadow(ix, iy, ts, 0.24);
-    if (!drawSprite16(it.id, ix, iy, ts)) {
+    if (it.id === 'heart') { const t = performance.now(); flameGlow(ix + ts / 2, iy + ts * 0.55, ts * (0.6 + 0.06 * Math.sin(t / 130)), lit ? 0.3 : 0.12); drawSprite16(flameFrame(t), ix, iy - Math.round(Math.sin(t / 300) * ts / 24), ts); } // 魔女の灯火：ゆらめく
+    else if (!drawSprite16(it.id, ix, iy, ts)) {
       const sp = outlinedSprite(`i|${it.icon}|${it.col || ''}|${ts}`, ts, g, () => drawItem(it, 0, 0, ts, g, true));
       ctx.drawImage(sp, ix - sp.pad, iy - sp.pad);
     }
@@ -262,10 +263,13 @@ function draw() {
   drawEventTint(cw, ch);                                               // 特殊フロアの色（events.js）
 
   drawMinimap(cw);
+  keepFlameAlive();                                                    // 床の灯火のゆらめき
 }
 
-// ===== 魔女の灯火に触れたとき：頭の上に浮かび上がり、脈打って、ふくらみながら消える =====
-const HEART_ANIM_MS = 1300;
+// ===== 魔女の灯火に触れたとき：炎が頭の上へふわりと昇り、ゆらめいてから、青い火の粉になって旅人を包むように消える =====
+const HEART_ANIM_MS = 1700;
+const FLAME_FRAMES = ['heart', 'heart2', 'heart3', 'heart2'];
+const flameFrame = t => FLAME_FRAMES[Math.floor(t / 110) % FLAME_FRAMES.length];   // ゆらめき（3コマ）
 let heartAnim = null;
 function startHeartAnim(x, y) {
   const now = performance.now();
@@ -273,19 +277,52 @@ function startHeartAnim(x, y) {
   moveAnimUntil = Math.max(moveAnimUntil, heartAnim.t0 + HEART_ANIM_MS);  // そのあいだ描き続ける
   if (!fxRaf) fxRaf = requestAnimationFrame(fxLoop);
 }
+function drawSprite16At(name, cx, cy, s) {
+  const i = SPRITE16[name];
+  ctx.drawImage(sprites16, (i % 16) * 16, Math.floor(i / 16) * 16, 16, 16, Math.round(cx - s / 2), Math.round(cy - s / 2), s, s);
+}
+function flameGlow(cx, cy, r, a) {
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  g.addColorStop(0, `rgba(150,210,255,${a})`); g.addColorStop(1, 'rgba(150,210,255,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+}
 function drawHeartAnim(now, ox, oy, ts) {
   if (!heartAnim) return;
-  const t = now - heartAnim.t0, i = SPRITE16.heart;
+  const t = now - heartAnim.t0;
   if (t >= HEART_ANIM_MS) { heartAnim = null; return; }
   if (t < 0 || !sprites16.complete || !sprites16.naturalWidth) return;
-  const rise = 1 - (1 - Math.min(1, t / 450)) ** 3;                     // 0.45秒で頭の上へ
-  const fade = t > 950 ? (t - 950) / (HEART_ANIM_MS - 950) : 0;          // 最後にふくらみながら消える
-  const pulse = t > 450 && t < 950 ? 1 + 0.12 * Math.sin((t - 450) / 250 * Math.PI) : 1;
-  const s = Math.round(16 * ts / 24 * (1 + rise * 0.9 + fade * 0.7) * pulse);
-  const cx = ox + (heartAnim.x + 0.5) * ts, cy = oy + (heartAnim.y + 0.55 - rise * 1.05) * ts;
-  ctx.globalAlpha = 1 - fade; ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(sprites16, (i % 16) * 16, Math.floor(i / 16) * 16, 16, 16, Math.round(cx - s / 2), Math.round(cy - s / 2), s, s);
+  ctx.imageSmoothingEnabled = false;
+  const px = ox + (heartAnim.x + 0.5) * ts, py = oy + (heartAnim.y + 0.5) * ts, u = ts / 24;
+  const RISE = 550, HOLD = 1000;
+  if (t < HOLD) {                                                        // 昇って、頭の上でゆらめく
+    const rise = 1 - (1 - Math.min(1, t / RISE)) ** 3;
+    const sway = Math.sin(t / 160) * 1.5 * u;
+    const cx = px + sway, cy = py - ts * (0.1 + rise * 0.95) + Math.sin(t / 230) * u;
+    const s = Math.round(16 * u * (1 + 0.35 * rise));
+    flameGlow(cx, cy, ts * (0.55 + 0.08 * Math.sin(t / 120)), 0.35 * rise);
+    drawSprite16At(flameFrame(t), cx, cy, s);
+    return;
+  }
+  // 火の粉になって、旅人のまわりをらせんに降りながら消える
+  const k = (t - HOLD) / (HEART_ANIM_MS - HOLD);
+  const top = py - ts * 1.05;
+  flameGlow(px, py - ts * 0.2, ts * (0.7 + 0.3 * k), 0.3 * (1 - k));
+  for (let n = 0; n < 12; n++) {
+    const a = n / 12 * Math.PI * 2 + k * Math.PI * 2.5;
+    const rad = ts * (0.15 + 0.45 * Math.sin(Math.min(1, k * 1.4) * Math.PI));
+    const x = px + Math.cos(a) * rad, y = top + (py - top + ts * 0.15) * Math.min(1, k * 1.2) + Math.sin(a) * rad * 0.35;
+    const sz = Math.max(1, Math.round(u * (n % 3 === 0 ? 3 : 2) * (1 - k * 0.6)));
+    ctx.globalAlpha = Math.max(0, 1 - k * k);
+    ctx.fillStyle = n % 3 === 0 ? '#ffffff' : n % 2 ? '#86c8ff' : '#3fa0ff';
+    ctx.fillRect(Math.round(x - sz / 2), Math.round(y - sz / 2), sz, sz);
+  }
   ctx.globalAlpha = 1;
+}
+// 床の灯火をゆらめかせる：見えている間だけ少しずつ描き直す
+let flameT = 0;
+function keepFlameAlive() {
+  if (flameT || !items.some(it => it.id === 'heart' && vis.has(idx(it.x, it.y)))) return;
+  flameT = setTimeout(() => { flameT = 0; if (map && !dead) draw(); }, 110);
 }
 
 // ===== 敵とアイテムの16×16ドット絵（img/sprites16.png、tools/sprites16.py で生成） =====

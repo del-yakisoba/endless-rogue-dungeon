@@ -105,7 +105,7 @@ function pickUp() {
   if (it.id === 'heart') {                                                       // 魔女の灯火（ボスの後）：その場で全快
     items.splice(items.indexOf(it), 1);
     player.hp = player.maxHp; player.st = player.maxSt; player.mp = player.maxMp; curePlayer();
-    addLog('魔女の灯火に触れた。HP・スタミナ・魔力が全回復した！'); startHeartAnim(player.x, player.y); fxHeal('big');
+    addLog('魔女の灯火に触れた。HP・スタミナ・魔力が全回復した！'); startHeartAnim(player.x, player.y); fxHeal('flame');
     bossHeartStory();                                                            // 初めて拾ったときだけストーリー（story.js）
     return;
   }
@@ -219,8 +219,7 @@ function castThunder(dir) {
   if (big) addLog('極大雷！');
   zap(dir, power);
   if (chance(0.1 * R('m_mp5a'))) { addLog('魔力暴走！'); zap(dir, power); }     // 魔力暴走
-  if (has('m_gd5b')) { const h = 3 * R('m_gd5b'); player.hp = Math.min(player.maxHp, player.hp + h); popup(player.x, player.y, '+' + h, COL.heal); } // 生命変換
-  if (chance(0.05 * R('m_tm1'))) { skipEnemyTurn = true; addLog('時の砂！　時間が止まった。'); } // 時の砂
+  afterMagic();                                                                   // 生命変換・時の砂（spells.js）
   return true;
 }
 
@@ -234,7 +233,7 @@ function zap(dir, power) {
   const base = Math.round(staffDamage() * power);
   hits.forEach((hit, k) => {
     const d = k === 0 ? base : aoeScale(hit, Math.round(base * (0.7 + 0.1 * (R('m_th3a') - 1)))); // 貫く雷：2体目以降（範囲攻撃）
-    boltHit(hit, d, '雷');
+    boltHit(hit, Math.round(d * wetMul(hit)), '雷');
   });
   if (hits[0] && has('m_th3b')) {                                                 // 連鎖雷
     const c = Math.max(1, Math.round(base * (0.3 + 0.1 * (R('m_th3b') - 1))));
@@ -245,18 +244,10 @@ function zap(dir, power) {
     if (others.length) boltHit(others[rnd(0, others.length - 1)], base, '落雷');
   }
 }
-function boltHit(e, d, label) {
-  if (!enemies.includes(e)) return;
-  e.hp -= d; popup(e.x, e.y, d, COL.accent); fxZap(e);
-  if (has('m_cu1')) { e.weak = Math.max(e.weak || 0, R('m_cu1')); if (e.hp > 0) fxWeak(e); }   // 弱体
-  if (has('m_cu3b')) { const h = Math.max(1, Math.round(d * 0.05 * R('m_cu3b'))); player.hp = Math.min(player.maxHp, player.hp + h); } // 吸収
-  if (e.hp > 0 && !e.boss && has('m_cu5b') && e.hp <= e.maxHp * 0.2) { e.hp = 0; addLog(`死の宣告！ ${e.name}は倒れた。`); fxDoom(e); } // 死の宣告
-  if (e.hp <= 0) { killEnemy(e, `${label}が${e.name}に落ちた。${d}のダメージ。`); return; }
-  addLog(`${label}が${e.name}に落ちた。${d}のダメージ。`);
-  if (chance(0.02 * R('m_cu5a'))) { inflictEnemy(e, 'stone', 1, '石化！ '); return; }  // 石化
-  if (chance(0.1 * R('m_cu2'))) inflictEnemy(e, 'slow', SLOW_TURNS, '鈍化！ ');        // 鈍化
-  if (chance(0.1 * R('m_cu3a'))) inflictEnemy(e, 'conf', statusDuration('conf'), '混乱！ '); // 混乱
-}
+// 雷が当たった（属性魔法の spellHit を通す。spells.js）
+function boltHit(e, d, label) { spellHit(e, d, label, { verb: 'fall', fx: fxZap }); }
+// 濡れた敵（水流）は雷のダメージ1.5倍、水浸しでさらに+25%ずつ
+const wetMul = e => hasSts(e, 'wet') ? 1.5 + 0.25 * R('e_wa4') : 1;
 
 function dropItem(i) {
   if (itemAt(player.x, player.y) || (player.x === stairs.x && player.y === stairs.y)) { addLog('ここには置けない。'); return false; }
