@@ -21,23 +21,7 @@ const SPECIALS = {
 const DEMON = { hp: 1.5, atk: 1.3, exp: 2, gold: 2 };
 
 // ===== モンスターハウス =====
-const MH_FROM = 51;                                  // 50階のボスを倒したあとから
-// 確率は5%から始まり、モンスターハウスが出ないまま階を降りるたびに+2%。出たら次の階は5%に戻る
-const MH_BASE = 0.05, MH_STEP = 0.02;
-// 階ごとの抽選値はシード＋階数で決まっているので、MH_FROM から順にたどれば「この階の確率」と「出るか」も決まる
-// （中断セーブ・救助で同じシードをたどっても同じ結果。保存する値はない。ボス階・落とし穴で飛んだ階も1階として数える）
-const evRolls = f => { const r = mulberry32(hashStr(seed + '#' + f + '#ev')); return [r(), r(), r()]; };   // [特殊, 特殊の種類, モンスターハウス]
-let mhCache = { seed: null, upTo: MH_FROM - 1, chance: MH_BASE };
-function mhChanceAt(f) {                                     // f 階の確率
-  if (mhCache.seed !== seed || mhCache.upTo > f - 1) mhCache = { seed, upTo: MH_FROM - 1, chance: MH_BASE };
-  while (mhCache.upTo < f - 1) {
-    const g = ++mhCache.upTo;
-    const hit = !isReturnFloor(g) && evRolls(g)[2] < mhCache.chance;   // ボス階は出ない（確率は上がる）
-    mhCache.chance = hit ? MH_BASE : mhCache.chance + MH_STEP;
-  }
-  return mhCache.chance;
-}
-const mhHitAt = f => f >= MH_FROM && !isReturnFloor(f) && evRolls(f)[2] < mhChanceAt(f);
+const MH_FROM = 51, MH_CHANCE = 0.07;                // 50階のボスを倒したあとから
 
 // ===== 罠：踏むまで見えない。一度踏むと見えるようになり、その後も踏めば作動する。敵は踏まない =====
 const TRAPS = {
@@ -68,10 +52,10 @@ function setupFloorEvents(startRoom) {
   const saved = genRand;
   genRand = mulberry32(hashStr(seed + '#' + floor + '#ev'));
   try {
-    const specialRoll = genRand(), specialPick = genRand(); genRand();   // 3つ目はモンスターハウス（mhHitAt）   // 先に引いておく（スキルや持ち物で結果が変わらないように）
+    const specialRoll = genRand(), specialPick = genRand(), mhRoll = genRand();   // 先に引いておく（スキルや持ち物で結果が変わらないように）
     const ks = Object.keys(SPECIALS);
     if (floor >= SPECIAL_FROM && specialRoll < SPECIAL_CHANCE) floorEvent.special = ks[Math.floor(specialPick * ks.length)];
-    let wantMh = mhHitAt(floor);
+    let wantMh = floor >= MH_FROM && mhRoll < MH_CHANCE;
     if (dbgNextEvent) { if (dbgNextEvent.special) floorEvent.special = dbgNextEvent.special; if (dbgNextEvent.mh) wantMh = true; dbgNextEvent = null; }
     if (floorEvent.special) applySpecial(floorEvent.special);
     if (wantMh) {
