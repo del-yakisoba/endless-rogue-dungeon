@@ -69,6 +69,7 @@ function nodeState(b, n) {
   if (sib && has(sib.id)) return 'blocked';
   if (R(n.id) >= n.max) return 'max';
   if (!tierOpen(b, n.tier)) return 'locked';
+  if (n.tier === 1 && !R(n.id) && SPELL_IDS.some(id => SPELLS[id].tree === n.id) && learnedSpells().length >= SPELL_MAX) return 'full';   // 魔法は4つまで（spells.js）
   return 'ready';
 }
 const canLearn = (b, n) => nodeState(b, n) === 'ready' && player.sp >= nextCost(n);
@@ -79,7 +80,7 @@ function renderSkills() {
   const bs = branches(), nW = SKILLS.warrior.length, nM = SKILLS.mage.length, nE = SKILLS.element.length, oE = nW + nM;
   if (skillBranch >= bs.length) skillBranch = 0;
   document.getElementById('skillSp').textContent = player.sp;
-  document.getElementById('skillPassive').textContent = 'どの系統も取れる。段は系統に使ったSPの合計で開く';
+  document.getElementById('skillPassive').textContent = 'どの系統も取れる。段は系統に使ったSPの合計で開く。属性魔法は4つまで';
   const tab = (b, k) => `<button type="button" data-branch="${k}" class="${branchCan(b) ? 'can' : ''}" aria-pressed="${k === skillBranch}">${b.name}<small>使用${spentIn(b)}</small></button>`;
   document.getElementById('skillTabs').innerHTML =
     `<div class="skill-tabrow own"><span>戦士系</span>${bs.slice(0, nW).map((b, k) => tab(b, k)).join('')}</div>` +
@@ -105,7 +106,7 @@ function renderSkills() {
       if (st === 'wip') right = '<span class="state">準備中</span>';
       else if (st === 'blocked') right = `<span class="state">${sibling(b, n).name}を選択</span>`;
       else if (st === 'max') right = '<span class="state">最大</span>';
-      else if (st === 'full') right = '<span class="state">技の枠がいっぱい</span>';
+      else if (st === 'full') right = `<span class="state">魔法は${SPELL_MAX}つまで</span>`;
       else if (st === 'locked') right = '<span class="state">未開放</span>';
       else right = `<button type="button" data-learn="${n.id}" ${player.sp >= cost ? '' : 'disabled'}>${r ? '強化' : '習得'}（${cost}SP）</button>`;
       const cls = r ? 'learned' : st === 'ready' ? 'ready' : 'locked';

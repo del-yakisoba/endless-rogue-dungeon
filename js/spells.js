@@ -7,16 +7,18 @@
 // ・技ボタンの右端には、最後に使った魔法が1つ出る。ほかの魔法は「技」パネルから選ぶ
 
 const SPELLS = {
+  bolt:    { tree: 'e_mb1', name: '魔力弾',     mp: 5,  cut: 'e_mb2', aim: true,  col: '#c9a0ff', desc: '最初の敵に0.5倍のダメージ。属性なし（射程5マス）' },
   thunder: { tree: 'm_th1', name: '雷',         mp: 10, cut: 'm_th2', aim: true,  col: '#ffd84a', desc: '向いた方向のいちばん近い敵に雷を落とす（射程10マス）' },
-  fire:    { tree: 'e_fi1', name: '火球',       mp: 10, cut: 'e_fi2', aim: true,  col: '#ff7a3a', desc: '最初の敵に1.0倍のダメージ、3ターン燃焼（射程6マス）' },
+  fire:    { tree: 'e_fi1', name: '火球',       mp: 10, cut: 'e_fi2', aim: true,  col: '#ff7a3a', desc: '最初の敵に0.8倍のダメージ、3ターン燃焼（射程6マス）' },
   ice:     { tree: 'e_ic1', name: '氷の矢',     mp: 10,               aim: true,  col: '#9fe6ff', desc: '最初の敵に0.8倍のダメージ、25%で凍結（射程6マス）' },
   water:   { tree: 'e_wa1', name: '水流',       mp: 8,                aim: true,  col: '#5aa8ff', desc: '一直線の敵すべてに0.6倍、2マス押し流して濡らす（射程5マス）' },
   wind:    { tree: 'e_wi1', name: '旋風',       mp: 12, cut: 'e_wi2', aim: false, col: '#7fe0a0', desc: '周囲2マスの敵すべてに0.5倍、1マス吹き飛ばす' },
-  rock:    { tree: 'e_ro1', name: '岩石落とし', mp: 12,               aim: true,  col: '#c8a070', desc: '最初の敵に1.4倍のダメージ（射程4マス）' },
+  rock:    { tree: 'e_ro1', name: '岩石落とし', mp: 12,               aim: true,  col: '#c8a070', desc: '最初の敵に1.2倍のダメージ（射程4マス）' },
   wood:    { tree: 'e_wo1', name: '茨',         mp: 10,               aim: true,  col: '#7cc35a', desc: '最初の敵に0.7倍、20%吸収、20%で足止め（射程5マス）' },
-  bolt:    { tree: 'e_mb1', name: '魔力弾',     mp: 5,  cut: 'e_mb2', aim: true,  col: '#c9a0ff', desc: '最初の敵に攻撃力の1.4倍、防御を無視（射程5マス）' },
 };
 const SPELL_IDS = Object.keys(SPELLS);
+const SPELL_MAX = 4;                                                       // 覚えられる魔法は4つまで（技と同じ。忘れられない）
+// ・MPあたりの火力はおおむねそろえる（基本×倍率÷MP ≒ 0.1）。火球・氷・茨は追加効果、水流・旋風は複数に当たるぶん低め
 for (const id of SPELL_IDS) {
   const sp = SPELLS[id];
   TECHS[id] = { name: sp.name, kind: 'magic', aim: sp.aim, spell: true, desc: sp.desc, get cost() { return sp.mp - (sp.cut ? R(sp.cut) : 0); } };
@@ -42,10 +44,10 @@ const windRadius = () => 2 + (has('e_wi3a') ? 1 : 0);
 
 // ===== 使う（techs.js の useTech から） =====
 function castSpell(id, dir) {
-  if (id === 'thunder') { if (castThunder(dir)) player.spell = id; return; }       // 雷は player.js（極大雷つき）
+  if (id === 'thunder') { castEl = 'thunder'; try { if (castThunder(dir)) player.spell = id; } finally { castEl = null; } return; }   // 雷は player.js（極大雷つき）
   if (!payMagic(TECHS[id].cost)) return;
   player.spell = id;
-  const run = () => { fxSpellCast(id, dir); spellFxQuiet = id !== 'bolt'; try { SPELL_RUN[id](dir); } finally { spellFxQuiet = false; } };
+  const run = () => { fxSpellCast(id, dir); spellFxQuiet = id !== 'bolt'; castEl = id; try { SPELL_RUN[id](dir); } finally { spellFxQuiet = false; castEl = null; } };
   run();
   if (chance(0.1 * R('m_mp5a'))) { addLog('魔力暴走！'); run(); }                   // 魔力暴走
   afterMagic();
@@ -58,13 +60,24 @@ function afterMagic() {
 
 // ===== 当たったとき（雷の boltHit もここを通る）。呪術（弱体・吸収・死の宣告・石化・鈍化・混乱）を含む =====
 // o.verb：'fall'＝「○が△に落ちた」、それ以外は「○！ △に…」／o.pal：エフェクトの色
+let castEl = null;                                                         // いま使っている魔法の属性（魔力弾は属性なし）
+const elemOf = e => ENEMY_ELEM[e.id] || { weak: [], resist: [] };
+function elemMul(e, el) {
+  if (!el || el === 'bolt') return 1;
+  const t = elemOf(e);
+  return t.weak.includes(el) ? ELEM_WEAK : t.resist.includes(el) ? ELEM_RESIST : 1;
+}
 function spellHit(e, d, label, o = {}) {
   if (!enemies.includes(e)) return false;
+  const em = elemMul(e, o.el || castEl);
+  if (em !== 1) d = Math.max(1, Math.round(d * em));
+  const tag = em > 1 ? '（弱点！）' : em < 1 ? '（いまひとつ…）' : '';
   e.hp -= d; popup(e.x, e.y, d, o.col || COL.accent); (o.fx || fxSpell)(e, o.pal);
   if (has('m_cu1')) { e.weak = Math.max(e.weak || 0, R('m_cu1')); if (e.hp > 0) fxWeak(e); }   // 弱体
   if (has('m_cu3b')) { const h = Math.max(1, Math.round(d * 0.05 * R('m_cu3b'))); player.hp = Math.min(player.maxHp, player.hp + h); } // 吸収
   if (e.hp > 0 && !e.boss && has('m_cu5b') && e.hp <= e.maxHp * 0.2) { e.hp = 0; addLog(`死の宣告！ ${e.name}は倒れた。`); fxDoom(e); } // 死の宣告
-  const msg = o.verb === 'fall' ? `${label}が${e.name}に落ちた。${d}のダメージ。` : `${label}！ ${e.name}に${d}のダメージ。`;
+  const msg = (o.verb === 'fall' ? `${label}が${e.name}に落ちた。${d}のダメージ。` : `${label}！ ${e.name}に${d}のダメージ。`) + tag;
+  if (em > 1) popup(e.x, e.y - 0.4, '弱点', '#ffd84a');
   if (e.hp <= 0) { killEnemy(e, msg); return false; }
   addLog(msg);
   if (chance(0.02 * R('m_cu5a'))) { inflictEnemy(e, 'stone', 1, '石化！ '); return false; }  // 石化
@@ -136,7 +149,7 @@ const SPELL_RUN = {
   fire(dir) {
     sfx('burn');
     const hits = hitsOn(spellTiles('fire', ...dir)); if (!hits.length) return noHit('火球');
-    const tgt = has('e_fi5a') ? hits : [hits[0]], base = spellBase('fire', 1.0);
+    const tgt = has('e_fi5a') ? hits : [hits[0]], base = spellBase('fire', 0.8);
     const first = hits[0], fx = first.x, fy = first.y;
     tgt.forEach((e, k) => {
       let d = base;
@@ -214,7 +227,7 @@ const SPELL_RUN = {
   rock(dir) {
     sfx('smash');
     const hits = hitsOn(spellTiles('rock', ...dir)); if (!hits.length) return noHit('岩石落とし');
-    const e = hits[0], base = spellBase('rock', 1.4 * (has('e_ro5a') ? 1.3 : 1)), ex = e.x, ey = e.y;
+    const e = hits[0], base = spellBase('rock', 1.2 * (has('e_ro5a') ? 1.3 : 1)), ex = e.x, ey = e.y;
     for (let n = 0; n < 2 * R('e_ro2'); n++) ARMOR_SLOTS.forEach(k => eWear(e, k));    // 岩砕き
     const alive = spellHit(e, base, '岩石落とし', { col: SPELLS.rock.col, pal: PAL_ROCK });
     if (alive && has('e_ro5b') && !e.boss && chance(0.05 + 0.03 * (R('e_ro5b') - 1))) inflictEnemy(e, 'stone', 1, '石化の呪い！ ');
@@ -252,13 +265,13 @@ const SPELL_RUN = {
     const first = tgt[0], fx0 = first.x, fy0 = first.y;
     for (let n = 0; n < shots; n++) tgt.forEach((e, k) => {
       if (!enemies.includes(e)) return;
-      let d = Math.max(1, Math.round(effAtk() * 1.4 * (1 + 0.1 * R('e_mb1')) * (0.85 + Math.random() * 0.3)));
+      let d = spellBase('bolt', 0.5);                                               // 階数で決まる（MPあたりの火力はほかの魔法とそろえる）
       if (has('e_mb5b') && e.hp >= e.maxHp) d = Math.round(d * (1.3 + 0.1 * (R('e_mb5b') - 1)));   // 狙い撃ち
       if (k > 0) d = aoeScale(e, d);
       spellHit(e, d, '魔力弾', { col: COL.heal, fx: () => {} });
     });
     if (has('e_mb5a')) {                                                           // 拡散
-      const base = Math.round(effAtk() * 1.4 * (1 + 0.1 * R('e_mb1')) * 0.5);
+      const base = Math.round(spellBase('bolt', 0.5) * 0.5);
       for (const [ox, oy] of DIRS) { const n = enemyAt(fx0 + ox, fy0 + oy); if (n && !tgt.includes(n)) spellHit(n, aoeScale(n, Math.max(1, base)), '拡散', { col: COL.heal, pal: PAL_ARCANE }); }
     }
   },

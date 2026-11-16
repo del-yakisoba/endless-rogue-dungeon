@@ -112,7 +112,7 @@ function enemyStatusTurn(e) {
     if (e.hp <= 0) { killEnemy(e, `${e.name}は毒で`); return true; }
   }
   if (s.burn > 0) {                                                              // 燃焼（火球）：毎ターン火球のダメージの25%＋延焼（最大HPの割合にするとボスに強すぎるので）
-    const d = Math.max(1, spellBase('fire', 0.25 + 0.1 * R('e_fi4')));
+    const d = Math.max(1, Math.round(spellBase('fire', 0.25 + 0.1 * R('e_fi4')) * elemMul(e, 'fire')));   // 火の弱点・耐性も効く
     e.hp -= d; if (seenBy(e)) { popup(e.x, e.y, d, STATUS.burn.col); fxBurn(e); }
     if (e.hp <= 0) { killEnemy(e, `${e.name}は燃え尽きた。`); return true; }
   }

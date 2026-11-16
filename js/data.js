@@ -126,6 +126,14 @@ const SKILLS = {
   ],
   // 属性魔法：各系統の1段目で、その属性の魔法を覚える（MP制。spells.js）
   element: [
+    { name: '魔弾', nodes: [
+      N('e_mb1', 1, '魔弾', '魔法「魔力弾」を覚える（MP5・射程5、属性なしで弱点も耐性もない）。ランクごとに魔力弾のダメージ+10%', INF),
+      N('e_mb2', 2, '集中', '魔力弾の消費MP-1', 2),
+      N('e_mb3a', 3, '貫通弾', '魔力弾が敵を貫く（2体目以降は範囲攻撃）', 1, { opt: 'A' }),
+      N('e_mb3b', 3, '遠当て', '魔力弾の射程+2（ランクごと）', 2, { opt: 'B' }),
+      N('e_mb4', 4, '連射', '15%で魔力弾がもう1発（ランクごと+5%）', 3),
+      N('e_mb5a', 5, '拡散', '魔力弾が当たった敵の周り8マスにも50%（範囲攻撃）', 1, { opt: 'A' }),
+      N('e_mb5b', 5, '狙い撃ち', 'HPが減っていない敵への魔力弾+30%（ランクごと+10%）', 3, { opt: 'B' }) ] },
     { name: '雷術', nodes: [
       N('m_th1', 1, '雷術', '魔法「雷」を覚える（MP10・射程10マス、向いた方向のいちばん近い敵に雷）。ランクごとに雷のダメージ+10%', INF),
       N('m_th2', 2, '充填', '雷の消費MP-1', 2),
@@ -182,14 +190,6 @@ const SKILLS = {
       N('e_wo4', 4, '森の加護', '森林・沼地では木の魔法のダメージ+30%', 1),
       N('e_wo5a', 5, '毒の棘', '茨が当たった敵が30%で毒になる（ランクごと+10%）', 3, { opt: 'A' }),
       N('e_wo5b', 5, '再生', '茨を使うたび、最大HPの2%回復（ランクごと+1%）', 3, { opt: 'B' }) ] },
-    { name: '魔弾', nodes: [
-      N('e_mb1', 1, '魔弾', '魔法「魔力弾」を覚える（MP5・射程5、攻撃力の1.4倍、防御を無視）。ランクごとに魔力弾のダメージ+10%', INF),
-      N('e_mb2', 2, '集中', '魔力弾の消費MP-1', 2),
-      N('e_mb3a', 3, '貫通弾', '魔力弾が敵を貫く（2体目以降は範囲攻撃）', 1, { opt: 'A' }),
-      N('e_mb3b', 3, '遠当て', '魔力弾の射程+2（ランクごと）', 2, { opt: 'B' }),
-      N('e_mb4', 4, '連射', '15%で魔力弾がもう1発（ランクごと+5%）', 3),
-      N('e_mb5a', 5, '拡散', '魔力弾が当たった敵の周り8マスにも50%（範囲攻撃）', 1, { opt: 'A' }),
-      N('e_mb5b', 5, '狙い撃ち', 'HPが減っていない敵への魔力弾+30%（ランクごと+10%）', 3, { opt: 'B' }) ] },
   ],
   common: [
     { name: '探索', common: true, nodes: [
@@ -261,6 +261,22 @@ const ENEMY_TYPES = [
   { id: 'ghost',  name: '沼の亡霊',   from: 26, hp: 14, atk: 6, def: 0, hit: 0.85, phase: true },             // 壁をすり抜ける。壁の中にいる間は攻撃しないし、されない
   { id: 'turtle', name: '鎧亀',       from: 26, hp: 22, atk: 6, def: 4, hit: 0.85, aoeRes: 0.75 },             // 甲羅で範囲攻撃（回転斬り・爆発の巻物など）のダメージを1/4にし、押し返されない（events.js）
 ];
+// 敵の属性：weak＝弱点（魔法のダメージ1.5倍）、resist＝耐性（0.5倍）。魔力弾は属性なし。ボスも同じ（spells.js）
+const ENEMY_ELEM = {
+  slime:  { weak: ['thunder'],        resist: ['water'] },
+  bat:    { weak: ['thunder', 'rock'], resist: ['wind'] },
+  goblin: { weak: ['fire'],           resist: [] },
+  skel:   { weak: ['rock'],           resist: ['ice', 'water'] },
+  golem:  { weak: ['water', 'wood'],  resist: ['thunder', 'rock'] },
+  wolf:   { weak: ['fire'],           resist: ['ice'] },
+  treant: { weak: ['fire'],           resist: ['water', 'wood'] },
+  archer: { weak: ['thunder'],        resist: [] },
+  frog:   { weak: ['ice'],            resist: ['water'] },
+  leech:  { weak: ['fire'],           resist: ['water'] },
+  ghost:  { weak: ['thunder', 'fire'], resist: ['rock', 'wood'] },
+  turtle: { weak: ['thunder'],        resist: ['rock', 'water'] },
+};
+const ELEM_WEAK = 1.5, ELEM_RESIST = 0.5;
 // バイオームごとの出る敵（tiles.js の BIOMES と同じ順）。pool＝[種類, 出やすさ]、boss＝ボス階のボス。null は草原の決め方（from の新しい3種）
 const ENEMY_BY_BIOME = [
   null,                                                                                                             // 草原
