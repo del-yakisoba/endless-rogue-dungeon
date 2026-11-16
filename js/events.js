@@ -34,7 +34,7 @@ const TRAPS = {
   summon: { name: '召喚の罠',     ch: '召', col: '#e0d060', from: 65, w: 2 },
 };
 const TRAP_FROM = 51;                       // 罠も50階のボスを倒したあとから
-const TRAP_MAX = 10, TRAP_MAX_AT = 151;     // 51Fの2個から少しずつ増え、151Fで最大10個
+const TRAP_MAX = 10, TRAP_MAX_AT = 151;     // フロアの罠の上限：51Fの2個から少しずつ増え、151Fで最大10個。実際の数は0〜上限からランダム
 const trapsPerFloor = f => f < TRAP_FROM ? 0 : Math.min(TRAP_MAX, 2 + Math.floor((f - TRAP_FROM) * (TRAP_MAX - 2) / (TRAP_MAX_AT - TRAP_FROM)));
 const MINE_DMG = 30;                        // 地雷の周りの敵へのダメージ（範囲攻撃）
 const RUST_WEAR = 3;                        // 錆びの罠で減る耐久
@@ -128,7 +128,7 @@ function placeTraps() {
     }
   };
   if (floorEvent.mh != null) { put(rooms[floorEvent.mh]); put(rooms[floorEvent.mh]); }
-  for (let i = trapsPerFloor(floor); i > 0; i--) put(rooms[grnd(0, rooms.length - 1)]);
+  for (let i = grnd(0, trapsPerFloor(floor)); i > 0; i--) put(rooms[grnd(0, rooms.length - 1)]);   // 0〜上限のどれか（同じ確率）
 }
 
 // 降り立ったときの知らせ（特殊フロア）
