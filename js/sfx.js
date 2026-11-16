@@ -132,7 +132,7 @@ renderSfxBtn();
 const SFX_TEST = [['swing','剣を振る'],['hit','命中'],['crit','会心'],['miss','空振り'],['hurt','被ダメージ'],['hurtBig','大ダメージ'],['kill','敵を倒す'],
   ['pickup','拾う'],['coin','ゴールド'],['equip','装備'],['broke','装備が壊れる'],['heal','HP回復'],['mana','ST・MP回復'],['levelup','レベルアップ'],
   ['stairs','階段'],['door','ボスの扉'],['fanfare','ボス撃破'],['home','帰還'],['gameover','ゲームオーバー'],['zap','雷'],['blast','爆発'],['warp','ワープ'],
-  ['burn','溶岩の熱'],['slide','氷で滑る'],['trap','罠'],['alarm','モンスターハウス'],['omen','特殊フロア'],['smash','技：強打'],['thrust','技：二段突き'],['rush','技：突進'],['spin','技：回転斬り'],['wave','技：衝撃波'],['bolt','技：魔力弾'],['blade','技：鎌鼬']];
+  ['burn','溶岩の熱'],['slide','氷で滑る'],['trap','罠'],['alarm','モンスターハウス'],['omen','特殊フロア'],['smash','技：強打'],['thrust','技：二段突き'],['rush','技：突進'],['spin','技：回転斬り'],['wave','技：衝撃波'],['bolt','技：魔力弾'],['blade','技：斬撃']];
 let sfxTestI = 0;
 document.getElementById('dbgSfx').addEventListener('click', e => {
   audioInit();

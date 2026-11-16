@@ -161,7 +161,7 @@ function sleepTurn(e) {
 }
 
 // ===== 範囲攻撃に強い敵（aoeRes＝範囲攻撃のダメージを減らす割合）。押し返しも効かない =====
-// 範囲攻撃：回転斬り・衝撃波・鎌鼬・爆発の巻物・地雷・連鎖雷・薙ぎ払い、二段突きと貫く雷の2体目以降
+// 範囲攻撃：回転斬り・衝撃波・斬撃・爆発の巻物・地雷・連鎖雷・薙ぎ払い、二段突きと貫く雷の2体目以降
 function aoeScale(e, d) {
   if (!e.aoeRes) return d;
   if (!e.aoeNoted && seenBy(e)) { e.aoeNoted = true; addLog(`${e.name}は甲羅に身を縮めた。範囲攻撃が効きにくい！`); }

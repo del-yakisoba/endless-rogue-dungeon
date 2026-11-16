@@ -75,7 +75,7 @@ function useTech(id, dir) {
     : tiles.map(([x, y]) => enemyAt(x, y)).filter(Boolean);
   fxTech(id, [dx, dy], tiles, targets);                                           // 演出（pfx.js）
   if (!targets.length) addLog(`${t.name}！　しかし何にも当たらなかった。`);
-  targets.forEach((e, k) => techHit(e, mult, t.kind === 'magic', t.name, id === 'blade' || (id === 'thrust' && k > 0)));   // 鎌鼬と二段突きの奥は範囲攻撃
+  targets.forEach((e, k) => techHit(e, mult, t.kind === 'magic', t.name, id === 'blade' || (id === 'thrust' && k > 0)));   // 斬撃と二段突きの奥は範囲攻撃
   if (id === 'rush') { pickUp(); stepTrap(); }
 }
 

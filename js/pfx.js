@@ -89,7 +89,7 @@ function fxTech(id, dir, tiles, targets) {
         if (t) spawnPfx(F.critHit, ex, ey, { light: 0.8, palette: PAL_ARCANE }, [0, -27], { speed: 1.4 });
         else spawnPfx(F.hitSpark, ex, ey, { aim: Math.atan2(-dy, -dx), height: 4, light: 0.7, palette: PAL_ARCANE }, [0, -4]);   // 壁で弾ける
       } } });
-  } else if (id === 'blade') {                                      // 鎌鼬：風の刃が一直線に走る
+  } else if (id === 'blade') {                                      // 斬撃：刃が一直線に走る
     tiles.forEach(([x, y], k) => spawnPfx(F.doubleSlash, x + 0.5, y + 0.5, { ...o, light: 0.8, palette: PAL_WIND }, [30, -24], { delay: k * 70 }));
   }
 }

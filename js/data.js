@@ -238,8 +238,8 @@ const TECHS = {
   thrust: { name: '二段突き', cost: 13, kind: 'phys',  aim: true,  desc: '正面とその奥の敵に1.2倍のダメージ' },
   spin:   { name: '回転斬り', cost: 17, kind: 'phys',  aim: false, desc: '周囲8マスの敵すべてに1.0倍のダメージ' },
   bolt:   { name: '魔力弾',   cost: 5, kind: 'magic', aim: true,  desc: '直線5マスの最初の敵に1.4倍のダメージ。防御を無視' },
-  blade:  { name: '鎌鼬',     cost: 13, kind: 'magic', aim: true,  desc: '直線3マスの敵すべてに1.0倍のダメージ。防御を無視' },
-  wave:   { name: '衝撃波',   cost: 17, kind: 'magic', aim: false, desc: '周囲8マスの敵に0.9倍のダメージを与え、1マス押し返す。防御を無視' },
+  blade:  { name: '斬撃',     cost: 13, kind: 'magic', aim: true,  desc: '直線3マスの敵すべてに1.0倍のダメージ。防御を無視' },
+  wave:   { name: '衝撃波',   cost: 17, kind: 'phys',  aim: false, desc: '周囲8マスの敵に0.9倍のダメージを与え、1マス押し返す' },
 };
 const TECH_IDS = Object.keys(TECHS).filter(id => id !== 'bolt');   // 技の書で覚えられる技（魔力弾はスキル「魔弾」で覚える魔法。spells.js）
 // 属性魔法（雷・火・氷・水・風・岩・木）は spells.js で TECHS に足す（技の書では覚えない）
