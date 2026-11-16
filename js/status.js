@@ -20,6 +20,8 @@ const STATUS = {
   freeze: { name: '凍結',     ch: '凍', col: '#9fe6ff' },
   wet:    { name: '濡れ',     ch: '濡', col: '#5aa8ff' },
 };
+const ELEM_STS = { fire: 'burn', ice: 'freeze', water: 'wet', rock: 'stone' };   // 属性ごとの状態異常（その属性の魔神には効かない）
+const BOSS_HALF_STS = ['stun', 'stop', 'slow', 'freeze'];                         // ボスにかかる確率が半分になる、動けない系
 const STATUS_FROM_FLOOR = 26;                       // 敵の状態異常はここから
 const SLOW_TURNS = 4;
 const stsOf = t => (t.sts = t.sts || {});
@@ -38,6 +40,14 @@ function inflictEnemy(e, k, turns = statusDuration(k), label = '') {
     return true;
   }
   if (k === 'fear' && e.boss) return false;                                     // ボスは逃げない
+  if (e.elem && ELEM_STS[e.elem] === k) {                                       // 魔神は名前の属性の状態異常にかからない
+    if (seenBy(e)) addLog(`${label}${e.name}に${STATUS[k].name}は効かない。`);
+    return false;
+  }
+  if (e.boss && BOSS_HALF_STS.includes(k) && !chance(0.5)) {                     // ボスは動けない系にかかりにくい（半分）
+    if (seenBy(e)) addLog(`${label}${e.name}は${STATUS[k].name}をはねのけた。`);
+    return false;
+  }
   const s = stsOf(e);
   if (k === 'stun' || k === 'stop') { if (turns <= 0) { if (seenBy(e)) addLog(`${e.name}はすぐに動き出した。`); return false; } }
   s[k] = Math.max(s[k] || 0, turns);

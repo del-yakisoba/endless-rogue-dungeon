@@ -280,13 +280,14 @@ function makeBoss(x, y) {
   const t = tb ? enemyType(tb.boss) : ENEMY_TYPES.filter(t => t.from <= floor).slice(-1)[0];
   const hp = Math.max(1, Math.round(t.hp * (1 + HP_SCALE * (floor - 1)) * BOSS.hp) - BOSS.hpCut);
   const atk = Math.round(t.atk * (1 + ATK_SCALE * (floor - 1)) * BOSS.atk);
-  return { ...t, name: demonName(t.id), shadow: true, x, y, hp, maxHp: hp, atk, def: t.def + BOSS.def, hit: BOSS.hit,
+  return { ...t, name: demonName(t.id), shadow: true, elem: demonElem(t.id), x, y, hp, maxHp: hp, atk, def: t.def + BOSS.def, hit: BOSS.hit,
            boss: true, awake: false, erratic: false, gear: null, uses: null, eq: {}, bag: [], chase: 0, tx: null, ty: null, maxSt: 0, maxMp: 0 };
 }
 // ボスの名前：「○○の魔神」。○○は元の敵の耐性の1つ目の属性（ないときはただの「魔神」）
 const DEMON_ELEM_NAME = { fire: '火', thunder: '雷', ice: '氷', water: '水', wind: '風', rock: '岩', wood: '木' };
 const DEMON_ELEM = { golem: 'rock' };                                // 耐性の1つ目が合わない敵だけ指定（ゴーレムは雷より岩）
-const demonName = id => { const el = DEMON_ELEM[id] || (ENEMY_ELEM[id] || {}).resist?.[0]; return el ? `${DEMON_ELEM_NAME[el]}の魔神` : '魔神'; };
+const demonElem = id => DEMON_ELEM[id] || (ENEMY_ELEM[id] || {}).resist?.[0] || null;
+const demonName = id => { const el = demonElem(id); return el ? `${DEMON_ELEM_NAME[el]}の魔神` : '魔神'; };
 function setupBossFloor() {
   generateBoss();
   bossLocked = false; sfx('fanfare');

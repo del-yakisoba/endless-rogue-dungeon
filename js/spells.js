@@ -171,7 +171,7 @@ const SPELL_RUN = {
     sfx('bolt');
     const freezeTry = e => {
       if (!enemies.includes(e)) return;
-      const p = (0.25 + 0.1 * R('e_ic2')) * (e.boss ? 0.5 : 1);
+      const p = 0.25 + 0.1 * R('e_ic2');                                          // ボスは inflictEnemy でさらに半分（status.js）
       if (chance(p)) inflictEnemy(e, 'freeze', rnd(1, 2) + R('e_ic4'));
       if (has('e_ic3b') && enemies.includes(e) && chance(0.3 + 0.1 * (R('e_ic3b') - 1))) inflictEnemy(e, 'slow', SLOW_TURNS, '霜！ ');
     };
