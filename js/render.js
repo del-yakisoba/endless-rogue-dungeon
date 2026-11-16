@@ -181,9 +181,12 @@ function draw() {
     drawEnemyStatus(e, ex, ey, ts);                                     // 状態異常（status.js）
     drawSleepMark(e, ex, ey, ts);                                       // 眠っている（events.js）
     if (has('m_tm2') && canZapPlayer(e)) { ctx.strokeStyle = COL.aim; ctx.lineWidth = g * 2; ctx.strokeRect(ex + g, ey + g, ts - g * 2, ts - g * 2); } // 予知
-    if (e.boss) {                                                       // ボス：王冠と赤い枠
+    if (e.boss) {                                                       // ボス：赤い枠（魔神の影には王冠なし）
       const bx = ex, by = ey;
       ctx.strokeStyle = COL.hp; ctx.lineWidth = g * 2; ctx.strokeRect(bx + g, by + g, ts - g * 2, ts - g * 2);
+    }
+    if (e.boss && !e.shadow) {
+      const bx = ex, by = ey;
       ctx.fillStyle = COL.acc; ctx.beginPath();
       ctx.moveTo(bx + ts * 0.3, by + ts * 0.14); ctx.lineTo(bx + ts * 0.36, by - ts * 0.04); ctx.lineTo(bx + ts * 0.44, by + ts * 0.08);
       ctx.lineTo(bx + ts * 0.5, by - ts * 0.08); ctx.lineTo(bx + ts * 0.56, by + ts * 0.08); ctx.lineTo(bx + ts * 0.64, by - ts * 0.04); ctx.lineTo(bx + ts * 0.7, by + ts * 0.14);
