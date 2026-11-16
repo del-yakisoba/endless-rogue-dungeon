@@ -174,7 +174,9 @@ function enterFloor() {
   const count = Math.min(9, ENEMY_BASE + Math.floor((floor - 1) / 3));
   for (let i = 0; i < count; i++) {
     const p = randomInRoom(others[i % others.length]);
-    if (p) enemies.push(spawnEnemy(p));
+    if (!p) continue;
+    const e = spawnEnemy(p); enemies.push(e);
+    if (e.pack) spawnPack(e, i % 3 === 2 ? 2 : 1);                  // 狼の群れ：仲間を1〜2匹すぐ隣に（乱数は使わない。たいてい1匹）
   }
   // アイテム（敵の後に決めるので、既存シードのマップと敵は変わらない）
   const pool = itemPool(floor);
@@ -224,14 +226,29 @@ function stairsSpot(i) {
   return cand.length ? cand[grnd(0, cand.length - 1)] : randomInRoom(i);
 }
 
-function spawnEnemy(pos) {
-  const pool = ENEMY_TYPES.filter(t => t.from <= floor).slice(-3);
-  const t = pool[grnd(0, pool.length - 1)];
+// 出る敵を1種選ぶ（乱数は1回だけ使う）
+function pickEnemyType() {
+  const tb = enemyTable(floor);
+  if (!tb) { const pool = ENEMY_TYPES.filter(t => t.from <= floor).slice(-3); return pool[grnd(0, pool.length - 1)]; } // 草原
+  let roll = grnd(0, tb.pool.reduce((a, [, w]) => a + w, 0) - 1);
+  for (const [id, w] of tb.pool) { if ((roll -= w) < 0) return enemyType(id); }
+  return enemyType(tb.pool[0][0]);
+}
+function spawnEnemy(pos, t = pickEnemyType()) {
   const hp = Math.round(t.hp * (1 + HP_SCALE * (floor - 1)));
   const atk = Math.round(t.atk * (1 + ATK_SCALE * (floor - 1)));
-  const e = { ...t, ...pos, hp, maxHp: hp, atk, tx: null, ty: null, eq: {}, bag: [], chase: 0 };
+  const e = { ...t, ...pos, hp, maxHp: hp, atk, tx: null, ty: null, eq: {}, bag: [], chase: 0, dormant: !!t.mimic };
   if (t.start && bagRand() < t.start[1]) e.bag.push(makeItem(t.start[0], (a, b) => a + Math.floor(bagRand() * (b - a + 1))));
   return giveEnemyGauge(e);                                          // 技に使うST・MP（etech.js）
+}
+
+function spawnPack(lead, n) {
+  for (const [dx, dy] of DIRS) {
+    if (n <= 0) return;
+    const x = lead.x + dx, y = lead.y + dy;
+    if (!plainFloor(x, y) || occupied(x, y) || (x === stairs.x && y === stairs.y)) continue;
+    enemies.push(spawnEnemy({ x, y }, enemyType(lead.id))); n--;
+  }
 }
 
 // 敵の湧き：見えない部屋の空いている床に1体
@@ -254,7 +271,8 @@ function respawnTick() {
 
 // ===== ボス階 =====
 function makeBoss(x, y) {
-  const t = ENEMY_TYPES.filter(t => t.from <= floor).slice(-1)[0];
+  const tb = enemyTable(floor);                                      // 森林より先はバイオームごとに決まったボス
+  const t = tb ? enemyType(tb.boss) : ENEMY_TYPES.filter(t => t.from <= floor).slice(-1)[0];
   const hp = Math.max(1, Math.round(t.hp * (1 + HP_SCALE * (floor - 1)) * BOSS.hp) - BOSS.hpCut);
   const atk = Math.round(t.atk * (1 + ATK_SCALE * (floor - 1)) * BOSS.atk);
   return { ...t, name: `${t.name}の主`, x, y, hp, maxHp: hp, atk, def: t.def + BOSS.def, hit: BOSS.hit,

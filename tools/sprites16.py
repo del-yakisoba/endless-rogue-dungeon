@@ -75,6 +75,10 @@ BOOT = ["", "", "", "", "", ".....ab...ab....", ".....ab...ab....", ".....ab...a
 SCROLL = ["", "", "", "...bbbbbbbbbb...", "...baaaaaaaab...", "....aaaaaaaa....", "....arrrrrra....", "....aaaaaaaa....",
           "....arrrrraa....", "....aaaaaaaa....", "...baaaaaaaab...", "...bbbbbbbbbb..."]
 
+TREE = ["", ".....aaaa.......", "...aaaaaabb.....", "..aaaaabbbbb....", "..aaabbbbbbbc...", ".aaabbbbbbbbcc..",
+        ".aabbbbbbbbccc..", "..abbbbbbbccc...", "...bbcccccccc..."]
+TREE_PAL = {'a': LEAF[0], 'b': LEAF[1], 'c': LEAF[2], 'd': (140, 92, 58), 'e': (98, 60, 40), 'k': K}
+
 SPRITES = [
     # 敵
     ('slime',  kenney(108)),
@@ -138,6 +142,20 @@ SPRITES = [
     ('sbody',  art(BODY, pal(HARD))), ('mbody',  art(BODY, pal(MITHRIL))), ('abody',  art(BODY, pal(ADAMAN))),
     ('slegs',  art(LEGS, pal(HARD))), ('mlegs',  art(LEGS, pal(MITHRIL))), ('alegs',  art(LEGS, pal(ADAMAN))),
     ('sboots', art(BOOT, pal(HARD))), ('mboots', art(BOOT, pal(MITHRIL))), ('aboots', art(BOOT, pal(ADAMAN))),
+    # 森林・沼地の敵（仮の絵）。番号を変えないよう末尾に足す
+    ('wolf',   art(["", "", "", "....a.a.........", "....aaaa......b.", "...ayaab.....bb.", "..kaaaabbbbbbb..", "...aaabbbbbbbb..",
+                    "....aabbbbbbbb..", ".....bbbbbbbbb..", ".....bc.b..b.cb.", ".....b..b..b..b.", "....cc.cc.cc.cc."],
+                   {'a': (206, 212, 222), 'b': (138, 148, 164), 'c': (88, 96, 112), 'y': (255, 214, 64), 'k': K})),
+    ('tree',   art(TREE + ["......dddd......", "......dddd......", "......dede......", ".....ddddddd...."], TREE_PAL)),
+    ('treant', art(TREE + ["..d..ddddddd.d..", "..dd.dyddydd.d..", "...ddddddddddd..", "......dkkkd.....", ".....dd...dd...."], {**TREE_PAL, 'y': (255, 214, 64)})),
+    ('archer', kenney(112, {(37, 149, 106): (118, 74, 42), (67, 225, 179): (176, 118, 62)})),   # ゴブリンの緑の服を茶色のフードに
+    ('frog',   art(["", "", "", "", "....aa....aa....", "...awka..awka...", "...aaaaaaaaaa...", "..aaaaaaaaaaaa..",
+                    "..aabbbbbbbbaa..", "..aaccccccccaa..", "..aaccccccccaa..", ".aa.aaaaaaaa.aa.", ".aaa........aaa."],
+                   {'a': (150, 92, 204), 'b': (84, 44, 120), 'c': (246, 206, 86), 'w': (250, 250, 250), 'k': K})),
+    ('leech',  art(["", "", "", "", "", "", "", "...........aaa..", "...aaaaa..aabba.", "..abbbbbaabkkba.", ".abbbbbbbbbbbba.",
+                    ".acbcbcbcbcbcba.", "..aaaaaaaaaaaa.."],
+                   {'a': (178, 86, 74), 'b': (128, 52, 50), 'c': (86, 32, 36), 'k': K})),
+    ('ghost',  kenney(121, {(192, 203, 220): (190, 232, 202), (139, 155, 180): (112, 172, 138)})),   # 白い幽霊を沼の緑に
 ]
 
 def main():

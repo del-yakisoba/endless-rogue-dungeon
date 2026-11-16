@@ -64,7 +64,7 @@ const cv = document.getElementById('cv');
 let ctx = cv.getContext('2d');   // 縁取りした絵を作る間だけ一時的に別のキャンバスへ向ける（outlinedSprite）
 const css = getComputedStyle(document.documentElement);
 const C = k => css.getPropertyValue(k).trim();
-const COL = { floor: C('--floor'), cor: C('--floor-cor'), wall: C('--wall'), edge: C('--wall-edge'), accent: C('--accent'), slime: C('--slime'), bat: C('--e-bat'), goblin: C('--e-goblin'), skel: C('--e-skel'), golem: C('--e-golem'), herb: C('--i-herb'), potion: C('--i-potion'), scroll: C('--i-scroll'), staff: C('--i-staff'), weapon: C('--i-weapon'), shield: C('--i-shield'), leather: C('--i-leather'), iron: C('--i-iron'), steel: C('--i-steel'), mithril: C('--i-mithril'), adaman: C('--i-adaman'), acc: C('--i-acc'), book: C('--i-book'), heal: C('--heal'), aim: C('--aim'), fg: C('--fg'), hp: C('--hp'), warn: C('--warn'), muted: C('--muted') };
+const COL = { floor: C('--floor'), cor: C('--floor-cor'), wall: C('--wall'), edge: C('--wall-edge'), accent: C('--accent'), slime: C('--slime'), bat: C('--e-bat'), goblin: C('--e-goblin'), skel: C('--e-skel'), golem: C('--e-golem'), wolf: C('--e-wolf'), treant: C('--e-treant'), archer: C('--e-archer'), frog: C('--e-frog'), leech: C('--e-leech'), ghost: C('--e-ghost'), herb: C('--i-herb'), potion: C('--i-potion'), scroll: C('--i-scroll'), staff: C('--i-staff'), weapon: C('--i-weapon'), shield: C('--i-shield'), leather: C('--i-leather'), iron: C('--i-iron'), steel: C('--i-steel'), mithril: C('--i-mithril'), adaman: C('--i-adaman'), acc: C('--i-acc'), book: C('--i-book'), heal: C('--heal'), aim: C('--aim'), fg: C('--fg'), hp: C('--hp'), warn: C('--warn'), muted: C('--muted') };
 
 // 主人公の画像（tools/hero_sprite.py で作る）。読み込めたら描き直す
 const heroImg = new Image();
@@ -167,7 +167,9 @@ function draw() {
       if (p >= 1) e.lunge = 0;
       else { const k = Math.sin(Math.min(1, p) * Math.PI) * 0.38; ex += Math.round(Math.sign(player.x - e.x) * ts * k); ey += Math.round(Math.sign(player.y - e.y) * ts * k); }
     }
-    groundShadow(ex, ey, ts, 0.32);
+    if (e.dormant) { groundShadow(ex, ey, ts, 0.32); drawSprite16('tree', ex, ey, ts); continue; }   // 木に化けた木の精：ただの木に見える
+    const ghostly = e.phase && inWall(e);                                // 壁の中の亡霊は透けて見える
+    if (ghostly) ctx.globalAlpha = 0.45; else groundShadow(ex, ey, ts, 0.32);
     if (!drawSprite16(e.id, ex, ey, ts)) {                               // ドット絵があればそれを、なければ図形の仮絵（縁取りつき）
       const esp = outlinedSprite(`e|${e.id}|${ts}`, ts, g, () => drawEnemy(e, 0, 0, ts, g));
       ctx.drawImage(esp, ex - esp.pad, ey - esp.pad);
@@ -188,6 +190,7 @@ function draw() {
       ctx.fillStyle = COL.wall; ctx.fillRect(bx, bby, bw, g * 3);
       ctx.fillStyle = COL.hp; ctx.fillRect(bx, bby, bw * e.hp / e.maxHp, g * 3);
     }
+    ctx.globalAlpha = 1;
   }
 
   // 自動移動の目的地
@@ -206,7 +209,7 @@ function draw() {
       tiles.forEach(([x, y], n) => {
         ctx.globalAlpha = sel ? 0.55 : 0.14;
         ctx.fillRect(ox + x * ts + g, oy + y * ts + g, ts - g * 2, ts - g * 2);
-        if (sel && n === tiles.length - 1 && enemyAt(x, y)) { // 当たる敵を枠で強調
+        if (sel && n === tiles.length - 1 && enemyAt(x, y) && !enemyAt(x, y).dormant) { // 当たる敵を枠で強調
           ctx.globalAlpha = 1; ctx.strokeStyle = COL.aim; ctx.lineWidth = g * 3;
           ctx.strokeRect(ox + x * ts + g * 1.5, oy + y * ts + g * 1.5, ts - g * 3, ts - g * 3);
         }
@@ -445,7 +448,7 @@ function drawMinimap(cw) {
   if (seen.has(idx(stairs.x, stairs.y)) || has('c_ex5b')) { ctx.fillStyle = COL.fg; ctx.fillRect(mx + stairs.x * s - s / 2, my + stairs.y * s - s / 2, s * 2, s * 2); } // 近道
   for (const it of items) if (seen.has(idx(it.x, it.y)) || has('c_ex1')) { ctx.fillStyle = COL.heal; ctx.fillRect(mx + it.x * s, my + it.y * s, s, s); } // 地図読み
   const sense = 3 * R('c_ex4');                                                   // 気配察知
-  for (const e of enemies) if (seenBy(e) || (sense && cheb(e.x, e.y, player.x, player.y) <= sense)) { ctx.fillStyle = COL[e.id]; ctx.fillRect(mx + e.x * s, my + e.y * s, s, s); }
+  for (const e of enemies) if (!e.dormant) if (seenBy(e) || (sense && cheb(e.x, e.y, player.x, player.y) <= sense)) { ctx.fillStyle = COL[e.id]; ctx.fillRect(mx + e.x * s, my + e.y * s, s, s); }
   drawRescueMini(mx, my, s);
   ctx.fillStyle = COL.accent; ctx.fillRect(mx + player.x * s - s / 2, my + player.y * s - s / 2, s * 2, s * 2);
 }
