@@ -54,25 +54,36 @@ atkBtn.addEventListener('contextmenu', e => e.preventDefault());
 // タップ＝向いている方向に出す / 少し長押し＝効果範囲を表示 / 指をずらして離す＝その方向に出す
 // 方向のない技（回転斬り・衝撃波）はタップで即発動
 let techBarSig = '', tbHold = null;
+// 並び：覚えた技 → 属性魔法。5つまでなら全部並べ、入りきらないときは魔法を1枠にして横の「⇄」で切り替える（ターンは使わない）
+const TECHBAR_MAX = 5;
 function renderTechBar() {
   if (!player) return;
   const bar = document.getElementById('techBar');
-  const spell = currentSpell();                                        // 右端の魔法（spells.js）
-  const list = [...player.techs, ...(spell ? [spell] : [])];
-  const sig = list.map(id => id + (canPay(TECHS[id]) ? 1 : 0) + TECHS[id].cost).join(',') + (tbHold ? '|' + tbHold.id : '');
+  const spells = learnedSpells(), techs = player.techs.slice();          // spells.js
+  const fit = techs.length + spells.length <= TECHBAR_MAX;
+  const list = fit ? [...techs, ...spells] : [...techs, currentSpell()];
+  const swap = !fit;
+  const sig = list.map(id => id + (canPay(TECHS[id]) ? 1 : 0) + TECHS[id].cost).join(',') + (tbHold ? '|' + tbHold.id : '') + (swap ? '|swap' : '');
   if (sig === techBarSig) return;
   techBarSig = sig;
+  const empties = Math.max(0, TECH_MAX - list.length);                 // 何も覚えていない枠は点線で見せる（4枠まで）
   let html = '';
-  const slots = TECH_MAX + (spell ? 1 : 0);                            // 魔法は技の4枠とは別に右端
-  bar.style.gridTemplateColumns = `repeat(${slots}, 1fr)`;
-  for (let k = 0; k < slots; k++) {
-    const id = k < TECH_MAX ? player.techs[k] : spell;
-    if (!id) { html += '<span class="tb-empty"></span>'; continue; }
+  for (const id of list) {
     const t = TECHS[id];
     html += `<button type="button" data-tb="${id}" class="${t.kind === 'magic' ? 'mag' : ''}${tbHold && tbHold.id === id ? ' aiming' : ''}" ${canPay(t) ? '' : 'disabled'}>${t.name}<small>${GAUGES[techGauge(t)].short}${t.cost}</small></button>`;
   }
+  for (let k = 0; k < empties; k++) html += '<span class="tb-empty"></span>';
+  if (swap) html += `<button type="button" class="tb-swap" data-swap="1" aria-label="魔法を切り替える">⇄<small>${spells.indexOf(currentSpell()) + 1}/${spells.length}</small></button>`;
+  bar.style.gridTemplateColumns = `repeat(${list.length + empties}, 1fr)${swap ? ' 2.2em' : ''}`;
   bar.innerHTML = html;
 }
+// 魔法の切り替え（入りきらないとき）：次の魔法を出す
+document.getElementById('techBar').addEventListener('click', e => {
+  if (!e.target.closest('[data-swap]') || dead || paused || enemyBusy) return;
+  const l = learnedSpells(); if (l.length < 2) return;
+  player.spell = l[(l.indexOf(currentSpell()) + 1) % l.length];
+  techBarSig = ''; renderTechBar();
+});
 function tbEnd(keepPreview) {
   if (!tbHold) return;
   clearTimeout(tbHold.t);

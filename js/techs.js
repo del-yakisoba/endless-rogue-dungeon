@@ -95,9 +95,11 @@ function renderTechPanel() {
   const card = (id, attr, dis) => { const t = TECHS[id]; return `<button type="button" ${attr}="${id}" ${dis ? 'disabled' : ''}><span>${t.name}${techBoost(id) > 1 ? ` +${Math.round((techBoost(id) - 1) * 100)}%` : ''}<em>${GAUGES[techGauge(t)].short} ${t.cost}</em></span><small>${t.desc}</small></button>`; };
   document.getElementById('techTitle').textContent = '技';
   let html = '';
-  for (let k = 0; k < TECH_MAX; k++) { const id = player.techs[k]; html += id ? card(id, 'data-tech', !canPay(TECHS[id])) : '<div class="empty">空き（技の書で覚える）</div>'; }
   const ls = learnedSpells();                                                     // 属性魔法（使うと技ボタンの右端に出る）
-  if (ls.length) html += `<div class="empty" style="grid-column:1/-1;border:none">属性魔法（使った魔法が技ボタンの右端に出る）</div>` + ls.map(id => card(id, 'data-tech', !canPay(TECHS[id]))).join('');
+  if (ls.length) html += `<div class="empty" style="grid-column:1/-1;border:none">属性魔法</div>` + ls.map(id => card(id, 'data-tech', !canPay(TECHS[id]))).join('');
+  if (ls.length) html += `<div class="empty" style="grid-column:1/-1;border:none">技</div>`;
+  html += player.techs.map(id => card(id, 'data-tech', !canPay(TECHS[id]))).join('');
+  for (let k = player.techs.length; k < TECH_MAX; k++) html += '<div class="empty">空き（技の書で覚える）</div>';
   const acts = Object.keys(ACTIVE_SKILLS).filter(has);                            // 手動で発動するスキル（status.js）
   for (const id of acts) { const a = ACTIVE_SKILLS[id], cd = (player.cd || {})[id] || 0; html += `<button type="button" data-active="${id}" ${cd > 0 ? 'disabled' : ''} class="activebtn"><span>${a.name}<em>${cd > 0 ? `あと${cd}ターン` : 'スキル'}</em></span><small>${a.desc}（クールタイム${a.cd()}ターン）</small></button>`; }
   document.getElementById('techGrid').innerHTML = html;
