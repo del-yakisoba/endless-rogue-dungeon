@@ -17,7 +17,9 @@ const SPELLS = {
   wood:    { tree: 'e_wo1', name: '茨',         mp: 10,               aim: true,  col: '#7cc35a', desc: '最初の敵に0.7倍、20%吸収、20%で足止め（射程5マス）' },
 };
 const SPELL_IDS = Object.keys(SPELLS);
-const SPELL_MAX = 4;                                                       // 覚えられる魔法は4つまで（技と同じ。忘れられない）
+// 魔法は技と同じ4つの枠を使う（技と魔法を合わせて4つまで。忘れられない）
+const slotsUsed = () => player.techs.length + learnedSpells().length;
+const slotsFull = () => slotsUsed() >= TECH_MAX;
 // ・MPあたりの火力はおおむねそろえる（基本×倍率÷MP ≒ 0.1）。火球・氷・茨は追加効果、水流・旋風は複数に当たるぶん低め
 for (const id of SPELL_IDS) {
   const sp = SPELLS[id];

@@ -74,7 +74,7 @@ function makeItem(typeId, rng) {
     it.tech = TECH_IDS[rng(0, TECH_IDS.length - 1)];
     const tt = TECHS[it.tech];
     it.name = `技の書：${tt.name}`;
-    it.desc = `読むと技「${tt.name}」を覚える。もう覚えていれば威力+10%（技の書での強化は5回まで）。${tt.desc}（コスト${tt.cost}）。覚えられる技は4つまで（忘れることはできない）。`;
+    it.desc = `読むと技「${tt.name}」を覚える。もう覚えていれば威力+10%（技の書での強化は5回まで）。${tt.desc}（コスト${tt.cost}）。覚えられるのは技と魔法を合わせて4つまで（忘れることはできない）。`;
   }
   if (t.slot) {
     const [lo, hi] = bonusRange(floor);
@@ -142,7 +142,7 @@ function useItem(i) {
       if (n >= BOOK_BOOST_MAX) { consumed = false; addLog(`「${tt.name}」は技の書でこれ以上強化できない。`); }
       else { player.techBook[it.tech] = n + 1; addLog(`技の書を読んだ。「${tt.name}」の威力が上がった！（+${Math.round((techBoost(it.tech) - 1) * 100)}%）`); }
     }
-    else if (player.techs.length >= TECH_MAX) { consumed = false; addLog(`技はもう${TECH_MAX}つ覚えている。これ以上は覚えられない。`); }
+    else if (slotsFull()) { consumed = false; addLog(`技と魔法をもう${TECH_MAX}つ覚えている。これ以上は覚えられない。`); }
     else { player.techs.push(it.tech); addLog(`技の書を読んだ。技「${tt.name}」を覚えた！`); }
   } else if (it.id === 'herb') {
     if (player.hp >= player.maxHp) { player.maxHp++; player.hp++; addLog('薬草を飲んだ。最大HPが1上がった。'); }
