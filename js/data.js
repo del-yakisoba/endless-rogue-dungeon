@@ -393,7 +393,7 @@ const bonusRange = f => [-1, 1 + Math.min(2, Math.floor(f / 6))];
 // 技の書は序盤ほど出やすい（B1〜10F：12、B11〜25F：7、それより深い：3）。最初の技を早めに手に入れられるように
 const bookWeight = f => f <= 10 ? 12 : f <= 25 ? 7 : 3;
 const itemPool = f => ITEM_TYPES.filter(t => (t.from || 1) <= f && (t.to || Infinity) >= f).map(t => t.id === 'book' ? { ...t, w: bookWeight(f) } : t);
-const itemsPerFloor = f => Math.min(7, 3 + Math.floor(f / 4));
+const itemsPerFloor = f => Math.min(7, 5 + Math.floor(f / 6));   // 序盤から5個（B6Fで6個、B12F以降7個）
 const PLAYER_HIT = 0.95;
 // 仮のレベルアップ（手順5で本格的な成長システムに置き換える）
 const LV_UP = { hp: 4, atk: 1, st: 3, mp: 3 }; // レベルアップごとの自動上昇。さらにスキルポイント1
