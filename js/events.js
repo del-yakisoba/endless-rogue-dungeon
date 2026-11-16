@@ -10,13 +10,13 @@
 const SPECIAL_FROM = 5, SPECIAL_CHANCE = 0.02;
 const SPECIALS = {
   demon: { name: '魔神の力',     col: '#ff5a5a', tint: [170, 20, 30, 0.30], sfx: 'omen',
-           intro: '空気が重い……魔神の力がこのフロアに満ちている！', desc: '敵のHP1.5倍・攻撃1.3倍。経験値とゴールドは2倍' },
+           intro: 'このフロアは魔神の魔力に満ちている……', desc: '敵のHP1.5倍・攻撃1.3倍。経験値とゴールドは2倍' },
   dark:  { name: '暗闇のフロア', col: '#a8aed0', tint: [0, 0, 12, 0.45], sfx: 'omen',
-           intro: '辺りが深い闇に包まれている。部屋の中でも周りしか見えない。', desc: '部屋でも周囲2マスしか見えない。アイテムが多い' },
+           intro: 'このフロアは闇が深いようだ……', desc: '部屋でも周囲2マスしか見えない。アイテムが多い' },
   gold:  { name: '黄金のフロア', col: '#ffd36b', tint: [255, 200, 60, 0.16], sfx: 'coin',
-           intro: '床のあちこちが金色に光っている！', desc: 'ゴールドの山が多く、敵は必ずゴールドを落とす（2倍）' },
+           intro: 'このフロアは黄金の輝きに包まれている……', desc: 'ゴールドの山が多く、敵は必ずゴールドを落とす（2倍）' },
   quiet: { name: '静寂のフロア', col: '#8fd0ff', tint: [60, 120, 200, 0.18], sfx: 'omen',
-           intro: 'しんと静まり返っている。魔物たちは眠っているようだ。', desc: '敵は眠っていて、新しく湧かない' },
+           intro: 'このフロアはしんと静まり返っている……', desc: '敵は眠っていて、新しく湧かない' },
 };
 const DEMON = { hp: 1.5, atk: 1.3, exp: 2, gold: 2 };
 
@@ -135,7 +135,7 @@ function placeTraps() {
 function announceFloorEvent() {
   if (!floorEvent || !floorEvent.special) return;
   const s = SPECIALS[floorEvent.special];
-  addLog(`<span class="log-event" style="color:${s.col}">【${s.name}】${s.intro}</span>`);
+  addLog(`<span class="log-special" style="--c:${s.col}">${s.intro}</span>`);                // 特別な通知ログ（枠つき）
   eventBanner(s.name, s.col); sfx(s.sfx);
 }
 const floorEventLine = () => floorEvent && floorEvent.special ? `<br><span style="color:${SPECIALS[floorEvent.special].col}">${SPECIALS[floorEvent.special].name}</span>：${SPECIALS[floorEvent.special].desc}` : '';
