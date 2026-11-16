@@ -30,7 +30,7 @@ const wantsGear = (e, it) => canWear(e, it) && (!e.eq[it.slot] || eqPow(it) > eq
 const wantsBag = (e, it) => !!e.uses && e.uses.includes(it.id) && e.bag.length < e.bagMax && !(it.charges === 0);
 const wantsItem = (e, it) => wantsGear(e, it) || wantsBag(e, it);
 function eAtk(e) {
-  let m = 1 - 0.05 * (e.weak || 0);                                   // 弱体（杖が当たった敵、その階の間）
+  let m = 1 - 0.05 * (e.weak || 0);                                   // 弱体（雷が当たった敵、その階の間）
   if (seenBy(e)) m -= 0.04 * R('w_int4');                             // 王者の風格
   return Math.max(1, Math.round((e.atk + eqPow(e.eq.weapon)) * Math.max(0.2, m)));
 }
@@ -84,8 +84,7 @@ function enemyHeal(e) {
 }
 // 敵が今、雷をプレイヤーに当てられる位置にいるか（予知の表示にも使う）
 function canZapPlayer(e) {
-  const st = (e.bag || []).find(it => it.id === 'thunder' && it.charges > 0);
-  if (!st || !seenBy(e) || turn + 1 < (e.zapAt || 0)) return false;   // 次の敵の番に振れるか
+  if (!e.zapper || (e.mp || 0) < ENEMY_ZAP_MP || !seenBy(e) || turn + 1 < (e.zapAt || 0)) return false;   // 次の敵の番に撃てるか
   const ddx = player.x - e.x, ddy = player.y - e.y, dist = cheb(e.x, e.y, player.x, player.y);
   if (dist < 2 || dist > 10 || !(ddx === 0 || ddy === 0 || Math.abs(ddx) === Math.abs(ddy))) return false;
   const sx = Math.sign(ddx), sy = Math.sign(ddy);
@@ -98,12 +97,12 @@ function canZapPlayer(e) {
   }
   return false;
 }
-const ENEMY_ZAP_CD = 1;   // 敵が雷を振ったあと、次に振れるまで休むターン数
-// 雷の杖：プレイヤーと一直線（縦・横・斜め）に並び、間に障害物がなく、2〜10マス離れていれば振る
+const ENEMY_ZAP_CD = 1;   // 敵が雷を撃ったあと、次に撃てるまで休むターン数
+const ENEMY_ZAP_MP = 3;   // 敵の雷の消費MP（敵のMPは自然回復しない）
+// 雷の魔法（骸骨兵の一部）：プレイヤーと一直線（縦・横・斜め）に並び、間に障害物がなく、2〜10マス離れていれば撃つ
 function enemyZap(e) {
-  const st = e.bag.find(it => it.id === 'thunder' && it.charges > 0);
-  if (turn < (e.zapAt || 0)) return false;                          // 振った次のターンは振らない（連発で一気に削られないように）
-  if (!st || !seenBy(e)) return false;
+  if (turn < (e.zapAt || 0)) return false;                          // 撃った次のターンは撃たない（連発で一気に削られないように）
+  if (!e.zapper || (e.mp || 0) < ENEMY_ZAP_MP || !seenBy(e)) return false;
   const ddx = player.x - e.x, ddy = player.y - e.y, dist = cheb(e.x, e.y, player.x, player.y);
   if (dist < 2 || dist > 10 || !(ddx === 0 || ddy === 0 || Math.abs(ddx) === Math.abs(ddy))) return false;
   const sx = Math.sign(ddx), sy = Math.sign(ddy);
@@ -114,12 +113,11 @@ function enemyZap(e) {
     if (x === player.x && y === player.y) break;
     if (enemyAt(x, y)) return false;
   }
-  st.charges--; e.zapAt = turn + 1 + ENEMY_ZAP_CD;
-  if (st.charges <= 0) e.bag.splice(e.bag.indexOf(st), 1);         // 使い切った杖はなくなる
+  e.mp -= ENEMY_ZAP_MP; e.zapAt = turn + 1 + ENEMY_ZAP_CD;
   if (player.eq.anklet && Math.random() < accVal('anklet') * 0.05) {
-    addLog(`${e.name}は雷の杖を振った！　ひらりとかわした。`); sfx('miss'); popup(player.x, player.y, 'MISS', COL.heal); wear('anklet');
+    addLog(`${e.name}は雷を放った！　ひらりとかわした。`); sfx('miss'); popup(player.x, player.y, 'MISS', COL.heal); wear('anklet');
   } else if (dodgeBySkill()) {
-    addLog(`${e.name}は雷の杖を振った！　見切った。`); sfx('miss'); popup(player.x, player.y, 'MISS', COL.heal);
+    addLog(`${e.name}は雷を放った！　見切った。`); sfx('miss'); popup(player.x, player.y, 'MISS', COL.heal);
   } else if (chance(0.1 * R('m_gd5a'))) {                                       // 鏡の守り
     const d = Math.floor((18 + floor * 2) / 2);
     e.hp -= d; popup(e.x, e.y, d, COL.aim);
@@ -127,7 +125,7 @@ function enemyZap(e) {
   } else {
     const d = reduceDamage(Math.floor((18 + floor * 2) / 2));
     popup(player.x, player.y, d, COL.aim); fxZap(player);
-    addLog(`${e.name}は雷の杖を振った！　雷が落ちて${d}のダメージを受けた。`);
+    addLog(`${e.name}は雷を放った！　雷が落ちて${d}のダメージを受けた。`);
     hurtPlayer(d);
   }
   interrupt = true;

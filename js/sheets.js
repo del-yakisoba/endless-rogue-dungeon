@@ -55,7 +55,7 @@ function renderInv() {
 
 // ===== スキルツリーのルール =====
 let skillBranch = 0;
-const branches = () => [...SKILLS.warrior, ...SKILLS.mage, ...SKILLS.common]; // どのキャラでも全系統を取れる
+const branches = () => [...SKILLS.warrior, ...SKILLS.mage, ...SKILLS.element, ...SKILLS.common]; // どのキャラでも全系統を取れる
 const findNode = id => { for (const b of branches()) { const n = b.nodes.find(n => n.id === id); if (n) return { b, n }; } return null; };
 const spentIn = b => b.nodes.reduce((a, n) => a + R(n.id) * (R(n.id) + 1) / 2, 0);        // 系統に使ったSP（ランクkまでの合計＝1+2+…+k）
 // 上の段を1つ以上取っていること（上の段が全部「準備中」のときは免除）
@@ -69,6 +69,7 @@ function nodeState(b, n) {
   if (sib && has(sib.id)) return 'blocked';
   if (R(n.id) >= n.max) return 'max';
   if (!tierOpen(b, n.tier)) return 'locked';
+  if (n.tier === 1 && !R(n.id) && SPELL_IDS.some(id => SPELLS[id].tree === n.id) && slotsFull()) return 'full';   // 技と魔法で4つまで（spells.js）
   return 'ready';
 }
 const canLearn = (b, n) => nodeState(b, n) === 'ready' && player.sp >= nextCost(n);
@@ -76,15 +77,17 @@ const branchCan = b => b.nodes.some(n => canLearn(b, n));
 
 // ===== スキル画面：系統タブ（キャラ専用の段・共通の段）と、選んだ系統の段の一覧 =====
 function renderSkills() {
-  const bs = branches(), nW = SKILLS.warrior.length, nM = SKILLS.mage.length;
+  const bs = branches(), nW = SKILLS.warrior.length, nM = SKILLS.mage.length, nE = SKILLS.element.length, oE = nW + nM;
   if (skillBranch >= bs.length) skillBranch = 0;
   document.getElementById('skillSp').textContent = player.sp;
-  document.getElementById('skillPassive').textContent = 'どの系統も取れる。段は系統に使ったSPの合計で開く';
+  document.getElementById('skillPassive').textContent = 'どの系統も取れる。段は系統に使ったSPの合計で開く。魔法は技と同じ4つの枠を使う';
   const tab = (b, k) => `<button type="button" data-branch="${k}" class="${branchCan(b) ? 'can' : ''}" aria-pressed="${k === skillBranch}">${b.name}<small>使用${spentIn(b)}</small></button>`;
   document.getElementById('skillTabs').innerHTML =
     `<div class="skill-tabrow own"><span>戦士系</span>${bs.slice(0, nW).map((b, k) => tab(b, k)).join('')}</div>` +
-    `<div class="skill-tabrow own"><span>魔法系</span>${bs.slice(nW, nW + nM).map((b, k) => tab(b, k + nW)).join('')}</div>` +
-    `<div class="skill-tabrow common"><span>共通</span>${bs.slice(nW + nM).map((b, k) => tab(b, k + nW + nM)).join('')}</div>`;
+    `<div class="skill-tabrow own"><span>魔法系</span>${bs.slice(nW, oE).map((b, k) => tab(b, k + nW)).join('')}</div>` +
+    `<div class="skill-tabrow elem"><span>属性</span>${bs.slice(oE, oE + 4).map((b, k) => tab(b, k + oE)).join('')}</div>` +       // 属性魔法は2列（4＋3）
+    `<div class="skill-tabrow elem"><span></span>${bs.slice(oE + 4, oE + nE).map((b, k) => tab(b, k + oE + 4)).join('')}</div>` +
+    `<div class="skill-tabrow common"><span>共通</span>${bs.slice(oE + nE).map((b, k) => tab(b, k + oE + nE)).join('')}</div>`;
   const b = bs[skillBranch], spent = spentIn(b);
   const nextTier = [2, 3, 4, 5].find(t => spent < TIER_SP[t - 1]);
   document.getElementById('skillBranchInfo').textContent =
@@ -103,7 +106,7 @@ function renderSkills() {
       if (st === 'wip') right = '<span class="state">準備中</span>';
       else if (st === 'blocked') right = `<span class="state">${sibling(b, n).name}を選択</span>`;
       else if (st === 'max') right = '<span class="state">最大</span>';
-      else if (st === 'full') right = '<span class="state">技の枠がいっぱい</span>';
+      else if (st === 'full') right = '<span class="state">技・魔法の枠がいっぱい</span>';
       else if (st === 'locked') right = '<span class="state">未開放</span>';
       else right = `<button type="button" data-learn="${n.id}" ${player.sp >= cost ? '' : 'disabled'}>${r ? '強化' : '習得'}（${cost}SP）</button>`;
       const cls = r ? 'learned' : st === 'ready' ? 'ready' : 'locked';
@@ -119,7 +122,6 @@ function learnSkill(id) {
   const cost = nextCost(n);
   player.sp -= cost; player.skills.set(id, R(id) + 1);
   if (id === 'c_sv1') { player.maxHp += 4; player.hp += 4; }                // 頑健
-  if (id === 'm_th2') player.inv.forEach(boostStaff);                       // 充填：持っている杖にも
   if (id === 'w_def4' || id === 'm_tm4') player.guts++;                    // 不屈・延命：今の階から使える
   if (id === 'm_gd3b') player.barrier++;                                   // 障壁
   addLog(R(id) === 1 ? `スキル「${n.name}」を習得した。` : `スキル「${n.name}」をランク${R(id)}に強化した。`);
@@ -175,10 +177,8 @@ function endTurn(moved) {
     player.hp = Math.min(player.maxHp, player.hp + 1 + R('c_sv2'));               // 自然治癒
     if (player.eq.pendant) { player.hp = Math.min(player.maxHp, player.hp + accVal('pendant')); wear('pendant'); } // 癒しのペンダント
   }
-  if (has('m_mp5b')) {                                                            // 秘術：回数0の杖が少しずつ戻る
-    const every = Math.max(3, 15 - 2 * (R('m_mp5b') - 1));
-    for (const st of player.inv) if (st.charges === 0) { st.arcane = (st.arcane || 0) + 1; if (st.arcane >= every) { st.charges = 1; st.arcane = 0; addLog(`秘術！ ${st.name}の回数が1戻った。`); } }
-  }
+  if (turn % Math.max(2, MP_REGEN_TURNS - R('m_mp5b')) === 0 && player.mp < player.maxMp) player.mp++;   // 魔力の自然回復（秘術で早くなる）
+  if (turn % ST_REGEN_TURNS === 0 && player.st < player.maxSt) player.st++;                                // スタミナの自然回復
   if (!skipEnemyTurn && player.hp <= player.maxHp * 0.5 && chance(0.1 * R('w_fur5a'))) { skipEnemyTurn = true; addLog('鬼神！　もう一度動ける。'); } // 鬼神
   computeVis();
   bossRoomCheck();

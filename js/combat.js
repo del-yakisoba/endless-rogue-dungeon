@@ -114,7 +114,7 @@ function gainExp(n) {
   player.exp += n;
   while (player.exp >= expToNext(player.lv)) {
     player.exp -= expToNext(player.lv);
-    player.lv++; player.maxHp += LV_UP.hp; player.hp += LV_UP.hp; player.atk += LV_UP.atk; player.sp++; player.maxSt++; player.st++; player.maxMp++; player.mp++;
+    player.lv++; player.maxHp += LV_UP.hp; player.hp += LV_UP.hp; player.atk += LV_UP.atk; player.sp++; player.maxSt += LV_UP.st; player.st += LV_UP.st; player.maxMp += LV_UP.mp; player.mp += LV_UP.mp;
     addLog(`レベルが上がった！ Lv${player.lv}　スキルポイントを1獲得。`);
     popup(player.x, player.y, 'LV UP', COL.accent); fxLevelUp();
   }
@@ -127,6 +127,7 @@ function reduceDamage(d) {
   let m = 1 - 0.03 * R('m_gd1');                                                  // 護身
   if (player.hp <= player.maxHp * 0.1) m -= 0.1 * R('c_sv3b');                   // 粘り
   if (player.fortify) { m -= 0.2 * R('w_def5b'); player.fortify = false; }        // 要塞
+  if (player.rockGuard) { m -= 0.15 * player.rockGuard; player.rockGuard = 0; }   // 岩の守り（spells.js）
   if (hasSts(player, 'stone')) m *= 0.5;                                          // 石化中は受けるダメージ半分
   return Math.max(1, Math.round(d * Math.max(0.1, m)));
 }

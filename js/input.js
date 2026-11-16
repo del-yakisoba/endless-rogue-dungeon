@@ -54,19 +54,22 @@ atkBtn.addEventListener('contextmenu', e => e.preventDefault());
 // タップ＝向いている方向に出す / 少し長押し＝効果範囲を表示 / 指をずらして離す＝その方向に出す
 // 方向のない技（回転斬り・衝撃波）はタップで即発動
 let techBarSig = '', tbHold = null;
+// 技ボタンの列：技と魔法で共通の4枠（覚えた技 → 覚えた魔法の順。空きは点線）
 function renderTechBar() {
   if (!player) return;
   const bar = document.getElementById('techBar');
-  const sig = player.techs.map(id => id + (canPay(TECHS[id]) ? 1 : 0)).join(',') + (tbHold ? '|' + tbHold.id : '');
+  const list = [...player.techs, ...learnedSpells()];                 // spells.js
+  const sig = list.map(id => id + (canPay(TECHS[id]) ? 1 : 0) + TECHS[id].cost).join(',') + (tbHold ? '|' + tbHold.id : '');
   if (sig === techBarSig) return;
   techBarSig = sig;
+  const cols = Math.max(TECH_MAX, list.length);                         // 古いデータで5つ以上あっても全部出す
   let html = '';
-  for (let k = 0; k < TECH_MAX; k++) {
-    const id = player.techs[k];
-    if (!id) { html += '<span class="tb-empty"></span>'; continue; }
+  for (const id of list) {
     const t = TECHS[id];
     html += `<button type="button" data-tb="${id}" class="${t.kind === 'magic' ? 'mag' : ''}${tbHold && tbHold.id === id ? ' aiming' : ''}" ${canPay(t) ? '' : 'disabled'}>${t.name}<small>${GAUGES[techGauge(t)].short}${t.cost}</small></button>`;
   }
+  for (let k = list.length; k < cols; k++) html += '<span class="tb-empty"></span>';
+  bar.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
   bar.innerHTML = html;
 }
 function tbEnd(keepPreview) {
@@ -225,7 +228,7 @@ document.getElementById('invUse').addEventListener('click', () => {
   const i = invSel; closeInv();
   if (player.inv[i].aim) { startAim(i); return; } // 方向指定アイテムは、使ったあとに方向を選ぶ
   const bk = player.inv[i];
-  const bookBlocked = bk.id === 'book' && (player.techs.includes(bk.tech) ? ((player.techBook || {})[bk.tech] || 0) >= BOOK_BOOST_MAX : player.techs.length >= TECH_MAX);
+  const bookBlocked = bk.id === 'book' && (player.techs.includes(bk.tech) ? ((player.techBook || {})[bk.tech] || 0) >= BOOK_BOOST_MAX : slotsFull());
   if (bookBlocked) { useItem(i); draw(); return; } // 読めないときはターンを使わない
   useItem(i); endTurn(false); // 使うと1ターン経過
 });

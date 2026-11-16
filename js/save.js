@@ -53,7 +53,9 @@ function applyRunData(d) {
   for (const [id, r] of player.skills) if (!findNode(id)) { refund += r * (r + 1) / 2; player.skills.delete(id); }
   if (refund) { player.sp += refund; setTimeout(() => addLog(`スキルツリーの変更で、${refund}SPを返却した。`), 0); }
   enemies = d.enemies; items = d.items; stairs = d.stairs; seen = new Set(d.seen);
-  floorEvent = d.fev || null; traps = d.traps || [];                    // 特殊フロア・モンスターハウス・罠（events.js）
+  floorEvent = d.fev || null; traps = d.traps || [];
+  migrateThunder();                                                      // 雷の杖をなくす前の中断データ
+  migrateBolt();                                                         // 魔力弾を技の書で覚えていた中断データ                    // 特殊フロア・モンスターハウス・罠（events.js）
   brokenSlots.clear();
   paused = false;
   // ボス階の形が変わった古い中断データは、ボス階の最初からやり直す（プレイヤーの状態はそのまま）
@@ -61,6 +63,30 @@ function applyRunData(d) {
   computeVis();
   document.getElementById('descend').hidden = !(player.x === stairs.x && player.y === stairs.y);
   return true;
+}
+
+// 雷の杖（廃止）を気力の水に置き換える。骸骨兵が持っていた杖は、その骸骨兵が雷を撃てるようにする
+function migrateThunder() {
+  const fix = it => it && it.id === 'thunder' ? Object.assign(makeItem('ether', rnd), it.x != null ? { x: it.x, y: it.y } : {}) : it;
+  if (player.inv.some(it => it.id === 'thunder')) {
+    const eqIdx = {}; for (const k in player.eq) if (player.eq[k]) eqIdx[k] = player.inv.indexOf(player.eq[k]);
+    player.inv = player.inv.map(fix);
+    for (const k in eqIdx) player.eq[k] = player.inv[eqIdx[k]];
+    setTimeout(() => addLog('雷の杖はなくなったので、気力の水に置き換えた。'), 0);
+  }
+  items = items.map(fix);
+  for (const e of enemies) if (e.bag && e.bag.some(it => it.id === 'thunder')) { e.bag = e.bag.filter(it => it.id !== 'thunder'); if (e.id === 'skel') e.zapper = true; }
+}
+
+// 魔力弾はスキル「魔弾」の魔法になった：技として覚えていたら外して魔弾を1ランク（SPは使わない）。魔力弾の技の書は別の技の書に
+function migrateBolt() {
+  if (player.techs.includes('bolt')) {
+    player.techs = player.techs.filter(id => id !== 'bolt');
+    if (!player.skills.get('e_mb1')) player.skills.set('e_mb1', 1);
+    setTimeout(() => addLog('魔力弾はスキル「魔弾」の魔法になった。魔弾をランク1で覚えている。'), 0);
+  }
+  const fixBook = it => { if (it && it.id === 'book' && it.tech === 'bolt') Object.assign(it, makeItem('book', rnd), it.x != null ? { x: it.x, y: it.y } : {}); };
+  player.inv.forEach(fixBook); items.forEach(fixBook);
 }
 
 // アプリの切り替えやページを閉じる直前にも保存する

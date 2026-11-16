@@ -27,7 +27,7 @@ const PROLOGUE = [
   { text: 'そして数百年経った今。' },
   { text: '各地で新たな魔神の痕跡が\n見つかりつつあった。' },
 ];
-// 初めてボスを倒して、大きなハートを拾ったとき
+// 初めてボスを倒して、魔女の灯火に触れたとき
 const BOSS_STORY = [
   { text: '旅人よ' },
   { text: '傷跡が痛むのなら\n私の腕で眠りなさい' },
@@ -70,11 +70,11 @@ function playPrologue() { playStory(PROLOGUE, () => { story.prologue = true; sav
 // タイトルの「プロローグを見る」
 function replayStory() { playStory(PROLOGUE, null, '閉じる'); }
 
-// 大きなハートを拾ったとき（player.js の pickUp から呼ぶ）。初めての1回だけ
+// 魔女の灯火に触れたとき（player.js の pickUp から呼ぶ）。初めての1回だけ
 function bossHeartStory() {
   if (story.boss || previewing) return;
   story.boss = true; saveStory();
-  // ハートの演出（render.js）が終わってから流す。演出中も操作は止めない（そのまま階段を降りてもよい）
+  // 灯火の演出（render.js）が終わってから流す。演出中も操作は止めない（そのまま階段を降りてもよい）
   setTimeout(() => { if (!dead && floor && document.getElementById('title').hidden) playStory(BOSS_STORY); }, MOVE_MS + HEART_ANIM_MS + 250);
 }
 
