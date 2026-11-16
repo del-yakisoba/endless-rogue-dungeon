@@ -280,7 +280,7 @@ function makeBoss(x, y) {
   const t = tb ? enemyType(tb.boss) : ENEMY_TYPES.filter(t => t.from <= floor).slice(-1)[0];
   const hp = Math.max(1, Math.round(t.hp * (1 + HP_SCALE * (floor - 1)) * BOSS.hp) - BOSS.hpCut);
   const atk = Math.round(t.atk * (1 + ATK_SCALE * (floor - 1)) * BOSS.atk);
-  return { ...t, name: `${t.name}の主`, x, y, hp, maxHp: hp, atk, def: t.def + BOSS.def, hit: BOSS.hit,
+  return { ...t, name: '魔神の影', shadow: true, x, y, hp, maxHp: hp, atk, def: t.def + BOSS.def, hit: BOSS.hit,
            boss: true, awake: false, erratic: false, gear: null, uses: null, eq: {}, bag: [], chase: 0, tx: null, ty: null, maxSt: 0, maxMp: 0 };
 }
 function setupBossFloor() {

@@ -171,8 +171,9 @@ function draw() {
     }
     if (e.dormant) { groundShadow(ex, ey, ts, 0.32); drawSprite16('tree', ex, ey, ts); continue; }   // 木に化けた木の精：ただの木に見える
     const ghostly = e.phase && inWall(e);                                // 壁の中の亡霊は透けて見える
-    if (ghostly) ctx.globalAlpha = 0.45; else groundShadow(ex, ey, ts, 0.32);
-    if (!drawSprite16(e.id, ex, ey, ts)) {                               // ドット絵があればそれを、なければ図形の仮絵（縁取りつき）
+    if (ghostly) ctx.globalAlpha = 0.45; else groundShadow(ex, ey, ts, e.shadow ? 0.5 : 0.32);
+    if (e.shadow && drawShadowEnemy(e, ex, ey, ts, now)) { /* 魔神の影（shadow.js） */ }
+    else if (!drawSprite16(e.id, ex, ey, ts)) {                               // ドット絵があればそれを、なければ図形の仮絵（縁取りつき）
       const esp = outlinedSprite(`e|${e.id}|${ts}`, ts, g, () => drawEnemy(e, 0, 0, ts, g));
       ctx.drawImage(esp, ex - esp.pad, ey - esp.pad);
     }
@@ -247,6 +248,7 @@ function draw() {
   }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
 
+  drawShadowFades(now, ox, oy, ts);                                    // 魔神の影が霧散する（shadow.js）
   drawPfx(); // ドット絵エフェクト（pfx.js）
 
   // ダメージの数字（上に浮かんで消える）
@@ -264,6 +266,7 @@ function draw() {
 
   drawMinimap(cw);
   keepFlameAlive();                                                    // 床の灯火のゆらめき
+  keepShadowAlive();                                                   // 魔神の影のもや（shadow.js）
 }
 
 // ===== 魔女の灯火に触れたとき：炎が頭の上へふわりと昇り、ゆらめいてから、青い火の粉になって旅人を包むように消える =====

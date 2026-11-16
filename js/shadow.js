@@ -1,0 +1,115 @@
+// Endless Rogue Dungeon — 魔神の影（ボス）の見た目と、倒したときに霧散する演出
+// 各ファイルは index.html の順に読み込まれ、トップレベルの宣言を共有する（ビルド不要）
+//
+// 魔神の魔力の一部がモンスターの形を成したもの。元の敵の16×16ドット絵を黒いもやの影にし、赤い目を光らせる
+// 能力は元の敵（＝ボス）と同じ。見た目と、倒したときの霧散だけが違う
+
+const SHADOW_COL = [16, 8, 22];             // 影の色（RGB）
+const SHADOW_EYE = '#ff3446';               // 赤い目
+const SHADOW_FADE_MS = 1300;                // 霧散にかかる時間
+let shadowFades = [];                       // 霧散中の影 { id, x, y, t0 }
+let shadowT = 0;
+
+// 元の絵から影の形（16×16のマスク）と目の位置を作る。種類ごとに1回だけ
+const shadowCache = new Map();
+function shadowShape(id) {
+  let s = shadowCache.get(id); if (s) return s;
+  const i = SPRITE16[id];
+  if (i == null || !sprites16.complete || !sprites16.naturalWidth) return null;
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const c2 = c.getContext('2d');
+  c2.drawImage(sprites16, (i % 16) * 16, Math.floor(i / 16) * 16, 16, 16, 0, 0, 16, 16);
+  const d = c2.getImageData(0, 0, 16, 16).data;
+  const mask = [];
+  let top = 16, bottom = -1, left = 16, right = -1;
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    if (d[(y * 16 + x) * 4 + 3] < 128) continue;
+    mask.push([x, y]);
+    top = Math.min(top, y); bottom = Math.max(bottom, y); left = Math.min(left, x); right = Math.max(right, x);
+  }
+  // 目：上から3割までの「頭」の部分の左右の中心に、1ドットあけて2つ
+  const h = bottom - top + 1, headEnd = top + Math.max(2, Math.round(h * 0.35));
+  const head = mask.filter(([, y]) => y <= headEnd);
+  const cx = Math.round(head.reduce((a, [x]) => a + x, 0) / Math.max(1, head.length));
+  const ey = Math.min(bottom, top + Math.max(1, Math.round(h * 0.25)));
+  s = { mask, top, bottom, left, right, eyes: [[cx - 1, ey], [cx + 1, ey]] };
+  shadowCache.set(id, s);
+  return s;
+}
+
+// 影を描く（マスの左上 px,py、マスの大きさ ts）。now はアニメーション用の時刻
+function drawShadowEnemy(e, px, py, ts, now) {
+  const s = shadowShape(e.id);
+  if (!s) return false;
+  const u = ts / 24, ox = px + 4 * u, oy = py + 6 * u;   // drawSprite16 と同じ置き方
+  const [r, g, b] = SHADOW_COL, t = now / 1000;
+  // 足元から立ちのぼるもや（体の後ろ）
+  for (let n = 0; n < 7; n++) {
+    const ph = (t * 0.55 + n / 7) % 1;                   // 0→1 で昇って消える
+    const x = s.left + ((n * 5 + 3) % Math.max(1, s.right - s.left + 1)) + Math.sin(t * 2 + n) * 1.2;
+    const y = s.bottom - ph * (s.bottom - s.top + 5);
+    ctx.fillStyle = `rgba(${r},${g},${b},${(0.55 * (1 - ph)).toFixed(3)})`;
+    const sz = ph < 0.5 ? 2 : 1;
+    ctx.fillRect(Math.round(ox + x * u), Math.round(oy + y * u), Math.ceil(sz * u), Math.ceil(sz * u));
+  }
+  // 体：行ごとに少しずつ左右に揺らして、輪郭がもやもやして見えるように
+  ctx.fillStyle = `rgb(${r},${g},${b})`;
+  for (const [x, y] of s.mask) {
+    const wob = Math.round(Math.sin(t * 3 + y * 0.9) * 0.6);
+    ctx.fillRect(Math.round(ox + (x + wob) * u), Math.round(oy + y * u), Math.ceil(u), Math.ceil(u));
+  }
+  // 縁がちぎれて漂うもや（体のまわりの1ドット）
+  ctx.fillStyle = `rgba(${r},${g},${b},0.45)`;
+  for (let n = 0; n < 5; n++) {
+    const k = (n * 7 + Math.floor(t * 2.5)) % s.mask.length, [x, y] = s.mask[k];
+    const dx = Math.sign(x - (s.left + s.right) / 2) || 1;
+    ctx.fillRect(Math.round(ox + (x + dx) * u), Math.round(oy + (y - 1) * u), Math.ceil(u), Math.ceil(u));
+  }
+  drawShadowEyes(s, ox, oy, u, t, 1);
+  return true;
+}
+function drawShadowEyes(s, ox, oy, u, t, a) {
+  const blink = (t % 4.2) > 4.05;                       // ときどき瞬く
+  if (blink) return;
+  for (const [x, y] of s.eyes) {
+    const gx = ox + (x + 0.5) * u, gy = oy + (y + 0.5) * u;
+    const gr = ctx.createRadialGradient(gx, gy, 0, gx, gy, u * 2.2);
+    gr.addColorStop(0, `rgba(255,52,70,${(0.55 * a).toFixed(3)})`); gr.addColorStop(1, 'rgba(255,52,70,0)');
+    ctx.fillStyle = gr; ctx.fillRect(gx - u * 2.2, gy - u * 2.2, u * 4.4, u * 4.4);
+    ctx.globalAlpha = a; ctx.fillStyle = SHADOW_EYE;
+    ctx.fillRect(Math.round(ox + x * u), Math.round(oy + y * u), Math.ceil(u), Math.ceil(u));
+    ctx.globalAlpha = 1;
+  }
+}
+
+// 倒したとき：影がほどけて上へ散り、最後に赤い目が消える
+function startShadowFade(e) {
+  shadowFades.push({ id: e.id, x: e.x, y: e.y, t0: performance.now() });
+  keepShadowAlive();
+}
+function drawShadowFades(now, ox, oy, ts) {
+  shadowFades = shadowFades.filter(f => now - f.t0 < SHADOW_FADE_MS);
+  const [r, g, b] = SHADOW_COL, u = ts / 24;
+  for (const f of shadowFades) {
+    const s = shadowShape(f.id); if (!s) continue;
+    const p = (now - f.t0) / SHADOW_FADE_MS, bx = ox + f.x * ts + 4 * u, by = oy + f.y * ts + 6 * u;
+    s.mask.forEach(([x, y], n) => {
+      const delay = ((n * 37) % 100) / 100 * 0.45;      // ドットごとにずらしてほどける
+      const q = Math.max(0, Math.min(1, (p - delay) / 0.55));
+      if (q >= 1) return;
+      const rise = q * q * (6 + (n % 5)), drift = Math.sin(n * 1.7 + q * 4) * q * 2.5;
+      ctx.fillStyle = `rgba(${r},${g},${b},${(1 - q).toFixed(3)})`;
+      ctx.fillRect(Math.round(bx + (x + drift) * u), Math.round(by + (y - rise) * u), Math.ceil(u), Math.ceil(u));
+    });
+    const ea = p < 0.55 ? 1 : Math.max(0, 1 - (p - 0.55) / 0.35);   // 目は体より少し長く残る
+    if (ea > 0) drawShadowEyes(s, bx, by - p * 2 * u, u, 0, ea);
+  }
+}
+
+// 影が見えている間・霧散している間は描き続ける（もやを揺らすため）
+function keepShadowAlive() {
+  if (shadowT) return;
+  const live = shadowFades.length || enemies.some(e => e.shadow && vis.has(idx(e.x, e.y)));
+  if (!live) return;
+  shadowT = setTimeout(() => { shadowT = 0; if (map) draw(); }, 80);
+}

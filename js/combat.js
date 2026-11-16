@@ -53,6 +53,7 @@ function killEnemy(e, prefix = '') {
   enemies.splice(enemies.indexOf(e), 1);
   sfx('kill');
   addLog(`${prefix}${e.name}を倒した！`);
+  if (e.shadow) { startShadowFade(e); addLog('魔神の魔力が霧散した……'); }   // 魔神の影（shadow.js）
   if (e.boss) bossDefeated(e);
   dropLoot(e);
   if (isSpecial('gold') || chance(KILL_GOLD_RATE)) { const g = (rnd(2, 6) + floor) * (isSpecial('gold') || e.demon ? 2 : 1); player.gold += g; addLog(`${g}ゴールドを手に入れた。`); }   // 黄金のフロア・魔神の力（events.js）
