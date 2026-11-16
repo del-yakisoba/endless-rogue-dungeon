@@ -21,19 +21,20 @@ const SPECIALS = {
 const DEMON = { hp: 1.5, atk: 1.3, exp: 2, gold: 2 };
 
 // ===== モンスターハウス =====
-const MH_FROM = 3, MH_CHANCE = 0.07;
+const MH_FROM = 51, MH_CHANCE = 0.07;                // 50階のボスを倒したあとから
 
 // ===== 罠：踏むまで見えない。一度踏むと見えるようになり、その後も踏めば作動する。敵は踏まない =====
 const TRAPS = {
-  pit:    { name: '落とし穴',     ch: '穴', col: '#c9a26a', from: 2,  w: 3 },
-  warp:   { name: 'ワープの罠',   ch: '飛', col: '#6fa8ff', from: 2,  w: 3 },
-  mine:   { name: '地雷',         ch: '爆', col: '#ff6a4a', from: 4,  w: 2 },
-  rust:   { name: '錆びの罠',     ch: '錆', col: '#c07a3a', from: 5,  w: 3 },
-  arrow:  { name: '毒矢の罠',     ch: '毒', col: '#7ac35a', from: 6,  w: 3 },
-  sleep:  { name: '眠りガスの罠', ch: '眠', col: '#d99ae0', from: 8,  w: 2 },
-  summon: { name: '召喚の罠',     ch: '召', col: '#e0d060', from: 10, w: 2 },
+  pit:    { name: '落とし穴',     ch: '穴', col: '#c9a26a', from: 51, w: 3 },
+  warp:   { name: 'ワープの罠',   ch: '飛', col: '#6fa8ff', from: 51, w: 3 },
+  mine:   { name: '地雷',         ch: '爆', col: '#ff6a4a', from: 53, w: 2 },
+  rust:   { name: '錆びの罠',     ch: '錆', col: '#c07a3a', from: 55, w: 3 },
+  arrow:  { name: '毒矢の罠',     ch: '毒', col: '#7ac35a', from: 57, w: 3 },
+  sleep:  { name: '眠りガスの罠', ch: '眠', col: '#d99ae0', from: 60, w: 2 },
+  summon: { name: '召喚の罠',     ch: '召', col: '#e0d060', from: 65, w: 2 },
 };
-const trapsPerFloor = f => f < 2 ? 0 : Math.min(6, 1 + Math.floor(f / 5));
+const TRAP_FROM = 51;                       // 罠も50階のボスを倒したあとから
+const trapsPerFloor = f => f < TRAP_FROM ? 0 : Math.min(6, 2 + Math.floor((f - TRAP_FROM) / 15));
 const MINE_DMG = 30;                        // 地雷の周りの敵へのダメージ（範囲攻撃）
 const RUST_WEAR = 3;                        // 錆びの罠で減る耐久
 
