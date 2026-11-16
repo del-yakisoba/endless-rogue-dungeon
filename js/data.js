@@ -390,7 +390,9 @@ EQUIP_TYPES.forEach(t => {
 // 補正値：-1〜+1。6階ごとに上限が1上がる（最大+3）
 const bonusRange = f => [-1, 1 + Math.min(2, Math.floor(f / 6))];
 // その階で落ちている・敵が落とすアイテムの候補（from〜to の階だけ）
-const itemPool = f => ITEM_TYPES.filter(t => (t.from || 1) <= f && (t.to || Infinity) >= f);
+// 技の書は序盤ほど出やすい（B1〜10F：12、B11〜25F：7、それより深い：3）。最初の技を早めに手に入れられるように
+const bookWeight = f => f <= 10 ? 12 : f <= 25 ? 7 : 3;
+const itemPool = f => ITEM_TYPES.filter(t => (t.from || 1) <= f && (t.to || Infinity) >= f).map(t => t.id === 'book' ? { ...t, w: bookWeight(f) } : t);
 const itemsPerFloor = f => Math.min(7, 3 + Math.floor(f / 4));
 const PLAYER_HIT = 0.95;
 // 仮のレベルアップ（手順5で本格的な成長システムに置き換える）
