@@ -103,9 +103,9 @@ function wear(slot) {
     addLog(`${itemName(it)}が壊れてしまった！`);
     popup(player.x, player.y, 'BREAK', COL.hp); sfx('broke');
     interrupt = true;
-  } else if (it.durNow === 5) {
+  } else if (it.durNow === DUR_WARN) {
     if ((it.smith || 0) < R('c_sv4')) { it.smith = (it.smith || 0) + 1; it.durNow = Math.min(it.durMax, it.durNow + 10); addLog(`鍛冶の心得！ ${itemName(it)}の耐久が回復した。`); } // 鍛冶の心得
-    else addLog(`${itemName(it)}が壊れそうだ。（耐久5）`);
+    else { addLog(`<span class="log-warn">${itemName(it)}が壊れそうだ！（残り${DUR_WARN}回）</span>`); popup(player.x, player.y, '!', COL.warn); }
   }
 }
 

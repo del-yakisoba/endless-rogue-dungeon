@@ -218,6 +218,8 @@ const ARMOR_SLOTS = ['shield', 'head', 'body', 'legs', 'feet'];
 const ACC_SLOTS = ['pendant', 'bracelet', 'belt', 'anklet'];
 const slotLabel = k => SLOTS.find(s => s.key === k).label;
 
+const DUR_WARN = 5; // 装備の残り耐久がこの値以下になったら黄色で警告（ログ・装備バー・耐久ゲージ）
+
 // 装備。pow＝攻撃（武器）・防御（防具）・効果の強さ（アクセサリー）の基本値、dur＝耐久の範囲、from＝出始める階、to＝出なくなる階（それより深いと落ちていない）、col＝色
 // 素材の段階：木・革（〜11F）→ 銅（〜15F）→ 鉄（4/5F〜30F）→ 鋼（12F〜60F）→ ミスリル（26F〜）→ アダマン（51F〜）
 const EQUIP_TYPES = [
