@@ -54,34 +54,34 @@ atkBtn.addEventListener('contextmenu', e => e.preventDefault());
 // タップ＝向いている方向に出す / 少し長押し＝効果範囲を表示 / 指をずらして離す＝その方向に出す
 // 方向のない技（回転斬り・衝撃波）はタップで即発動
 let techBarSig = '', tbHold = null;
-// 並び：覚えた技 → 属性魔法。5つまでなら全部並べ、入りきらないときは魔法を1枠にして横の「⇄」で切り替える（ターンは使わない）
-const TECHBAR_MAX = 5;
+// 技ボタンの列は「技」と「魔法」の2つの表示を切り替える（右端のボタン。ターンは使わない）
+// 技：覚えた技の4枠／魔法：覚えた魔法すべて（5つを超えたら2段に並べる）
+let barMode = 'tech';
 function renderTechBar() {
   if (!player) return;
   const bar = document.getElementById('techBar');
-  const spells = learnedSpells(), techs = player.techs.slice();          // spells.js
-  const fit = techs.length + spells.length <= TECHBAR_MAX;
-  const list = fit ? [...techs, ...spells] : [...techs, currentSpell()];
-  const swap = !fit;
-  const sig = list.map(id => id + (canPay(TECHS[id]) ? 1 : 0) + TECHS[id].cost).join(',') + (tbHold ? '|' + tbHold.id : '') + (swap ? '|swap' : '');
+  const spells = learnedSpells();                                      // spells.js
+  if (!spells.length) barMode = 'tech';
+  const magic = barMode === 'magic';
+  const list = magic ? spells : player.techs.slice();
+  const sig = barMode + '|' + list.map(id => id + (canPay(TECHS[id]) ? 1 : 0) + TECHS[id].cost).join(',') + (tbHold ? '|' + tbHold.id : '') + (spells.length ? '|t' : '');
   if (sig === techBarSig) return;
   techBarSig = sig;
-  const empties = Math.max(0, TECH_MAX - list.length);                 // 何も覚えていない枠は点線で見せる（4枠まで）
+  const cols = magic ? (list.length > 5 ? Math.ceil(list.length / 2) : Math.max(4, list.length)) : TECH_MAX;
+  const rows = magic && list.length > 5 ? 2 : 1;
   let html = '';
   for (const id of list) {
     const t = TECHS[id];
     html += `<button type="button" data-tb="${id}" class="${t.kind === 'magic' ? 'mag' : ''}${tbHold && tbHold.id === id ? ' aiming' : ''}" ${canPay(t) ? '' : 'disabled'}>${t.name}<small>${GAUGES[techGauge(t)].short}${t.cost}</small></button>`;
   }
-  for (let k = 0; k < empties; k++) html += '<span class="tb-empty"></span>';
-  if (swap) html += `<button type="button" class="tb-swap" data-swap="1" aria-label="魔法を切り替える">⇄<small>${spells.indexOf(currentSpell()) + 1}/${spells.length}</small></button>`;
-  bar.style.gridTemplateColumns = `repeat(${list.length + empties}, 1fr)${swap ? ' 2.2em' : ''}`;
+  for (let k = list.length; k < cols * rows; k++) html += '<span class="tb-empty"></span>';
+  if (spells.length) html += `<button type="button" class="tb-swap${magic ? ' on' : ''}" data-swap="1" style="grid-column:${cols + 1};grid-row:1 / span ${rows}" aria-label="技と魔法を切り替える">${magic ? '技' : '魔法'}<small>⇄</small></button>`;
+  bar.style.gridTemplateColumns = `repeat(${cols}, 1fr)${spells.length ? ' 3em' : ''}`;
   bar.innerHTML = html;
 }
-// 魔法の切り替え（入りきらないとき）：次の魔法を出す
 document.getElementById('techBar').addEventListener('click', e => {
   if (!e.target.closest('[data-swap]') || dead || paused || enemyBusy) return;
-  const l = learnedSpells(); if (l.length < 2) return;
-  player.spell = l[(l.indexOf(currentSpell()) + 1) % l.length];
+  barMode = barMode === 'magic' ? 'tech' : 'magic';
   techBarSig = ''; renderTechBar();
 });
 function tbEnd(keepPreview) {

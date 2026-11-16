@@ -26,7 +26,6 @@ function techRange(id, dx, dy) {
     const p = rushPath(dx, dy), [lx, ly] = p.length ? p[p.length - 1] : [player.x, player.y];
     return canStep(lx, ly, dx, dy) ? [...p, [lx + dx, ly + dy]] : p;
   }
-  if (id === 'bolt') return rayTiles(dx, dy, 5);
   if (id === 'blade') return rayTiles(dx, dy, 3, true);
   if (TECHS[id] && TECHS[id].spell) return spellTiles(id, dx, dy);              // 属性魔法（spells.js）
   return [];

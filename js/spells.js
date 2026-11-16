@@ -14,6 +14,7 @@ const SPELLS = {
   wind:    { tree: 'e_wi1', name: '旋風',       mp: 12, cut: 'e_wi2', aim: false, col: '#7fe0a0', desc: '周囲2マスの敵すべてに0.5倍、1マス吹き飛ばす' },
   rock:    { tree: 'e_ro1', name: '岩石落とし', mp: 12,               aim: true,  col: '#c8a070', desc: '最初の敵に1.4倍のダメージ（射程4マス）' },
   wood:    { tree: 'e_wo1', name: '茨',         mp: 10,               aim: true,  col: '#7cc35a', desc: '最初の敵に0.7倍、20%吸収、20%で足止め（射程5マス）' },
+  bolt:    { tree: 'e_mb1', name: '魔力弾',     mp: 5,  cut: 'e_mb2', aim: true,  col: '#c9a0ff', desc: '最初の敵に攻撃力の1.4倍、防御を無視（射程5マス）' },
 };
 const SPELL_IDS = Object.keys(SPELLS);
 for (const id of SPELL_IDS) {
@@ -34,6 +35,7 @@ function spellTiles(id, dx, dy) {
   if (id === 'water') return rayTiles(dx, dy, 5, true);
   if (id === 'rock') return rayTiles(dx, dy, 4 + (has('e_ro5a') ? 3 : 0));
   if (id === 'wood') return rayTiles(dx, dy, 5);
+  if (id === 'bolt') return rayTiles(dx, dy, 5 + 2 * R('e_mb3b'), has('e_mb3a'));
   return [];
 }
 const windRadius = () => 2 + (has('e_wi3a') ? 1 : 0);
@@ -201,5 +203,25 @@ const SPELL_RUN = {
       if (has('e_wo3a') && nb) spellHit(nb, aoeScale(nb, Math.round(base * (0.7 + 0.1 * (R('e_wo3a') - 1)))), '茨の鞭', { col: SPELLS.wood.col, pal: PAL_WOOD });   // 茨の鞭
     } else noHit('茨');
     if (has('e_wo5b')) { const h = Math.max(1, Math.round(player.maxHp * (0.02 + 0.01 * (R('e_wo5b') - 1)))); player.hp = Math.min(player.maxHp, player.hp + h); popup(player.x, player.y, '+' + h, COL.heal); }   // 再生
+  },
+  // 魔力弾（無属性）：攻撃力で決まる。貫通弾・遠当て・連射・拡散・狙い撃ち
+  bolt(dir) {
+    const tiles = spellTiles('bolt', ...dir), hits = hitsOn(tiles), tgt = has('e_mb3a') ? hits : hits.slice(0, 1);
+    fxTech('bolt', dir, tiles, tgt);                                               // 光の円盤（pfx.js）
+    if (!tgt.length) return noHit('魔力弾');
+    const shots = 1 + (has('e_mb4') && chance(0.15 + 0.05 * (R('e_mb4') - 1)) ? 1 : 0);
+    if (shots > 1) addLog('連射！');
+    const first = tgt[0], fx0 = first.x, fy0 = first.y;
+    for (let n = 0; n < shots; n++) tgt.forEach((e, k) => {
+      if (!enemies.includes(e)) return;
+      let d = Math.max(1, Math.round(effAtk() * 1.4 * (1 + 0.1 * R('e_mb1')) * (0.85 + Math.random() * 0.3)));
+      if (has('e_mb5b') && e.hp >= e.maxHp) d = Math.round(d * (1.3 + 0.1 * (R('e_mb5b') - 1)));   // 狙い撃ち
+      if (k > 0) d = aoeScale(e, d);
+      spellHit(e, d, '魔力弾', { col: COL.heal, fx: () => {} });
+    });
+    if (has('e_mb5a')) {                                                           // 拡散
+      const base = Math.round(effAtk() * 1.4 * (1 + 0.1 * R('e_mb1')) * 0.5);
+      for (const [ox, oy] of DIRS) { const n = enemyAt(fx0 + ox, fy0 + oy); if (n && !tgt.includes(n)) spellHit(n, aoeScale(n, Math.max(1, base)), '拡散', { col: COL.heal, pal: PAL_ARCANE }); }
+    }
   },
 };
