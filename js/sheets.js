@@ -14,7 +14,7 @@ function openInv(mode = 'items') {
 }
 function closeInv() { document.getElementById('inv').hidden = true; paused = false; invSel = -1; eqSel = null; }
 const itemColor = it => COL[it.col || it.icon];
-const durClass = it => it.durNow / it.durMax <= 0.2 ? 'low' : it.durNow / it.durMax <= 0.5 ? 'mid' : '';
+const durClass = it => it.durNow <= DUR_WARN ? 'warn' : '';
 // 装備の効果を短く
 function eqEffect(it) {
   const v = eqPow(it), a = Math.max(1, v);
@@ -158,7 +158,7 @@ function renderEqBar() {
     const title = broken ? `${sl.label}：壊れた` : it ? `${sl.label}：${itemName(it)} 耐久${it.durNow}/${it.durMax}` : `${sl.label}：なし`;
     const n = SPRITE16[it ? it.id : SLOT_SAMPLE[sl.key]] ?? 0;               // 空いている部位は、その部位の見本をうすく
     const ic = `<span class="ic" style="background-position:${-(n % 16) * 32}px ${-Math.floor(n / 16) * 32}px"></span>`;
-    return `<button type="button" class="chip ${it ? 'on' : ''} ${broken ? 'broken' : ''}" data-slot="${sl.key}" aria-label="${title}" title="${title}">${ic}${broken ? '<span class="x">×</span>' : ''}${bar}</button>`;
+    return `<button type="button" class="chip ${it ? 'on' : ''} ${broken ? 'broken' : ''} ${it && it.durNow <= DUR_WARN ? 'warn' : ''}" data-slot="${sl.key}" aria-label="${title}" title="${title}">${ic}${broken ? '<span class="x">×</span>' : ''}${bar}</button>`;
   };
   document.getElementById('eqbar').innerHTML = SLOTS.map(chip).join('');
 }
