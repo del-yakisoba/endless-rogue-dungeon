@@ -34,7 +34,8 @@ const TRAPS = {
   summon: { name: '召喚の罠',     ch: '召', col: '#e0d060', from: 65, w: 2 },
 };
 const TRAP_FROM = 51;                       // 罠も50階のボスを倒したあとから
-const trapsPerFloor = f => f < TRAP_FROM ? 0 : Math.min(6, 2 + Math.floor((f - TRAP_FROM) / 15));
+const TRAP_MAX = 10, TRAP_MAX_AT = 151;     // 51Fの2個から少しずつ増え、151Fで最大10個
+const trapsPerFloor = f => f < TRAP_FROM ? 0 : Math.min(TRAP_MAX, 2 + Math.floor((f - TRAP_FROM) * (TRAP_MAX - 2) / (TRAP_MAX_AT - TRAP_FROM)));
 const MINE_DMG = 30;                        // 地雷の周りの敵へのダメージ（範囲攻撃）
 const RUST_WEAR = 3;                        // 錆びの罠で減る耐久
 
