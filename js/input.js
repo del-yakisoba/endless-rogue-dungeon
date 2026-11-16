@@ -264,6 +264,7 @@ document.getElementById('dbgMh').addEventListener('click', () => debugNextEvent(
 let dbgSpecialI = 0;
 document.getElementById('dbgSpecial').addEventListener('click', () => { const ks = Object.keys(SPECIALS); debugNextEvent({ special: ks[dbgSpecialI++ % ks.length] }); });
 document.getElementById('dbgTraps').addEventListener('click', debugRevealTraps);
+document.getElementById('dbgStay').addEventListener('click', () => { const n = [...STAY_OMENS.map(([t]) => t), STAY_LIMIT].find(t => t > floorTurns); if (n) floorTurns = n - 1; hideOverlay(); addLog(`（滞在 ${floorTurns}ターン）`); });
 document.getElementById('dbgBoss').addEventListener('click', () => debugToFloor(nextBossFloor(floor)));
 document.getElementById('dbgBossDoor').addEventListener('click', () => { hideOverlay(); player.x = BOSS_DOOR.x; player.y = BOSS_DOOR.y + 1; player.dir = [0, -1]; computeVis(); draw(); saveRun(); });
 document.getElementById('dbgLv').addEventListener('click', () => { debugLevelUp(5); showOverlay('menu'); });

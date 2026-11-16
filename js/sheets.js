@@ -187,6 +187,7 @@ function endTurn(moved) {
     if (player.hp > 0) lavaBurn();                                              // 溶岩の火傷（terrain.js）
     if (player.hp <= 0) { gameOver(); return; }
     respawnTick();
+    if (stayCheck()) { gameOver(); return; }                                     // フロアの滞在上限（events.js）
     rescueCheck();                                                              // 救助先に着いたか（rescue.js）
     const after = visibleEnemies();
     const newcomer = after.find(e => !before.includes(e) && !e.dormant && !e.sleep);   // 木に化けた木の精は知らせない
