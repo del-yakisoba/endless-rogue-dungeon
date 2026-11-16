@@ -15,7 +15,7 @@ const WALK_MS = 90;         // 自動移動の1歩の間隔
 const DEBUG = true;         // 本番では false（敵の数などを隠す）
 const PLAYER = { maxHp: 30, atk: 5, def: 0 };
 // 旅人（1人だけ）の初期能力。育て方はスキルツリーと持ち込みで決まる
-const ADVENTURER = { maxHp: 35, atk: 5, def: 0, st: 15, mp: 15 };
+const ADVENTURER = { maxHp: 35, atk: 5, def: 0, st: 15, mp: 50 };
 
 // ===== ゴールド・帰還・ショップ =====
 // 倒れたらその挑戦で拾ったゴールドは全損。帰還地点で「帰還」を選んだときだけ持ち帰れる
@@ -31,14 +31,14 @@ const KILL_GOLD_RATE = 0.3;                                   // 敵を倒した
 const BLAST_DMG = 30;                                         // 爆発の巻物のダメージ（階数で伸びない。中盤から決め手でなくなる）
 const SHOP_ITEMS = [
   { id: 'herb', price: 40 }, { id: 'potion', price: 150 }, { id: 'cure', price: 100 }, { id: 'ether', price: 80 },
-  { id: 'blast', price: 120 }, { id: 'warp', price: 80 }, { id: 'thunder', price: 200, max: 2 },
+  { id: 'blast', price: 120 }, { id: 'warp', price: 80 },
   { id: 'book', price: 300, note: '技はランダム' },
   { id: 'stick', price: 60 }, { id: 'sword', price: 160 }, { id: 'wshield', price: 120 }, { id: 'lbody', price: 120 },
 ];
 const SHOP_SP_MAX = 10;                                       // 1回の挑戦で買える初期SP
 const spPrice = n => 500 * 2 ** n;                            // n＝すでに買った数（500, 1000, 2000, 4000, 8000）
-// 大きなハート：ボスを倒すと出る。持ち物に入れず、拾った瞬間にHP・ST・MPを全快（player.js の pickUp）
-const HEART = { id: 'heart', icon: 'heart', col: 'hp', name: '大きなハート' };
+// 魔女の灯火：ボスを倒すと出る青い炎。持ち物に入れず、触れた瞬間にHP・ST・MPを全快（player.js の pickUp）。中の名前は heart のまま
+const HEART = { id: 'heart', icon: 'heart', col: 'heal', name: '魔女の灯火' };
 const BANK_KEY = 'erd.gold', CART_KEY = 'erd.cart', LAST_SEED_KEY = 'erd.lastSeed';
 // ===== スキルツリー =====
 // 各系統は5段。3段目と5段目は二択（opt: 'A'/'B'、片方を取るともう片方は取れない）
@@ -92,21 +92,21 @@ const SKILLS = {
   ],
   mage: [
     { name: '雷術', nodes: [
-      N('m_th1', 1, '雷術', '杖のダメージ+10%', INF),
-      N('m_th2', 2, '充填', '拾った杖の回数+1（習得時に持っている杖も）', 2),
+      N('m_th1', 1, '雷術', '魔法「雷」を覚える（MP10・射程10マス、向いた方向のいちばん近い敵に雷）。ランクごとに雷のダメージ+10%', INF),
+      N('m_th2', 2, '充填', '雷の消費MP-1', 2),
       N('m_th3a', 3, '貫く雷', '雷が敵を貫通し、2体目以降に70%（ランクごと+10%）', 3, { opt: 'A' }),
       N('m_th3b', 3, '連鎖雷', '当たった敵の隣の敵にも30%（ランクごと+10%）', 5, { opt: 'B' }),
-      N('m_th4', 4, '射程', '杖の届く距離+2マス', 3),
-      N('m_th5a', 5, '落雷', '杖を振るたび10%で、見えている別の敵にも雷が落ちる', 5, { opt: 'A' }),
-      N('m_th5b', 5, '極大雷', '回数が2以上なら2回分使い、ダメージ2倍（ランクごと+20%）', 3, { opt: 'B' }) ] },
+      N('m_th4', 4, '射程', '雷の届く距離+2マス', 3),
+      N('m_th5a', 5, '落雷', '雷を放つたび10%で、見えている別の敵にも雷が落ちる', 5, { opt: 'A' }),
+      N('m_th5b', 5, '極大雷', '魔力が足りれば2倍使い、雷のダメージ2倍（ランクごと+20%）', 3, { opt: 'B' }) ] },
     { name: '魔力', nodes: [
-      N('m_mp1', 1, '節約', '杖を振っても5%で回数が減らない', 8),
+      N('m_mp1', 1, '節約', '魔法を使っても5%で魔力が減らない', 8),
       N('m_mp2', 2, '増幅', '巻物の効果+20%（いまは爆発の巻物のダメージ）', 5),
-      N('m_mp3a', 3, '命を削る', '回数が0でもHPを使って振れる（消費HP5、ランクごと-1）', 3, { opt: 'A' }),
-      N('m_mp3b', 3, '魔力の泉', '階を降りるたび、持っている杖の回数+1（ランクの数だけ）', 3, { opt: 'B' }),
+      N('m_mp3a', 3, '命を削る', '魔力が足りなくてもHPを使って魔法を使える（消費HP5、ランクごと-1）', 3, { opt: 'A' }),
+      N('m_mp3b', 3, '魔力の泉', '階を降りるたび、魔力がランク×5回復', 3, { opt: 'B' }),
       N('m_mp4', 4, '巻物の達人', '巻物を10%で読んでも消えない', 4),
-      N('m_mp5a', 5, '魔力暴走', '杖や巻物の効果が10%でもう一度発動', 5, { opt: 'A' }),
-      N('m_mp5b', 5, '秘術', '回数が0の杖は、15ターンごとに回数が1戻る（ランクごと-2ターン）', 5, { opt: 'B' }) ] },
+      N('m_mp5a', 5, '魔力暴走', '雷や巻物の効果が10%でもう一度発動', 5, { opt: 'A' }),
+      N('m_mp5b', 5, '秘術', '魔力の自然回復が早くなる（5ターンに1→ランクごとに1ターン短く、最短2ターン）', 5, { opt: 'B' }) ] },
     { name: '護身', nodes: [
       N('m_gd1', 1, '護身', '受けるダメージ-3%', 5),
       N('m_gd2', 2, '見切り', '敵の攻撃と雷を3%でかわす', 8),
@@ -114,18 +114,18 @@ const SKILLS = {
       N('m_gd3b', 3, '障壁', '各階の最初の1回、受けるダメージが0（ランクごと+1回）', 3, { opt: 'B' }),
       N('m_gd4', 4, '緊急転移', 'HP25%以下で攻撃を受けると、10%で部屋のどこかへワープ', 5),
       N('m_gd5a', 5, '鏡の守り', '敵の雷を10%で跳ね返す', 5, { opt: 'A' }),
-      N('m_gd5b', 5, '生命変換', '杖を振るとHP+3', 5, { opt: 'B' }) ] },
+      N('m_gd5b', 5, '生命変換', '雷を放つとHP+3', 5, { opt: 'B' }) ] },
     { name: '呪術', nodes: [
-      N('m_cu1', 1, '弱体', '杖が当たった敵の攻撃-5%（その階の間）', 5),
-      N('m_cu2', 2, '鈍化', '杖が当たった敵が10%で鈍足になる（動ける→動けない×2回）', 5),
-      N('m_cu3a', 3, '混乱', '杖が当たった敵が10%で3〜5ターン混乱する', 5, { opt: 'A' }),
-      N('m_cu3b', 3, '吸収', '杖で与えたダメージの5%分HPを回復', 5, { opt: 'B' }),
+      N('m_cu1', 1, '弱体', '雷が当たった敵の攻撃-5%（その階の間）', 5),
+      N('m_cu2', 2, '鈍化', '雷が当たった敵が10%で鈍足になる（動ける→動けない×2回）', 5),
+      N('m_cu3a', 3, '混乱', '雷が当たった敵が10%で3〜5ターン混乱する', 5, { opt: 'A' }),
+      N('m_cu3b', 3, '吸収', '雷で与えたダメージの5%分HPを回復', 5, { opt: 'B' }),
       N('m_cu4', 4, '呪いの目', '見えている敵の防御-1', 5),
-      N('m_cu5a', 5, '石化', '杖が当たった敵が2%で石になって倒れる（経験値なし。ボスには効かない）', 5, { opt: 'A' }),
-      N('m_cu5b', 5, '死の宣告', 'HP20%以下の敵に杖が当たると倒す', 1, { opt: 'B' }) ] },
+      N('m_cu5a', 5, '石化', '雷が当たった敵が2%で石になって倒れる（経験値なし。ボスには効かない）', 5, { opt: 'A' }),
+      N('m_cu5b', 5, '死の宣告', 'HP20%以下の敵に雷が当たると倒す', 1, { opt: 'B' }) ] },
     { name: '時空', nodes: [
-      N('m_tm1', 1, '時の砂', '杖を振っても5%でターンが進まない', 5),
-      N('m_tm2', 2, '予知', '雷を振ってきそうな敵が、オレンジの枠で分かる', 1),
+      N('m_tm1', 1, '時の砂', '雷を放っても5%でターンが進まない', 5),
+      N('m_tm2', 2, '予知', '雷を撃ってきそうな敵が、オレンジの枠で分かる', 1),
       N('m_tm3a', 3, '加速', '階に降りて最初の3ターンは2回行動（ランクごと+2ターン）', 3, { opt: 'A' }),
       N('m_tm3b', 3, '停滞', '足踏みするたび5%で、見えている敵が1ターン止まる', 5, { opt: 'B' }),
       N('m_tm4', 4, '延命', '各階1回、HP1で踏みとどまる', 1),
@@ -178,18 +178,22 @@ const TECHS = {
   rush:   { name: '突進',     cost: 4, kind: 'phys',  aim: true,  desc: '最大2マス踏み込んでから、正面の敵に1.3倍のダメージ' },
   thrust: { name: '二段突き', cost: 4, kind: 'phys',  aim: true,  desc: '正面とその奥の敵に1.2倍のダメージ' },
   spin:   { name: '回転斬り', cost: 5, kind: 'phys',  aim: false, desc: '周囲8マスの敵すべてに1.0倍のダメージ' },
-  bolt:   { name: '魔力弾',   cost: 3, kind: 'magic', aim: true,  desc: '直線5マスの最初の敵に1.4倍のダメージ。防御を無視' },
-  blade:  { name: '鎌鼬',     cost: 4, kind: 'magic', aim: true,  desc: '直線3マスの敵すべてに1.0倍のダメージ。防御を無視' },
-  wave:   { name: '衝撃波',   cost: 5, kind: 'magic', aim: false, desc: '周囲8マスの敵に0.9倍のダメージを与え、1マス押し返す。防御を無視' },
+  bolt:   { name: '魔力弾',   cost: 5, kind: 'magic', aim: true,  desc: '直線5マスの最初の敵に1.4倍のダメージ。防御を無視' },
+  blade:  { name: '鎌鼬',     cost: 13, kind: 'magic', aim: true,  desc: '直線3マスの敵すべてに1.0倍のダメージ。防御を無視' },
+  wave:   { name: '衝撃波',   cost: 17, kind: 'magic', aim: false, desc: '周囲8マスの敵に0.9倍のダメージを与え、1マス押し返す。防御を無視' },
 };
-const TECH_IDS = Object.keys(TECHS);
+const TECH_IDS = Object.keys(TECHS);          // 技の書で覚えられる技（雷は入れない）
+// 魔法「雷」：スキル「雷術」で覚える（技の書では覚えない。技の4枠も使わない）。消費MPは充填で減る
+const THUNDER_MP = 10;
+TECHS.thunder = { name: '雷', kind: 'magic', aim: true, spell: true, get cost() { return THUNDER_MP - R('m_th2'); },
+                  desc: '向いた方向のいちばん近い敵に雷を落とす（18＋階数×2のダメージ、射程10マス）' };
 const REGEN_TURNS = 4;      // 何ターンごとにHPが1回復するか
 // 敵の種類。from＝出現し始める階。草原（〜10F）では出現済みの新しい3種から、森林より先は ENEMY_BY_BIOME の表から選ばれる
 const ENEMY_TYPES = [
   { id: 'slime',  name: 'スライム', from: 1, hp: 8,  atk: 3, def: 0, hit: 0.85, gear: 'acc' }, // アクセサリーだけ装備する
   { id: 'bat',    name: 'コウモリ', from: 2, hp: 6,  atk: 3, def: 0, hit: 0.80, erratic: true, fly: true }, // ふらふら動く。飛ぶので水・溶岩の上も行ける
   { id: 'goblin', name: 'ゴブリン', from: 3, hp: 14, atk: 5, def: 1, hit: 0.85, gear: 'all', uses: ['herb', 'potion', 'ether'], bagMax: 2, start: ['herb', 0.3] }, // 全部位を装備し、HPが減ると薬草などで回復する
-  { id: 'skel',   name: '骸骨兵',   from: 5, hp: 20, atk: 6, def: 2, hit: 0.85, gear: 'all', uses: ['thunder', 'ether'], bagMax: 2, start: ['thunder', 0.25] }, // 雷の杖を離れた位置から振る
+  { id: 'skel',   name: '骸骨兵',   from: 5, hp: 20, atk: 6, def: 2, hit: 0.85, gear: 'all', uses: ['ether'], bagMax: 2, zapRate: 0.3 }, // 3割は雷の魔法を離れた位置から撃つ（MPを使う。enemy.js）
   { id: 'golem',  name: 'ゴーレム', from: 8, hp: 34, atk: 9, def: 3, hit: 0.90, slow: true }, // 2ターンに1回行動
   // 森林（B11-25F）
   { id: 'wolf',   name: '狼',         from: 11, hp: 11, atk: 5, def: 1, hit: 0.85, fast: true, pack: true },   // 追うときは1ターンに2マス。2〜3匹の群れで出る（攻撃は1回）
@@ -225,10 +229,9 @@ const ITEM_TYPES = [
   { id: 'blast',   icon: 'scroll', name: '爆発の巻物',   w: 12, desc: '見えている敵すべてに、30のダメージを与える。' },
   { id: 'warp',    icon: 'scroll', name: 'ワープの巻物', w: 12, desc: 'このフロアのどこかへ瞬間移動する。' },
   { id: 'trapscroll', icon: 'scroll', name: '罠探しの巻物', w: 12, from: 51, desc: 'このフロアの罠がすべて見えるようになる。' },
-  { id: 'ether',   icon: 'potion', col: 'heal', name: '気力の水',   w: 12, desc: 'スタミナと魔力をそれぞれ10回復する。' },
-  { id: 'elixir',  icon: 'potion', col: 'heal', name: '気力の秘薬', w: 4, from: 3, desc: 'スタミナと魔力を全回復し、最大値がそれぞれ2上がる。' },
+  { id: 'ether',   icon: 'potion', col: 'heal', name: '気力の水',   w: 12, desc: 'スタミナを10、魔力を30回復する。' },
+  { id: 'elixir',  icon: 'potion', col: 'heal', name: '気力の秘薬', w: 4, from: 3, desc: 'スタミナと魔力を全回復し、最大スタミナが2、最大魔力が6上がる。' },
   { id: 'book',    icon: 'book',   col: 'book', name: '技の書',     w: 3,  desc: '読むと技を覚える。' },
-  { id: 'thunder', icon: 'staff',  name: '雷の杖',       w: 10, aim: true, desc: '選んだ方向にいちばん近い敵へ、雷を落とす。使える回数に限りがあり、使い切ると砕けてなくなる（命を削る・秘術を覚えていれば残る）。' },
 ];
 // 装備の部位。防具＝盾・頭・胴・脚・足、アクセサリー＝首・腕・帯・踝
 const SLOTS = [
@@ -311,5 +314,6 @@ const itemPool = f => ITEM_TYPES.filter(t => (t.from || 1) <= f && (t.to || Infi
 const itemsPerFloor = f => Math.min(7, 3 + Math.floor(f / 4));
 const PLAYER_HIT = 0.95;
 // 仮のレベルアップ（手順5で本格的な成長システムに置き換える）
-const LV_UP = { hp: 4, atk: 1 }; // レベルアップごとの自動上昇。さらにスキルポイント1
+const LV_UP = { hp: 4, atk: 1, st: 1, mp: 3 }; // レベルアップごとの自動上昇。さらにスキルポイント1
+const MP_REGEN_TURNS = 5;   // 魔力は何ターンごとに1回復するか（秘術で短くなる。スタミナは自然回復しない）
 const expToNext = lv => Math.round(12 * Math.pow(lv, 1.6));

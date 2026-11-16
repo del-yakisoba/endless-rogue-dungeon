@@ -119,7 +119,6 @@ function learnSkill(id) {
   const cost = nextCost(n);
   player.sp -= cost; player.skills.set(id, R(id) + 1);
   if (id === 'c_sv1') { player.maxHp += 4; player.hp += 4; }                // 頑健
-  if (id === 'm_th2') player.inv.forEach(boostStaff);                       // 充填：持っている杖にも
   if (id === 'w_def4' || id === 'm_tm4') player.guts++;                    // 不屈・延命：今の階から使える
   if (id === 'm_gd3b') player.barrier++;                                   // 障壁
   addLog(R(id) === 1 ? `スキル「${n.name}」を習得した。` : `スキル「${n.name}」をランク${R(id)}に強化した。`);
@@ -175,10 +174,7 @@ function endTurn(moved) {
     player.hp = Math.min(player.maxHp, player.hp + 1 + R('c_sv2'));               // 自然治癒
     if (player.eq.pendant) { player.hp = Math.min(player.maxHp, player.hp + accVal('pendant')); wear('pendant'); } // 癒しのペンダント
   }
-  if (has('m_mp5b')) {                                                            // 秘術：回数0の杖が少しずつ戻る
-    const every = Math.max(3, 15 - 2 * (R('m_mp5b') - 1));
-    for (const st of player.inv) if (st.charges === 0) { st.arcane = (st.arcane || 0) + 1; if (st.arcane >= every) { st.charges = 1; st.arcane = 0; addLog(`秘術！ ${st.name}の回数が1戻った。`); } }
-  }
+  if (turn % Math.max(2, MP_REGEN_TURNS - R('m_mp5b')) === 0 && player.mp < player.maxMp) player.mp++;   // 魔力の自然回復（秘術で早くなる）
   if (!skipEnemyTurn && player.hp <= player.maxHp * 0.5 && chance(0.1 * R('w_fur5a'))) { skipEnemyTurn = true; addLog('鬼神！　もう一度動ける。'); } // 鬼神
   computeVis();
   bossRoomCheck();

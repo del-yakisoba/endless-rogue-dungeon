@@ -132,9 +132,9 @@ SPRITES = [
                     ".....abbba......", "....abbba.......", "....bbba........", "...cc...........", "..cc............"],
                    {'a': LEAF[0], 'b': LEAF[1], 'c': LEAF[2], 'w': (246, 244, 236), 'y': GOLD[0]})),   # 万能草：薬草に白い花
     # 大きなハート：ボスを倒すと出る、HP・ST・MPを全快するアイテム
-    ('heart',  art(["", "", "...aaa...aaa....", "..awwbb.abbbb...", "..awbbbbbbbbb...", "..abbbbbbbbbb...", "..bbbbbbbbbbb...",
-                    "...bbbbbbbbbc...", "....bbbbbbbc....", ".....bbbbbc.....", "......bbbc......", ".......bc.......", "........"],
-                   {'a': (255, 128, 140), 'b': (232, 54, 78), 'c': (160, 28, 52), 'w': (255, 236, 238)})),
+    ('heart',  art(["", ".........a......", "........aa......", "........aba.....", ".......abba..a..", "...a...abwba.ab.", "...ba.abwwbaabb.",
+                    "...bbaabwwbbabb.", "....bbabwwwbbb..", "....bbbwwwwbbb..", "....cbbbwwbbbc..", ".....cbbbbbbc...", "......ccbbcc....", "........cc......"],
+                   {'a': (214, 246, 255), 'b': (110, 190, 255), 'c': (46, 100, 214), 'w': (255, 255, 255)})),   # 魔女の灯火（ボスの後に出る青い炎。中の名前は heart のまま）
     # 上位素材（鋼・ミスリル・アダマン）。番号を変えないよう末尾に足す
     ('ssword', kenney(104, metal(HARD))), ('msword', kenney(104, metal(MITHRIL))), ('aaxe', kenney(118, metal(ADAMAN))),
     ('sshield', kenney(66, shield(HARD))), ('mshield', kenney(66, shield(MITHRIL))), ('ashield', kenney(66, shield(ADAMAN))),

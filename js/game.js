@@ -59,7 +59,7 @@ let bank = 0;
 let cart = { items: [], sp: 0 };
 function loadBank() { try { bank = Math.max(0, parseInt(localStorage.getItem(BANK_KEY), 10) || 0); } catch (_) { bank = 0; } }
 function saveBank() { try { localStorage.setItem(BANK_KEY, String(bank)); } catch (_) {} }
-function loadCart() { try { const c = JSON.parse(localStorage.getItem(CART_KEY)); if (c && Array.isArray(c.items)) cart = { items: c.items.filter(id => ITEM_TYPES.some(t => t.id === id)), sp: c.sp | 0 }; } catch (_) {} }
+function loadCart() { try { const c = JSON.parse(localStorage.getItem(CART_KEY)); if (c && Array.isArray(c.items)) { const gone = c.items.filter(id => id === 'thunder').length; if (gone) { bank += 200 * gone; saveBank(); } cart = { items: c.items.filter(id => ITEM_TYPES.some(t => t.id === id)), sp: c.sp | 0 }; if (gone) saveCart(); } } catch (_) {} }   // 廃止した雷の杖は代金を返す
 function saveCart() { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (_) {} }
 let lastSeed = '';
 function loadLastSeed() { try { lastSeed = localStorage.getItem(LAST_SEED_KEY) || ''; } catch (_) {} }
@@ -160,7 +160,7 @@ function enterFloor() {
     const a = restoreGauge('st', Math.ceil(player.maxSt * 0.1)), b = restoreGauge('mp', Math.ceil(player.maxMp * 0.1)); // 階を降りると最大値の1割回復
     if (a || b) addLog(`スタミナが${a}、魔力が${b}回復した。`);
     if (has('w_tec2')) for (const k in player.eq) { const it = player.eq[k]; if (it) it.durNow = Math.min(it.durMax, it.durNow + 2 * R('w_tec2')); } // 修理術
-    if (has('m_mp3b')) { const st = player.inv.filter(i => i.charges != null); for (let n = 0; n < R('m_mp3b') && st.length; n++) st[rnd(0, st.length - 1)].charges++; } // 魔力の泉
+    if (has('m_mp3b')) { const m = restoreGauge('mp', 5 * R('m_mp3b')); if (m) addLog(`魔力の泉！ 魔力が${m}回復した。`); } // 魔力の泉
   }
   seen = new Set(); enemies = []; items = []; floorTurns = 0; bossLocked = false; floorEvent = null; traps = [];
   if (isReturnFloor(floor)) { setupBossFloor(); return; }
@@ -242,6 +242,7 @@ function spawnEnemy(pos, t = pickEnemyType()) {
   const atk = Math.round(t.atk * (1 + ATK_SCALE * (floor - 1)));
   const e = { ...t, ...pos, hp, maxHp: hp, atk, tx: null, ty: null, eq: {}, bag: [], chase: 0, dormant: !!t.mimic };
   if (t.start && bagRand() < t.start[1]) e.bag.push(makeItem(t.start[0], (a, b) => a + Math.floor(bagRand() * (b - a + 1))));
+  e.zapper = !!(t.zapRate && bagRand() < t.zapRate);           // 骸骨兵の一部は雷を撃つ（enemy.js）
   if (isSpecial('demon')) demonize(e);                              // 魔神の力（events.js）
   return giveEnemyGauge(e);                                          // 技に使うST・MP（etech.js）
 }
@@ -311,14 +312,14 @@ function bossDefeated(e) {
   stairs = { x: br.x + Math.floor(br.w / 2), y: br.y + Math.floor(br.h / 2) };
   const g = bossGold(floor); player.gold += g;
   addLog(`扉が開いた。階段が現れた！ ${g}ゴールドを手に入れた。`);
-  // 大きなハート：階段の2マス手前（部屋の入口側＝下）に置く。拾うとHP・ST・MP全快（player.js）
+  // 魔女の灯火：階段の2マス手前（部屋の入口側＝下）に置く。拾うとHP・ST・MP全快（player.js）
   let hx = stairs.x, hy = stairs.y + 2;
   if (!plainFloor(hx, hy) || itemAt(hx, hy)) {                       // 置けないときは階段の隣
     const p = DIRS.map(([dx, dy]) => ({ x: stairs.x + dx, y: stairs.y + dy })).find(q => plainFloor(q.x, q.y) && !itemAt(q.x, q.y));
     if (p) { hx = p.x; hy = p.y; }
   }
   items.push({ ...HEART, x: hx, y: hy });
-  addLog('大きなハートが落ちている。');
+  addLog('青い灯火が揺らめいている……');
 }
 // ===== デバッグ（DEBUG のときだけメニューに出る） =====
 function debugToFloor(f) { hideOverlay(); cancelWalk(); floor = f; enterFloor(); }

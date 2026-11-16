@@ -65,13 +65,11 @@ function effDef() {
   if (has('w_fur4')) d = Math.floor(d / 2);                                      // 捨て身
   return d;
 }
-const invMax = () => INV_MAX + 2 * R('c_ex3a');
-const staffKept = () => has('m_mp3a') || has('m_mp5b');                         // 命を削る・秘術があれば、回数0の杖も残る                                  // 収納上手
+const invMax = () => INV_MAX + 2 * R('c_ex3a');                                  // 収納上手
 
 function makeItem(typeId, rng) {
   const t = ITEM_TYPES.find(t => t.id === typeId);
   const it = { ...t };
-  if (t.id === 'thunder') it.charges = rng(3, 5);
   if (t.id === 'book') {
     it.tech = TECH_IDS[rng(0, TECH_IDS.length - 1)];
     const tt = TECHS[it.tech];
@@ -104,10 +102,10 @@ function pickUp() {
     addLog(`${it.amount}ゴールドを拾った。（所持 ${player.gold}G）`); popup(player.x, player.y, '+' + it.amount + 'G', COL.acc); sfx('coin');
     return;
   }
-  if (it.id === 'heart') {                                                       // 大きなハート（ボスの後）：その場で全快
+  if (it.id === 'heart') {                                                       // 魔女の灯火（ボスの後）：その場で全快
     items.splice(items.indexOf(it), 1);
     player.hp = player.maxHp; player.st = player.maxSt; player.mp = player.maxMp; curePlayer();
-    addLog('大きなハートを手に入れた。HP・スタミナ・魔力が全回復した！'); startHeartAnim(player.x, player.y); fxHeal('big');
+    addLog('魔女の灯火に触れた。HP・スタミナ・魔力が全回復した！'); startHeartAnim(player.x, player.y); fxHeal('big');
     bossHeartStory();                                                            // 初めて拾ったときだけストーリー（story.js）
     return;
   }
@@ -131,11 +129,11 @@ function useItem(i) {
       addLog(prev ? `${itemName(prev)}を外して、${itemName(it)}を装備した。` : `${itemName(it)}を装備した。`);
     }
   } else if (it.id === 'ether') {
-    const a = restoreGauge('st', 10), b = restoreGauge('mp', 10);
+    const a = restoreGauge('st', 10), b = restoreGauge('mp', 30);
     addLog(`気力の水を飲んだ。スタミナが${a}、魔力が${b}回復した。`); popup(player.x, player.y, '+ST/MP', COL.heal); fxHeal('stmp');
   } else if (it.id === 'elixir') {
-    player.maxSt += 2; player.st = player.maxSt; player.maxMp += 2; player.mp = player.maxMp;
-    addLog('気力の秘薬を飲んだ。スタミナと魔力が全回復し、最大値がそれぞれ2上がった。'); popup(player.x, player.y, '+ST/MP', COL.heal); fxHeal('stmp');
+    player.maxSt += 2; player.st = player.maxSt; player.maxMp += 6; player.mp = player.maxMp;
+    addLog('気力の秘薬を飲んだ。スタミナと魔力が全回復し、最大スタミナが2、最大魔力が6上がった。'); popup(player.x, player.y, '+ST/MP', COL.heal); fxHeal('stmp');
   } else if (it.id === 'book') {
     const tt = TECHS[it.tech];
     if (player.techs.includes(it.tech)) {                                         // 覚えている技なら強化（最大5回）
@@ -183,22 +181,6 @@ function useItem(i) {
     const n = traps.filter(t => !t.shown).length;
     traps.forEach(t => { t.shown = true; seen.add(idx(t.x, t.y)); });
     addLog(traps.length ? `罠探しの巻物を読んだ。このフロアの罠が見えるようになった。${n ? `（新しく${n}個）` : ''}` : '罠探しの巻物を読んだ。このフロアに罠はないようだ。'); sfx('warp');
-  } else if (it.id === 'thunder') {
-    consumed = false;
-    let canZap = it.charges > 0;
-    const hpCost = Math.max(1, 5 - (R('m_mp3a') - 1));
-    if (!canZap && has('m_mp3a') && player.hp > hpCost) { player.hp -= hpCost; canZap = true; addLog(`命を削って杖を振った。（HP-${hpCost}）`); } // 命を削る
-    if (!canZap) { addLog('雷の杖を振った。しかし何も起きなかった。'); }
-    else {
-      let power = 1;
-      if (has('m_th5b') && it.charges >= 2) { it.charges--; power = 2 + 0.2 * (R('m_th5b') - 1); addLog('極大雷！'); } // 極大雷：回数をもう1使う
-      if (it.charges > 0 && !chance(0.05 * R('m_mp1'))) it.charges--;              // 節約
-      zap(player.dir, power);
-      if (chance(0.1 * R('m_mp5a'))) { addLog('魔力暴走！'); zap(player.dir, power); } // 魔力暴走
-      if (it.charges <= 0 && !staffKept()) { player.inv.splice(player.inv.indexOf(it), 1); addLog(`${it.name}は力を使い果たして砕け散った。`); sfx('broke'); } // 使い切った杖はなくなる
-      if (has('m_gd5b')) { const h = 3 * R('m_gd5b'); player.hp = Math.min(player.maxHp, player.hp + h); popup(player.x, player.y, '+' + h, COL.heal); } // 生命変換
-      if (chance(0.05 * R('m_tm1'))) { skipEnemyTurn = true; addLog('時の砂！　時間が止まった。'); } // 時の砂
-    }
   }
   if (consumed && it.icon === 'scroll' && chance(0.1 * R('m_mp4'))) { consumed = false; addLog(`巻物の達人！ ${it.name}は消えなかった。`); } // 巻物の達人
   if (consumed) player.inv.splice(i, 1);
@@ -218,7 +200,29 @@ function rayTiles(dx, dy, max, pierce = false) {
 const staffDamage = () => Math.round((18 + floor * 2) * (1 + 0.1 * R('m_th1')));
 const staffRange = () => 10 + 2 * R('m_th4');                                    // 射程
 // アイテムの効果範囲（方向を選ぶ間だけ表示）
-const itemRange = (it, dx, dy) => it.id === 'thunder' ? rayTiles(dx, dy, staffRange(), has('m_th3a')) : [[player.x + dx, player.y + dy]];
+const itemRange = (it, dx, dy) => [[player.x + dx, player.y + dy]];
+
+// ===== 魔法の支払い（魔力）。節約で減らないことがあり、命を削るなら足りないぶんをHPで払う =====
+const lifeCost = () => Math.max(1, 5 - (R('m_mp3a') - 1));
+const canCast = cost => player.mp >= cost || (has('m_mp3a') && player.hp > lifeCost());
+function payMagic(cost) {
+  if (player.mp >= cost) { if (chance(0.05 * R('m_mp1'))) addLog('節約！ 魔力が減らなかった。'); else player.mp -= cost; return true; }
+  if (has('m_mp3a') && player.hp > lifeCost()) { player.hp -= lifeCost(); addLog(`命を削って魔法を使った。（HP-${lifeCost()}）`); return true; }
+  addLog('魔力が足りない。'); return false;
+}
+// 魔法「雷」（スキル「雷術」で覚える）：極大雷・魔力暴走・生命変換・時の砂を含む
+function castThunder(dir) {
+  const cost = TECHS.thunder.cost;
+  const big = has('m_th5b') && player.mp >= cost * 2;                             // 極大雷：魔力を2倍使ってダメージ2倍
+  if (!payMagic(big ? cost * 2 : cost)) return false;
+  const power = big ? 2 + 0.2 * (R('m_th5b') - 1) : 1;
+  if (big) addLog('極大雷！');
+  zap(dir, power);
+  if (chance(0.1 * R('m_mp5a'))) { addLog('魔力暴走！'); zap(dir, power); }     // 魔力暴走
+  if (has('m_gd5b')) { const h = 3 * R('m_gd5b'); player.hp = Math.min(player.maxHp, player.hp + h); popup(player.x, player.y, '+' + h, COL.heal); } // 生命変換
+  if (chance(0.05 * R('m_tm1'))) { skipEnemyTurn = true; addLog('時の砂！　時間が止まった。'); } // 時の砂
+  return true;
+}
 
 // 雷を1回落とす：貫く雷・連鎖雷・落雷・弱体・吸収・死の宣告を含む
 function zap(dir, power) {
@@ -226,7 +230,7 @@ function zap(dir, power) {
   const ray = rayTiles(dx, dy, staffRange(), has('m_th3a'));
   sfx('zap');
   const hits = ray.map(([x, y]) => enemyAt(x, y)).filter(Boolean);
-  if (!hits.length) addLog('雷の杖を振った。雷は何にも当たらなかった。');
+  if (!hits.length) addLog('雷を放った。しかし何にも当たらなかった。');
   const base = Math.round(staffDamage() * power);
   hits.forEach((hit, k) => {
     const d = k === 0 ? base : aoeScale(hit, Math.round(base * (0.7 + 0.1 * (R('m_th3a') - 1)))); // 貫く雷：2体目以降（範囲攻撃）

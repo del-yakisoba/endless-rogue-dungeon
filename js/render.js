@@ -264,7 +264,7 @@ function draw() {
   drawMinimap(cw);
 }
 
-// ===== 大きなハートを拾ったとき：頭の上に浮かび上がり、脈打って、ふくらみながら消える =====
+// ===== 魔女の灯火に触れたとき：頭の上に浮かび上がり、脈打って、ふくらみながら消える =====
 const HEART_ANIM_MS = 1300;
 let heartAnim = null;
 function startHeartAnim(x, y) {
