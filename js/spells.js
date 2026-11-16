@@ -45,7 +45,7 @@ function castSpell(id, dir) {
   if (id === 'thunder') { if (castThunder(dir)) player.spell = id; return; }       // 雷は player.js（極大雷つき）
   if (!payMagic(TECHS[id].cost)) return;
   player.spell = id;
-  const run = () => SPELL_RUN[id](dir);
+  const run = () => { fxSpellCast(id, dir); spellFxQuiet = id !== 'bolt'; try { SPELL_RUN[id](dir); } finally { spellFxQuiet = false; } };
   run();
   if (chance(0.1 * R('m_mp5a'))) { addLog('魔力暴走！'); run(); }                   // 魔力暴走
   afterMagic();
@@ -76,7 +76,45 @@ const PAL_FIRE = ['#1a0600', '#4a1000', '#8a2a00', '#d85a10', '#ff9a30', '#ffd07
 const PAL_ICE = ['#021018', '#06304a', '#0d5a80', '#3a9ac8', '#7fd0f0', '#c0f0ff', '#f0fcff', '#ffffff'];
 const PAL_ROCK = ['#120c06', '#3a2810', '#6a4a24', '#9a7448', '#c8a070', '#e8d0a8', '#fff4e0', '#ffffff'];
 const PAL_WOOD = ['#061206', '#103a10', '#1f6a24', '#3a9a3a', '#7cc35a', '#c0e8a0', '#f0ffe0', '#ffffff'];
-function fxSpell(e, pal) { sfx('bolt'); if (PFX_ON) spawnPfx(PixelFX.FX.hitSpark, e.x + 0.5, e.y + 0.5, { aim: -Math.PI / 2, height: 7, light: 0.9, palette: pal || PAL_ARCANE }, [0, -7]); }
+let spellFxQuiet = false;   // 飛んでいく演出（fxSpellCast）が当たりの火花も出すので、そのあいだは spellHit の火花を出さない
+function fxSpell(e, pal) { sfx('bolt'); if (PFX_ON && !spellFxQuiet) spawnPfx(PixelFX.FX.hitSpark, e.x + 0.5, e.y + 0.5, { aim: -Math.PI / 2, height: 7, light: 0.9, palette: pal || PAL_ARCANE }, [0, -7]); }
+// ===== 魔法の演出：飛んでいく弾・走る波・渦・落ちる岩など（pixelfx の素材を属性の色で使う） =====
+function fxSpellCast(id, dir) {
+  if (!PFX_ON || id === 'bolt') return;                              // 魔力弾は fxTech('bolt')
+  playerFxUntil = performance.now() + 400;
+  const F = PixelFX.FX, [dx, dy] = dir || player.dir, o = pfxDirOpts(dx, dy);
+  const tiles = spellTiles(id, dx, dy), hits = hitsOn(tiles), t = hits[0];
+  const px = player.x + 0.5, py = player.y + 0.5;
+  const [lx, ly] = tiles.length ? tiles[tiles.length - 1] : [player.x, player.y];
+  const ex = t ? t.x + 0.5 : lx + 0.5 + dx * 0.45, ey = t ? t.y + 0.5 : ly + 0.5 + dy * 0.45;
+  const dist = Math.max(0.5, Math.max(Math.abs(ex - px), Math.abs(ey - py)));
+  const shot = (pal, impact) => spawnPfx(F.energyDisc, px, py, { ...o, light: 0.9, palette: pal }, [0, 0], { move: { x: ex, y: ey, ms: 60 * dist, then: impact } });
+  if (id === 'fire') {                                               // 火球：火の玉が飛んで、当たると炸裂
+    const pierce = has('e_fi5a') ? hits : [t].filter(Boolean);
+    shot(PAL_FIRE, () => { pierce.forEach((e, k) => spawnPfx(F.critHit, e.x + 0.5, e.y + 0.5, { light: 0.9, palette: PAL_FIRE }, [0, -27], { delay: k * 50, speed: 1.3 }));
+      if (!t) spawnPfx(F.hitSpark, ex, ey, { aim: Math.atan2(-dy, -dx), height: 5, light: 0.8, palette: PAL_FIRE }, [0, -5]); });
+  } else if (id === 'ice') {                                         // 氷の矢：冷たい弾が飛んで、氷の破片が散る
+    const pierce = has('e_ic3a') ? hits : [t].filter(Boolean);
+    shot(PAL_ICE, () => { pierce.forEach((e, k) => { spawnPfx(F.hitSpark, e.x + 0.5, e.y + 0.5, { height: 8, light: 0.9, palette: PAL_ICE }, [0, -8], { delay: k * 50 }); spawnPfx(F.collectBurst, e.x + 0.5, e.y + 0.5, { light: 0.8, palette: PAL_ICE }, [0, -32], { delay: k * 50, speed: 1.6 }); });
+      if (!t) spawnPfx(F.hitSpark, ex, ey, { aim: Math.atan2(-dy, -dx), height: 5, light: 0.8, palette: PAL_ICE }, [0, -5]); });
+  } else if (id === 'water') {                                       // 水流：水の刃が一直線に押し寄せる
+    tiles.forEach(([x, y], k) => spawnPfx(F.doubleSlash, x + 0.5, y + 0.5, { ...o, light: 0.8, palette: PAL_MANA }, [30, -24], { delay: k * 55 }));
+    hits.forEach(e => spawnPfx(F.hitSpark, e.x + 0.5, e.y + 0.5, { aim: Math.atan2(dy, dx), height: 7, light: 0.8, palette: PAL_MANA }, [0, -7], { delay: 120 }));
+  } else if (id === 'wind') {                                        // 旋風：自分を中心に風が渦巻く
+    const r = windRadius();
+    spawnPfx(F.spinSlash, px, py, { radius: 14 + 12 * r, light: 0.9, palette: PAL_WIND }, [0, -18]);
+    spawnPfx(F.manaBurst, px, py, { light: 0.7, palette: PAL_WIND }, [0, -33], { delay: 80 });
+    visibleEnemies().filter(e => cheb(e.x, e.y, player.x, player.y) <= r).forEach((e, k) => spawnPfx(F.hitSpark, e.x + 0.5, e.y + 0.5, { height: 6, light: 0.8, palette: PAL_WIND }, [0, -6], { delay: 150 + k * 30 }));
+  } else if (id === 'rock') {                                        // 岩石落とし：岩が上から落ちてきて砕ける
+    const fall = (x, y, delay) => spawnPfx(F.energyDisc, x, y - 1.6, { angle: Math.PI / 2, light: 0.7, palette: PAL_ROCK }, [0, 0],
+      { delay, move: { x, y, ms: 160, then: () => { spawnPfx(F.bluntHit, x, y, { light: 0.9, palette: PAL_ROCK }, [0, -24]); sfx('smash'); } } });
+    if (t) fall(t.x + 0.5, t.y + 0.5, 0); else fall(ex, ey, 0);
+  } else if (id === 'wood') {                                        // 茨：地面を這う茨が伸びて、からみつく
+    tiles.forEach(([x, y], k) => spawnPfx(F.thrust, x + 0.5 - dx, y + 0.5 - dy, { ...o, reach: 26, light: 0.8, palette: PAL_WOOD }, [0, -21], { delay: k * 50 }));
+    if (t) spawnPfx(F.hexSigil, ex, ey, { light: 0.7, palette: PAL_WOOD }, [0, -47], { delay: tiles.length * 50, life: 700 });
+  }
+}
+
 const nearOf = (e, skip = []) => DIRS.map(([dx, dy]) => enemyAt(e.x + dx, e.y + dy)).filter(n => n && !skip.includes(n));
 const hitsOn = tiles => tiles.map(([x, y]) => enemyAt(x, y)).filter(Boolean);
 const noHit = name => addLog(`${name}！ しかし何にも当たらなかった。`);
