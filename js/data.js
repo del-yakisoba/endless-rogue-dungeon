@@ -175,14 +175,32 @@ const TECHS = {
 };
 const TECH_IDS = Object.keys(TECHS);
 const REGEN_TURNS = 4;      // 何ターンごとにHPが1回復するか
-// 敵の種類。from＝出現し始める階。深い階では新しい3種から選ばれる
+// 敵の種類。from＝出現し始める階。草原（〜10F）では出現済みの新しい3種から、森林より先は ENEMY_BY_BIOME の表から選ばれる
 const ENEMY_TYPES = [
   { id: 'slime',  name: 'スライム', from: 1, hp: 8,  atk: 3, def: 0, hit: 0.85, gear: 'acc' }, // アクセサリーだけ装備する
   { id: 'bat',    name: 'コウモリ', from: 2, hp: 6,  atk: 3, def: 0, hit: 0.80, erratic: true, fly: true }, // ふらふら動く。飛ぶので水・溶岩の上も行ける
   { id: 'goblin', name: 'ゴブリン', from: 3, hp: 14, atk: 5, def: 1, hit: 0.85, gear: 'all', uses: ['herb', 'potion', 'ether'], bagMax: 2, start: ['herb', 0.3] }, // 全部位を装備し、HPが減ると薬草などで回復する
   { id: 'skel',   name: '骸骨兵',   from: 5, hp: 20, atk: 6, def: 2, hit: 0.85, gear: 'all', uses: ['thunder', 'ether'], bagMax: 2, start: ['thunder', 0.25] }, // 雷の杖を離れた位置から振る
   { id: 'golem',  name: 'ゴーレム', from: 8, hp: 34, atk: 9, def: 3, hit: 0.90, slow: true }, // 2ターンに1回行動
+  // 森林（B11-25F）
+  { id: 'wolf',   name: '狼',         from: 11, hp: 11, atk: 5, def: 1, hit: 0.85, fast: true, pack: true },   // 追うときは1ターンに2マス。2〜3匹の群れで出る（攻撃は1回）
+  { id: 'treant', name: '木の精',     from: 11, hp: 30, atk: 8, def: 3, hit: 0.85, mimic: true },             // 木に化けて動かない。隣に来るか、傷つけられると動き出す
+  { id: 'archer', name: 'ゴブリン弓兵', from: 11, hp: 12, atk: 5, def: 1, hit: 0.85, shoot: 3 },              // 2〜3マス先から矢を撃つ。隣に来られると下がる
+  // 沼地（B26-50F）
+  { id: 'frog',   name: '毒ガエル',   from: 26, hp: 15, atk: 6, def: 1, hit: 0.85, hop: true, swim: true },   // 1ターンおきに2マス跳ぶ。水の中も泳げる
+  { id: 'leech',  name: 'ヒル',       from: 26, hp: 18, atk: 5, def: 1, hit: 0.90, drain: 0.5 },              // 与えたダメージの半分だけHPが回復する
+  { id: 'ghost',  name: '沼の亡霊',   from: 26, hp: 14, atk: 6, def: 0, hit: 0.85, phase: true },             // 壁をすり抜ける。壁の中にいる間は攻撃しないし、されない
 ];
+// バイオームごとの出る敵（tiles.js の BIOMES と同じ順）。pool＝[種類, 出やすさ]、boss＝ボス階のボス。null は草原の決め方（from の新しい3種）
+const ENEMY_BY_BIOME = [
+  null,                                                                                                             // 草原
+  { pool: [['wolf', 1], ['archer', 3], ['treant', 2], ['skel', 1], ['golem', 1]], boss: 'wolf' },                  // 森林
+  { pool: [['frog', 3], ['leech', 3], ['ghost', 3], ['archer', 1], ['treant', 1]], boss: 'frog' },                  // 沼地
+];
+// まだ専用の敵がいないバイオーム（サバンナ〜）：これまでの敵から満遍なく
+const ENEMY_FALLBACK = { pool: ['goblin', 'skel', 'golem', 'wolf', 'archer', 'treant', 'frog', 'leech', 'ghost'].map(id => [id, 1]), boss: 'golem' };
+const enemyTable = f => f <= 10 ? null : (ENEMY_BY_BIOME[biomeIndex(f)] || ENEMY_FALLBACK);
+const enemyType = id => ENEMY_TYPES.find(t => t.id === id);
 // 階数による強化：HP +15%/階、攻撃 +10%/階（1階が基準）
 const HP_SCALE = 0.15, ATK_SCALE = 0.10;
 const CHASE_TURNS = 20;      // 見失ってから追い続けるターン数

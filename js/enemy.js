@@ -156,6 +156,26 @@ function chaseStep(e, tx, ty) {
   e.x = nx; e.y = ny; slideOnIce(e, sx, sy); return true;
 }
 
+// 追いかけて1歩。狼は毎ターン、毒ガエルは1ターンおきに、もう1歩（隣に着いたらそこで止まる）
+function chaseMove(e) {
+  if (!chaseStep(e, player.x, player.y)) return;
+  const extra = e.fast || (e.hop && (e.hopT = !e.hopT));
+  if (extra && cheb(e.x, e.y, player.x, player.y) > 1) chaseStep(e, player.x, player.y);
+}
+// 木の精が正体を現す（このターンは動かない）
+function wakeMimic(e) {
+  e.dormant = false;
+  if (seenBy(e)) { addLog(`木が動き出した！ ${e.name}だ！`); popup(e.x, e.y, '!', COL.hp); interrupt = true; }
+}
+// すり抜ける敵：壁の中から、旅人の隣の空いた床へ出る
+function leaveWall(e) {
+  for (const [dx, dy] of DIRS) {
+    const nx = e.x + dx, ny = e.y + dy;
+    if (walkable(nx, ny) && !occupied(nx, ny) && cheb(nx, ny, player.x, player.y) === 1) { e.x = nx; e.y = ny; return true; }
+  }
+  return false;
+}
+
 // 敵の攻撃の見せ方：殴る敵が主人公へ踏み込み（ENEMY_LUNGE_MS で当たる）、少し間をあけて次の敵へ（ENEMY_ATTACK_MS）
 // 移動だけの敵はすぐ動く。ENEMY_ATTACK_MS を 0 にすると一瞬で全員が動く（ゲームスピード「一瞬」と自動テスト）
 // 実際の値はメニューのゲームスピードで決まる（options.js の applyGameSpeed）
@@ -197,6 +217,7 @@ function enemiesAct(done = () => {}) {
 function enemyTurn(e) {
   e.bag = e.bag || []; e.eq = e.eq || {};
   if (e.boss && !e.awake) return;                                   // ボスはボス部屋に入るまで動かない
+  if (e.dormant) { if (cheb(e.x, e.y, player.x, player.y) <= 1 || e.hp < e.maxHp) wakeMimic(e); return; } // 木に化けている（木の精）
   if (enemyStatusTurn(e) || !enemies.includes(e)) return;           // 状態異常：毒・足止め・時間停止・鈍足の休み（status.js）
   if (hasSts(e, 'fear')) { fleeStep(e); return; }                   // 恐怖：逃げる
   if (hasSts(e, 'conf')) return confusedStep(e);                    // 混乱：でたらめに動く
@@ -204,16 +225,18 @@ function enemyTurn(e) {
   if (e.eq.pendant && turn % REGEN_TURNS === 0 && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + 1 + eAcc(e, 'pendant')); eWear(e, 'pendant'); }
   if (enemyHeal(e)) return;
   const tr = enemyTech(e); if (tr) return tr;                       // 敵の技（etech.js）
+  if (e.shoot) { const r = archerTurn(e); if (r === 'zap') return r; if (r) { enemyPickUp(e); return; } } // ゴブリン弓兵：矢・下がる（etech.js）
+  if (e.phase && inWall(e) && cheb(e.x, e.y, player.x, player.y) === 1) { leaveWall(e); return; }   // 壁の中から旅人の隣へ出てくる
   const dx = Math.sign(player.x - e.x), dy = Math.sign(player.y - e.y);
-  const adjacent = cheb(e.x, e.y, player.x, player.y) === 1 && canStep(e.x, e.y, dx, dy);
+  const adjacent = cheb(e.x, e.y, player.x, player.y) === 1 && canStep(e.x, e.y, dx, dy) && !inWall(e);
   if (!adjacent && enemyZap(e)) return 'zap';
   if (adjacent) return 'attack';
-  if (e.boss) { chaseStep(e, player.x, player.y); return; }        // 目覚めたボスはどこまでも追いかける
+  if (e.boss) { chaseMove(e); return; }                            // 目覚めたボスはどこまでも追いかける
   if (e.erratic && Math.random() < 0.4) { wander(e); enemyPickUp(e); return; } // ふらふら移動（隣にいるときは必ず攻撃）
   // 見えている間は追跡を続け、見失っても CHASE_TURNS ターンはプレイヤーの居場所に向かう
   if (seenBy(e)) e.chase = CHASE_TURNS; else if (e.chase > 0) e.chase--;
   if (e.chase > 0) {
-    chaseStep(e, player.x, player.y);
+    chaseMove(e);
   } else {
     const want = (e.gear || e.uses) ? findGear(e) : null;           // プレイヤーを追っていないときは、近くの装備を拾いに行く
     if (want) stepToward(e, want.x, want.y); else wander(e);

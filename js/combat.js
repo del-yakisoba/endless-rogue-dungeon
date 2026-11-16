@@ -169,6 +169,7 @@ function enemyAttack(e) {
   popup(player.x, player.y, d, COL.hp); fxHurt(e);                                // 殴ってきた方向から火花（pfx.js）
   addLog(`${e.name}の攻撃。${d}のダメージを受けた。`);
   hurtPlayer(d);
+  if (e.drain) enemyDrain(e, d * e.drain);                                       // ヒル：吸血（etech.js）
   ARMOR_SLOTS.forEach(k => { if (!chance(0.1 * R('w_def2'))) wear(k); }); // 防具は被弾ごとに全部位の耐久が減る（頑丈で減らないことも）
   if (player.hp <= 0) return;
   if (has('w_fur3b')) player.fury = true;                                        // 闘魂
