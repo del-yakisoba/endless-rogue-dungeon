@@ -119,6 +119,7 @@ function findPath(tx, ty) {
     for (const [dx, dy] of DIRS) {
       const nx = x + dx, ny = y + dy, nk = idx(nx, ny);
       if (!canStep(x, y, dx, dy) || prev[nk] !== -1 || !seen.has(nk) || blocked.has(nk)) continue;
+      if (knownTrapAt(nx, ny) && !(nx === tx && ny === ty)) continue;           // 見つけた罠はよける（目的地なら踏む）
       prev[nk] = k; q.push(nk);
     }
   }
@@ -259,6 +260,11 @@ document.getElementById('goOn').addEventListener('click', () => { hideOverlay();
 document.getElementById('choiceCancel').addEventListener('click', hideOverlay);
 // 結果画面・あきらめる（2回押しで確定）
 document.getElementById('toTitle').addEventListener('click', showTitle);
+document.getElementById('dbgMh').addEventListener('click', () => debugNextEvent({ mh: true }));
+let dbgSpecialI = 0;
+document.getElementById('dbgSpecial').addEventListener('click', () => { const ks = Object.keys(SPECIALS); debugNextEvent({ special: ks[dbgSpecialI++ % ks.length] }); });
+document.getElementById('dbgTraps').addEventListener('click', debugRevealTraps);
+document.getElementById('dbgStay').addEventListener('click', () => { const n = [...STAY_OMENS.map(([t]) => t), STAY_LIMIT].find(t => t > floorTurns); if (n) floorTurns = n - 1; hideOverlay(); addLog(`（滞在 ${floorTurns}ターン）`); });
 document.getElementById('dbgBoss').addEventListener('click', () => debugToFloor(nextBossFloor(floor)));
 document.getElementById('dbgBossDoor').addEventListener('click', () => { hideOverlay(); player.x = BOSS_DOOR.x; player.y = BOSS_DOOR.y + 1; player.dir = [0, -1]; computeVis(); draw(); saveRun(); });
 document.getElementById('dbgLv').addEventListener('click', () => { debugLevelUp(5); showOverlay('menu'); });

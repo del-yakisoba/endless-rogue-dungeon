@@ -115,6 +115,7 @@ function enemyZap(e) {
     if (enemyAt(x, y)) return false;
   }
   st.charges--; e.zapAt = turn + 1 + ENEMY_ZAP_CD;
+  if (st.charges <= 0) e.bag.splice(e.bag.indexOf(st), 1);         // 使い切った杖はなくなる
   if (player.eq.anklet && Math.random() < accVal('anklet') * 0.05) {
     addLog(`${e.name}は雷の杖を振った！　ひらりとかわした。`); sfx('miss'); popup(player.x, player.y, 'MISS', COL.heal); wear('anklet');
   } else if (dodgeBySkill()) {
@@ -196,7 +197,9 @@ function enemiesAct(done = () => {}) {
     while (i < list.length) {
       const e = list[i++];
       if (!enemies.includes(e)) continue;
+      const ox = e.x, oy = e.y;
       const r = enemyTurn(e);
+      if (enemies.includes(e) && (e.x !== ox || e.y !== oy)) enemyStepTrap(e);   // 罠使い（events.js）
       if (r === 'attack') {
         const hold = ENEMY_ATTACK_MS ? Math.max(0, playerFxUntil - performance.now()) * ENEMY_HOLD_MUL : 0;   // 主人公の攻撃の演出が落ち着くまで待つ
         wait(hold, () => { e.lunge = performance.now();             // 描画：主人公の方へ踏み込む
@@ -217,6 +220,7 @@ function enemiesAct(done = () => {}) {
 function enemyTurn(e) {
   e.bag = e.bag || []; e.eq = e.eq || {};
   if (e.boss && !e.awake) return;                                   // ボスはボス部屋に入るまで動かない
+  if (e.sleep) { sleepTurn(e); return; }                            // 眠っている（モンスターハウス・静寂のフロア。events.js）
   if (e.dormant) { if (cheb(e.x, e.y, player.x, player.y) <= 1 || e.hp < e.maxHp) wakeMimic(e); return; } // 木に化けている（木の精）
   if (enemyStatusTurn(e) || !enemies.includes(e)) return;           // 状態異常：毒・足止め・時間停止・鈍足の休み（status.js）
   if (hasSts(e, 'fear')) { fleeStep(e); return; }                   // 恐怖：逃げる

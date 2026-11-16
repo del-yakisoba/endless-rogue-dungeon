@@ -80,7 +80,7 @@ function randomInRoom(i) {
 function computeVis() {
   vis = new Set();
   const rid = roomOf[player.y][player.x];
-  if (rid >= 0) {
+  if (rid >= 0 && !isSpecial('dark')) {               // 暗闇のフロアでは部屋の中も通路と同じ見え方（events.js）
     const r = rooms[rid];
     for (let y = r.y - 1; y <= r.y + r.h; y++) for (let x = r.x - 1; x <= r.x + r.w; x++) if (inb(x, y)) vis.add(idx(x, y));
   } else {
@@ -89,4 +89,5 @@ function computeVis() {
     }
   }
   vis.forEach(k => seen.add(k));
+  senseTraps();                                         // 罠察知・見透かし（events.js）
 }

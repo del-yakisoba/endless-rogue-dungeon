@@ -157,6 +157,15 @@ const SKILLS = {
       N('c_rs4', 4, '浄化', '状態異常になっても、5%ですぐ治る', 5),
       N('c_rs5a', 5, '石の心', '石化にかかる確率-15%。石化しても1ターンで治る', 4, { opt: 'A' }),
       N('c_rs5b', 5, '反射', '状態異常をかけてきた敵に、10%で同じ状態異常を返す', 5, { opt: 'B' }) ] },
+    // 罠はB51F（50階のボスの後）から出る（events.js）
+    { name: '罠', common: true, nodes: [
+      N('c_tr1', 1, '罠察知', '周囲1マスの罠が見える（ランクごと+1マス）', 3),
+      N('c_tr2', 2, '身のこなし', '罠を踏んでも10%で作動しない（ランクごと+10%）', 5),
+      N('c_tr3a', 3, '罠外し', '見つけた罠に向かって攻撃すると、50%で罠を外す（ランクごと+10%）', 4, { opt: 'A' }),
+      N('c_tr3b', 3, '受け身', '罠のダメージ（落とし穴・地雷・毒矢）-20%（ランクごと）', 4, { opt: 'B' }),
+      N('c_tr4', 4, '罠の勘', '階に降りたとき、罠を1つ見つける（ランクの数だけ）', 3),
+      N('c_tr5a', 5, '罠使い', '見つけた罠を敵が踏むと作動する（召喚の罠を除く。飛ぶ敵・すり抜ける敵は踏まない）', 1, { opt: 'A' }),
+      N('c_tr5b', 5, '見透かし', '部屋に入ると、その部屋の罠がすべて見える', 1, { opt: 'B' }) ] },
   ],
 };
 // ===== 技（通常攻撃より少し強い特殊攻撃） =====
@@ -190,15 +199,16 @@ const ENEMY_TYPES = [
   { id: 'frog',   name: '毒ガエル',   from: 26, hp: 15, atk: 6, def: 1, hit: 0.85, hop: true, swim: true },   // 1ターンおきに2マス跳ぶ。水の中も泳げる
   { id: 'leech',  name: 'ヒル',       from: 26, hp: 18, atk: 5, def: 1, hit: 0.90, drain: 0.5 },              // 与えたダメージの半分だけHPが回復する
   { id: 'ghost',  name: '沼の亡霊',   from: 26, hp: 14, atk: 6, def: 0, hit: 0.85, phase: true },             // 壁をすり抜ける。壁の中にいる間は攻撃しないし、されない
+  { id: 'turtle', name: '鎧亀',       from: 26, hp: 22, atk: 6, def: 4, hit: 0.85, aoeRes: 0.75 },             // 甲羅で範囲攻撃（回転斬り・爆発の巻物など）のダメージを1/4にし、押し返されない（events.js）
 ];
 // バイオームごとの出る敵（tiles.js の BIOMES と同じ順）。pool＝[種類, 出やすさ]、boss＝ボス階のボス。null は草原の決め方（from の新しい3種）
 const ENEMY_BY_BIOME = [
   null,                                                                                                             // 草原
   { pool: [['wolf', 1], ['archer', 3], ['treant', 2], ['skel', 1], ['golem', 1]], boss: 'wolf' },                  // 森林
-  { pool: [['frog', 3], ['leech', 3], ['ghost', 3], ['archer', 1], ['treant', 1]], boss: 'frog' },                  // 沼地
+  { pool: [['frog', 3], ['leech', 3], ['ghost', 3], ['turtle', 2], ['archer', 1], ['treant', 1]], boss: 'frog' },                  // 沼地
 ];
 // まだ専用の敵がいないバイオーム（サバンナ〜）：これまでの敵から満遍なく
-const ENEMY_FALLBACK = { pool: ['goblin', 'skel', 'golem', 'wolf', 'archer', 'treant', 'frog', 'leech', 'ghost'].map(id => [id, 1]), boss: 'golem' };
+const ENEMY_FALLBACK = { pool: ['goblin', 'skel', 'golem', 'wolf', 'archer', 'treant', 'frog', 'leech', 'ghost', 'turtle'].map(id => [id, 1]), boss: 'golem' };
 const enemyTable = f => f <= 10 ? null : (ENEMY_BY_BIOME[biomeIndex(f)] || ENEMY_FALLBACK);
 const enemyType = id => ENEMY_TYPES.find(t => t.id === id);
 // 階数による強化：HP +15%/階、攻撃 +10%/階（1階が基準）
@@ -207,17 +217,18 @@ const CHASE_TURNS = 20;      // 見失ってから追い続けるターン数
 const ENEMY_HEAL_AT = 0.4;   // このHP割合以下で回復アイテムを使う
 
 // アイテム。w＝出やすさ。効果の数値は仮
-const INV_MAX = 12;
+const INV_MAX = 20;
 const ITEM_TYPES = [
   { id: 'herb',    icon: 'herb',   name: '薬草',         w: 30, desc: 'HPを25回復する。HPが満タンなら最大HPが1上がる。' },
   { id: 'potion',  icon: 'potion', name: '回復の薬',     w: 10, desc: 'HPを全回復し、最大HPが2上がる。状態異常も治る。' },
   { id: 'cure',    icon: 'herb', col: 'acc', name: '万能草', w: 10, from: 20, desc: '状態異常をすべて治す。状態異常がなければ、HPを10回復する。' },
   { id: 'blast',   icon: 'scroll', name: '爆発の巻物',   w: 12, desc: '見えている敵すべてに、30のダメージを与える。' },
   { id: 'warp',    icon: 'scroll', name: 'ワープの巻物', w: 12, desc: 'このフロアのどこかへ瞬間移動する。' },
+  { id: 'trapscroll', icon: 'scroll', name: '罠探しの巻物', w: 12, from: 51, desc: 'このフロアの罠がすべて見えるようになる。' },
   { id: 'ether',   icon: 'potion', col: 'heal', name: '気力の水',   w: 12, desc: 'スタミナと魔力をそれぞれ10回復する。' },
   { id: 'elixir',  icon: 'potion', col: 'heal', name: '気力の秘薬', w: 4, from: 3, desc: 'スタミナと魔力を全回復し、最大値がそれぞれ2上がる。' },
   { id: 'book',    icon: 'book',   col: 'book', name: '技の書',     w: 3,  desc: '読むと技を覚える。' },
-  { id: 'thunder', icon: 'staff',  name: '雷の杖',       w: 10, aim: true, desc: '選んだ方向にいちばん近い敵へ、雷を落とす。使える回数に限りがある。' },
+  { id: 'thunder', icon: 'staff',  name: '雷の杖',       w: 10, aim: true, desc: '選んだ方向にいちばん近い敵へ、雷を落とす。使える回数に限りがあり、使い切ると砕けてなくなる（命を削る・秘術を覚えていれば残る）。' },
 ];
 // 装備の部位。防具＝盾・頭・胴・脚・足、アクセサリー＝首・腕・帯・踝
 const SLOTS = [

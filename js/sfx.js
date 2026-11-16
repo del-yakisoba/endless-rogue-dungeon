@@ -95,6 +95,10 @@ const SFX = {
   warp:    () => { tone({ type: 'square', f0: 250, f1: 2200, dur: 0.35, vol: 0.13, det: 15, vib: 30, rev: 0.6 }); tone({ type: 'sine', f0: 2200, f1: 300, dur: 0.35, vol: 0.2, at: 0.3, vib: 20, rev: 0.7 }); },
   burn:    () => { tone({ type: 'noise', f0: 1500, f1: 4000, dur: 0.25, vol: 0.25, q: 0.6 }); thump(90, 50, 0.12, 0.3); },
   slide:   () => tone({ type: 'noise', f0: 6000, f1: 2500, dur: 0.3, vol: 0.13, q: 4, rev: 0.3 }),
+  // フロアの出来事（events.js）
+  trap:    () => { crack(4000, 1500, 0.05, 0.4); tone({ type: 'square', f0: 900, f1: 300, dur: 0.12, vol: 0.18, at: 0.04 }); thump(140, 60, 0.1, 0.4, 0.04); },
+  alarm:   () => { [0, 0.18, 0.36].forEach(t => { tone({ type: 'square', f0: 880, f1: 660, dur: 0.14, vol: 0.18, at: t, det: 10 }); tone({ type: 'square', f0: 440, f1: 330, dur: 0.14, vol: 0.12, at: t }); }); thump(90, 30, 0.4, 0.7, 0.5); },
+  omen:    () => { tone({ type: 'sawtooth', f0: 110, f1: 55, dur: 1.4, vol: 0.2, det: 35, vib: 3, rev: 0.8 }); tone({ type: 'triangle', f0: 233, f1: 220, dur: 1.4, vol: 0.18, vib: 5, rev: 0.8 }); thump(60, 25, 0.9, 0.8); },
   // 技
   smash:   () => { tone({ type: 'noise', f0: 500, f1: 3000, dur: 0.12, vol: 0.28 }); thump(110, 25, 0.35, 1, 0.08); tone({ type: 'sawtooth', f0: 220, f1: 40, dur: 0.3, vol: 0.28, det: 25, at: 0.08 }); crack(3000, 200, 0.25, 0.4, 0.08); },
   thrust:  () => { tone({ type: 'noise', f0: 1500, f1: 7000, dur: 0.14, vol: 0.3, q: 2 }); ping(NOTE.A5, 0.3, 0.12, 0.08); thump(150, 50, 0.12, 0.5, 0.08); },
@@ -128,7 +132,7 @@ renderSfxBtn();
 const SFX_TEST = [['swing','剣を振る'],['hit','命中'],['crit','会心'],['miss','空振り'],['hurt','被ダメージ'],['hurtBig','大ダメージ'],['kill','敵を倒す'],
   ['pickup','拾う'],['coin','ゴールド'],['equip','装備'],['broke','装備が壊れる'],['heal','HP回復'],['mana','ST・MP回復'],['levelup','レベルアップ'],
   ['stairs','階段'],['door','ボスの扉'],['fanfare','ボス撃破'],['home','帰還'],['gameover','ゲームオーバー'],['zap','雷'],['blast','爆発'],['warp','ワープ'],
-  ['burn','溶岩の熱'],['slide','氷で滑る'],['smash','技：強打'],['thrust','技：二段突き'],['rush','技：突進'],['spin','技：回転斬り'],['wave','技：衝撃波'],['bolt','技：魔力弾'],['blade','技：鎌鼬']];
+  ['burn','溶岩の熱'],['slide','氷で滑る'],['trap','罠'],['alarm','モンスターハウス'],['omen','特殊フロア'],['smash','技：強打'],['thrust','技：二段突き'],['rush','技：突進'],['spin','技：回転斬り'],['wave','技：衝撃波'],['bolt','技：魔力弾'],['blade','技：鎌鼬']];
 let sfxTestI = 0;
 document.getElementById('dbgSfx').addEventListener('click', e => {
   audioInit();

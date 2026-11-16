@@ -14,6 +14,7 @@
   --e-frog: #9a5fc8;
   --e-leech: #a0473e;
   --e-ghost: #9fd4b0;
+  --e-turtle: #6f9a6a;
   --e-goblin: #a8b04a;
   --e-skel: #ddd6c2;
   --e-golem: #8c8f9a;
@@ -260,6 +261,14 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .durbar b.low { background: var(--hp); }
 .durbar b.warn { background: var(--warn); }
 .log-warn { color: var(--warn); }
+.log-event { font-weight: bold; }
+.log-special { display: inline-block; color: var(--c); font-weight: bold; letter-spacing: 1px; padding: 0 6px; border-left: 3px solid var(--c); border-right: 3px solid var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); text-shadow: 0 0 6px color-mix(in srgb, var(--c) 60%, transparent); }
+/* 特殊フロア・モンスターハウスの知らせ（events.js） */
+.evtag { margin-left: 2px; }
+.evbanner { position: absolute; left: 0; right: 0; top: 34%; text-align: center; font-size: 26px; letter-spacing: 2px; pointer-events: none; z-index: 5;
+  text-shadow: 0 0 2px #000, 2px 2px 0 #1a1422, -2px 2px 0 #1a1422, 2px -2px 0 #1a1422, -2px -2px 0 #1a1422; opacity: 0; }
+.evbanner.show { animation: evb 2.6s ease-out forwards; }
+@keyframes evb { 0% { opacity: 0; transform: scale(1.4); } 12% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-12px); } }
 .eq-pick { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
 .eq-pick h3 { margin: 0; font-weight: normal; font-size: 15px; color: var(--muted); }
 .eq-pick p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }

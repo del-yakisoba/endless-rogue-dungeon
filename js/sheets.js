@@ -165,6 +165,7 @@ function renderEqBar() {
 
 let skipEnemyTurn = false; // 時の砂・鬼神で、敵のターンを飛ばす
 function endTurn(moved) {
+  if (trapFell) { trapFell = false; return; }                                     // 落とし穴で次の階へ落ちた（events.js）
   const before = visibleEnemies();
   turn++;
   tickPlayerStatus();                                                             // 状態異常の残りターン・毒（status.js）
@@ -181,13 +182,15 @@ function endTurn(moved) {
   if (!skipEnemyTurn && player.hp <= player.maxHp * 0.5 && chance(0.1 * R('w_fur5a'))) { skipEnemyTurn = true; addLog('鬼神！　もう一度動ける。'); } // 鬼神
   computeVis();
   bossRoomCheck();
+  monsterHouseCheck();                                                            // モンスターハウスの部屋に入った（events.js）
   const rest = () => {                                                           // 敵の番が終わってから
     if (player.hp > 0) lavaBurn();                                              // 溶岩の火傷（terrain.js）
     if (player.hp <= 0) { gameOver(); return; }
     respawnTick();
+    if (stayCheck()) { gameOver(); return; }                                     // フロアの滞在上限（events.js）
     rescueCheck();                                                              // 救助先に着いたか（rescue.js）
     const after = visibleEnemies();
-    const newcomer = after.find(e => !before.includes(e) && !e.dormant);   // 木に化けた木の精は知らせない
+    const newcomer = after.find(e => !before.includes(e) && !e.dormant && !e.sleep);   // 木に化けた木の精は知らせない
     if (newcomer) { addLog(`${newcomer.name}が現れた！`); interrupt = true; }
     const onStairs = player.x === stairs.x && player.y === stairs.y;
     if (onStairs && moved) { addLog('階段がある。'); interrupt = true; }

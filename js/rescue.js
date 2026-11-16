@@ -97,6 +97,7 @@ function reviveFromWait(text) {
   applyRunData(d);
   player.hp = player.maxHp; player.st = player.maxSt; player.mp = player.maxMp;   // HP・スタミナ・魔力は全快
   player.sts = {};                                                               // 状態異常も治る
+  stayAfterRevive();                                                             // 滞在上限で倒れていたら残り300ターンに（events.js）
   takeFloorSnap();
   player.rescues = (player.rescues || 0) + 1;
   // 倒れた瞬間からそのまま再開する（周りの敵もそのまま。容赦なし）

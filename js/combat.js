@@ -42,8 +42,9 @@ function cleave(target, d) {
     const [dx, dy] = DIRS[(di + off + 8) % 8];
     const e = enemyAt(player.x + dx, player.y + dy);
     if (!e || e === target || !canShoot(player.x, player.y, dx, dy)) continue;
-    e.hp -= d; popup(e.x, e.y, d, COL.fg);
-    if (e.hp <= 0) killEnemy(e, `薙ぎ払い！ ${e.name}に${d}のダメージ。`); else addLog(`薙ぎ払い！ ${e.name}に${d}のダメージ。`);
+    const dd = aoeScale(e, d);
+    e.hp -= dd; popup(e.x, e.y, dd, aoeCol(e, COL.fg));
+    if (e.hp <= 0) killEnemy(e, `薙ぎ払い！ ${e.name}に${dd}のダメージ。`); else addLog(`薙ぎ払い！ ${e.name}に${dd}のダメージ。`);
   }
 }
 
@@ -54,9 +55,9 @@ function killEnemy(e, prefix = '') {
   addLog(`${prefix}${e.name}を倒した！`);
   if (e.boss) bossDefeated(e);
   dropLoot(e);
-  if (chance(KILL_GOLD_RATE)) { const g = rnd(2, 6) + floor; player.gold += g; addLog(`${g}ゴールドを手に入れた。`); }
+  if (isSpecial('gold') || chance(KILL_GOLD_RATE)) { const g = (rnd(2, 6) + floor) * (isSpecial('gold') || e.demon ? 2 : 1); player.gold += g; addLog(`${g}ゴールドを手に入れた。`); }   // 黄金のフロア・魔神の力（events.js）
   if (has('w_fur1')) { const h = 3 * R('w_fur1'); player.hp = Math.min(player.maxHp, player.hp + h); popup(player.x, player.y, '+' + h, COL.heal); } // 血の渇き
-  const expMul = 1 + 0.1 * R('w_int3b') + 0.1 * R('c_sv5a');                    // 挑発・経験豊富
+  const expMul = (1 + 0.1 * R('w_int3b') + 0.1 * R('c_sv5a')) * (e.demon ? DEMON.exp : 1);   // 挑発・経験豊富・魔神の力
   gainExp(Math.round(e.maxHp * 0.8 * expMul));
 }
 function dropLoot(e) {

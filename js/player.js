@@ -13,7 +13,8 @@ function act(dx, dy) {
     const e = enemyAt(player.x + dx, player.y + dy);
     if (e && canShoot(player.x, player.y, dx, dy)) { fxSwing(dx, dy); playerAttack(e); } // 敵がいれば攻撃（1ターン消費）。水・溶岩の上を飛ぶ敵にも届く
     else if (!canStep(player.x, player.y, dx, dy)) { interrupt = true; draw(); return; }
-    else { player.x += dx; player.y += dy; heroStepped(); if (slideOnIce(player, dx, dy)) { interrupt = true; cancelWalk(); } pickUp(); }
+    else if (knownTrapAt(player.x + dx, player.y + dy) && (repeatT || (walkT && !(walkTarget && walkTarget.x === player.x + dx && walkTarget.y === player.y + dy)))) { interrupt = true; addLog('罠の手前で止まった。'); draw(); return; } // 連続移動・自動移動は見つけた罠を踏まない（events.js）
+    else { player.x += dx; player.y += dy; heroStepped(); if (slideOnIce(player, dx, dy)) { interrupt = true; cancelWalk(); } pickUp(); stepTrap(); }
   }
   if (!dx && !dy && has('w_def5b')) player.fortify = true; // 要塞：足踏みで次のダメージを軽減
   if (!dx && !dy && chance(0.05 * R('m_tm3b'))) { const vs = visibleEnemies(); if (vs.length) { addLog('停滞！ 時の流れが淀んだ。'); vs.forEach(e => inflictEnemy(e, 'stop', 1)); } } // 停滞
@@ -31,7 +32,7 @@ function attack(dx, dy) {
   fxSwing(dx, dy);                                                              // 斬撃の演出（pfx.js）
   const e = enemyAt(player.x + dx, player.y + dy);
   if (e && canShoot(player.x, player.y, dx, dy)) playerAttack(e);              // 水・溶岩の上を飛ぶ敵にも届く
-  else addLog('空振りした。');
+  else if (!disarmTrap(dx, dy)) addLog('空振りした。');                   // 罠外し（events.js）
   endTurn(false);
 }
 
@@ -64,7 +65,8 @@ function effDef() {
   if (has('w_fur4')) d = Math.floor(d / 2);                                      // 捨て身
   return d;
 }
-const invMax = () => INV_MAX + 2 * R('c_ex3a');                                  // 収納上手
+const invMax = () => INV_MAX + 2 * R('c_ex3a');
+const staffKept = () => has('m_mp3a') || has('m_mp5b');                         // 命を削る・秘術があれば、回数0の杖も残る                                  // 収納上手
 
 function makeItem(typeId, rng) {
   const t = ITEM_TYPES.find(t => t.id === typeId);
@@ -162,8 +164,8 @@ function useItem(i) {
       const targets = visibleEnemies();
       addLog(targets.length ? '爆発の巻物を読んだ。部屋が爆発した！' : '爆発の巻物を読んだ。しかし何もいなかった。');
       for (const e of targets) {
-        const d = Math.round(BLAST_DMG * (1 + 0.2 * R('m_mp2')));                  // 固定ダメージ（階数で伸びない。増幅で増える）
-        e.hp -= d; popup(e.x, e.y, d, COL.fg);
+        const d = aoeScale(e, Math.round(BLAST_DMG * (1 + 0.2 * R('m_mp2'))));     // 固定ダメージ（階数で伸びない。増幅で増える）。範囲攻撃に強い敵には効きにくい
+        e.hp -= d; popup(e.x, e.y, d, aoeCol(e, COL.fg));
         if (e.hp <= 0) killEnemy(e);
       }
     };
@@ -177,6 +179,10 @@ function useItem(i) {
     }
     addLog('ワープの巻物を読んだ。どこかへ飛ばされた。'); sfx('warp');
     computeVis(); pickUp();
+  } else if (it.id === 'trapscroll') {
+    const n = traps.filter(t => !t.shown).length;
+    traps.forEach(t => { t.shown = true; seen.add(idx(t.x, t.y)); });
+    addLog(traps.length ? `罠探しの巻物を読んだ。このフロアの罠が見えるようになった。${n ? `（新しく${n}個）` : ''}` : '罠探しの巻物を読んだ。このフロアに罠はないようだ。'); sfx('warp');
   } else if (it.id === 'thunder') {
     consumed = false;
     let canZap = it.charges > 0;
@@ -189,6 +195,7 @@ function useItem(i) {
       if (it.charges > 0 && !chance(0.05 * R('m_mp1'))) it.charges--;              // 節約
       zap(player.dir, power);
       if (chance(0.1 * R('m_mp5a'))) { addLog('魔力暴走！'); zap(player.dir, power); } // 魔力暴走
+      if (it.charges <= 0 && !staffKept()) { player.inv.splice(player.inv.indexOf(it), 1); addLog(`${it.name}は力を使い果たして砕け散った。`); sfx('broke'); } // 使い切った杖はなくなる
       if (has('m_gd5b')) { const h = 3 * R('m_gd5b'); player.hp = Math.min(player.maxHp, player.hp + h); popup(player.x, player.y, '+' + h, COL.heal); } // 生命変換
       if (chance(0.05 * R('m_tm1'))) { skipEnemyTurn = true; addLog('時の砂！　時間が止まった。'); } // 時の砂
     }
@@ -222,12 +229,12 @@ function zap(dir, power) {
   if (!hits.length) addLog('雷の杖を振った。雷は何にも当たらなかった。');
   const base = Math.round(staffDamage() * power);
   hits.forEach((hit, k) => {
-    const d = k === 0 ? base : Math.round(base * (0.7 + 0.1 * (R('m_th3a') - 1))); // 貫く雷：2体目以降
+    const d = k === 0 ? base : aoeScale(hit, Math.round(base * (0.7 + 0.1 * (R('m_th3a') - 1)))); // 貫く雷：2体目以降（範囲攻撃）
     boltHit(hit, d, '雷');
   });
   if (hits[0] && has('m_th3b')) {                                                 // 連鎖雷
     const c = Math.max(1, Math.round(base * (0.3 + 0.1 * (R('m_th3b') - 1))));
-    for (const [ox, oy] of DIRS) { const n = enemyAt(hits[0].x + ox, hits[0].y + oy); if (n && !hits.includes(n)) boltHit(n, c, '連鎖雷'); }
+    for (const [ox, oy] of DIRS) { const n = enemyAt(hits[0].x + ox, hits[0].y + oy); if (n && !hits.includes(n)) boltHit(n, aoeScale(n, c), '連鎖雷'); }
   }
   if (chance(0.1 * R('m_th5a'))) {                                                // 落雷
     const others = visibleEnemies().filter(e => !hits.includes(e));
