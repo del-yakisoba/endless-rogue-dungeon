@@ -197,7 +197,7 @@ function rayTiles(dx, dy, max, pierce = false) {
   }
   return out;
 }
-const staffDamage = () => Math.round((18 + floor * 2) * (1 + 0.1 * R('m_th1')));
+const staffDamage = () => Math.round(SPELL_BASE() * (1 + 0.1 * R('m_th1')));   // 雷の基本（spells.js の SPELL_BASE）
 const staffRange = () => 10 + 2 * R('m_th4');                                    // 射程
 // アイテムの効果範囲（方向を選ぶ間だけ表示）
 const itemRange = (it, dx, dy) => [[player.x + dx, player.y + dy]];
