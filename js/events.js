@@ -299,21 +299,22 @@ function enemyStepTrap(e) {
 }
 
 // ===== フロアの滞在上限：同じ階に STAY_LIMIT ターンいると力尽きる（ボス階は数えない） =====
-// 予兆は3回（STAY_OMENS のターン）。世界観「深く潜るほど世界から命が吸い取られていく」に合わせた文
+// 予兆は3回（STAY_OMENS のターン）。砂嵐が近づいてくる
 const STAY_LIMIT = 1000;
 const STAY_OMENS = [
-  [700, 'どこからか、命を吸われるような気配がする……'],
-  [800, '足元の闇がざわめいている。この階に長く居すぎたようだ……'],
-  [900, '命が吸い取られていく……早くこの階を離れなければ。'],
+  [700, '風に砂が混ざっている……'],
+  [800, '砂嵐が遠くに見える……'],
+  [900, '急がなければ砂嵐に巻き込まれてしまう……'],
 ];
-const STAY_COL = '#c08cff';
+const STAY_END = '砂嵐に巻き込まれ力尽きてしまった……';
+const STAY_COL = '#e0b46a';                 // 砂の色
 function stayCheck() {
   if (dead || player.hp <= 0 || isReturnFloor(floor)) return false;
   const omen = STAY_OMENS.find(([t]) => t === floorTurns);
   if (omen) { addLog(`<span class="log-special" style="--c:${STAY_COL}">${omen[1]}</span>`); sfx('omen'); interrupt = true; return false; }
   if (floorTurns < STAY_LIMIT) return false;
-  addLog(`<span class="log-special" style="--c:${STAY_COL}">この階に命を吸い尽くされた……</span>`);
-  eventBanner('命を吸い尽くされた', STAY_COL);
+  addLog(`<span class="log-special" style="--c:${STAY_COL}">${STAY_END}</span>`);
+  eventBanner('砂嵐', STAY_COL);
   player.hp = 0;                                                     // 不屈・不死鳥・再起でも踏みとどまれない（巻き戻しは効く）
   return true;
 }
