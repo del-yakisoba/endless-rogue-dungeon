@@ -268,8 +268,8 @@ function draw() {
 
 // ===== 魔女の灯火に触れたとき：炎が頭の上へふわりと昇り、ゆらめいてから、青い火の粉になって旅人を包むように消える =====
 const HEART_ANIM_MS = 1700;
-const FLAME_FRAMES = ['heart', 'heart2', 'heart3', 'heart2'];
-const flameFrame = t => FLAME_FRAMES[Math.floor(t / 110) % FLAME_FRAMES.length];   // ゆらめき（3コマ）
+const FLAME_FRAMES = ['heart', 'heart2', 'heart3', 'heart4'];
+const flameFrame = t => FLAME_FRAMES[Math.floor(t / 110) % FLAME_FRAMES.length];   // ゆらめき（4コマ）
 let heartAnim = null;
 function startHeartAnim(x, y) {
   const now = performance.now();

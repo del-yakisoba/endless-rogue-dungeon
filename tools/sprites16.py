@@ -79,7 +79,20 @@ TREE = ["", ".....aaaa.......", "...aaaaaabb.....", "..aaaaabbbbb....", "..aaabb
         ".aabbbbbbbbccc..", "..abbbbbbbccc...", "...bbcccccccc..."]
 TREE_PAL = {'a': LEAF[0], 'b': LEAF[1], 'c': LEAF[2], 'd': (140, 92, 58), 'e': (98, 60, 40), 'k': K}
 
-FLAME = {'a': (214, 246, 255), 'b': (110, 190, 255), 'c': (46, 100, 214), 'w': (255, 255, 255)}   # 魔女の灯火の青い炎
+FLAME = {'a': (214, 246, 255), 'b': (110, 190, 255), 'c': (46, 100, 214), 'd': (70, 140, 235), 'w': (255, 255, 255)}   # 魔女の灯火の青い炎
+FLAME_BOTTOM = ["....bbwwwwbb....", "...bbbwwwwbbb...", "...dbbwwwwbbd...", "....dbbwwbbd....", ".....ddbbdd.....", "......cccc......"]
+FLAME_TOPS = [   # 先の揺れ方だけ変える（左へなびく／右へ／二股／左右に舌）
+    ["", "........a.......", ".......aa.......", ".......ab.......", "..a...abb.......", "..ab..abba......", "...bbabbwba.....", "....bbbwwbba...."],
+    ["", ".........a......", ".........aa.....", "........abb.....", ".......abba..a..", "......abbba.ab..", ".....abbwbabb...", "....abbwwbbb...."],
+    ["", "......a....a....", "......a...aa....", ".....ab...ab....", ".....abb.abb....", "..a...abbbba....", "..bb.abbwwba..a.", "...bbbbwwbbbab.."],
+    ["", ".....a......a...", ".....aa.....a...", ".....abb...ab...", "......abb..b....", "......abba......", "..a..abwbba.....", "...bbbbwwbba...."],
+]
+def flame(k):   # 輪郭は黒でなく濃い青（黒だと氷のように硬く見える）
+    im = art(FLAME_TOPS[k] + FLAME_BOTTOM + ["", ""], FLAME); px = im.load()
+    for y in range(N):
+        for x in range(N):
+            if px[x, y] == OUT: px[x, y] = (22, 40, 104, 255)
+    return im
 
 SPRITES = [
     # 敵
@@ -134,9 +147,7 @@ SPRITES = [
                     ".....abbba......", "....abbba.......", "....bbba........", "...cc...........", "..cc............"],
                    {'a': LEAF[0], 'b': LEAF[1], 'c': LEAF[2], 'w': (246, 244, 236), 'y': GOLD[0]})),   # 万能草：薬草に白い花
     # 大きなハート：ボスを倒すと出る、HP・ST・MPを全快するアイテム
-    ('heart',  art(["", ".........a......", "........aa......", "........aba.....", ".......abba..a..", "...a...abwba.ab.", "...ba.abwwbaabb.",
-                    "...bbaabwwbbabb.", "....bbabwwwbbb..", "....bbbwwwwbbb..", "....cbbbwwbbbc..", ".....cbbbbbbc...", "......ccbbcc....", "........cc......"],
-                   FLAME)),   # 魔女の灯火（ボスの後に出る青い炎。中の名前は heart のまま）
+    ('heart',  flame(0)),   # 魔女の灯火（ボスの後に出る青い炎。中の名前は heart のまま）。4コマでゆらめく
     # 上位素材（鋼・ミスリル・アダマン）。番号を変えないよう末尾に足す
     ('ssword', kenney(104, metal(HARD))), ('msword', kenney(104, metal(MITHRIL))), ('aaxe', kenney(118, metal(ADAMAN))),
     ('sshield', kenney(66, shield(HARD))), ('mshield', kenney(66, shield(MITHRIL))), ('ashield', kenney(66, shield(ADAMAN))),
@@ -163,11 +174,8 @@ SPRITES = [
                     ".ggabbcbbbbcbba.", "gwkgcccccccccc..", "ggggccccccccccc.", ".ggg.gg....gg...", ".....gg....gg..."],
                    {'a': (190, 196, 176), 'b': (122, 132, 112), 'c': (78, 84, 70), 'g': (120, 170, 104), 'w': (250, 250, 240), 'k': K})),   # 鎧亀：岩のような甲羅
     ('trapscroll', art(SCROLL, {'a': PAPER[0], 'b': PAPER[1], 'r': (230, 150, 40)})),   # 罠探しの巻物：橙の文字
-    # 魔女の灯火のゆらめき（heart と合わせて3コマ）
-    ('heart2', art(["", "..........a.....", ".........aa.....", "........aba.....", "..a.....abba....", ".ab....abwba....", ".bba..abwwba.a..",
-                    ".bbbaabwwbbaab..", "..bbbabwwwbbbb..", "...bbbwwwwbbb...", "...cbbbwwbbbc...", "....cbbbbbbc....", ".....ccbbcc.....", ".......cc......."], FLAME)),
-    ('heart3', art(["", "", ".......a........", ".......aa.......", "......abaa......", "....a.abbba..a..", "...ab.abwba.ab..", "...bbaabwwbabb..",
-                    "...bbbabwwbbbb..", "....bbbwwwwbb...", "....cbbbwwbbc...", ".....cbbbbbbc...", "......ccbbcc....", "........cc......"], FLAME)),
+    # 魔女の灯火のゆらめき（heart と合わせて4コマ）
+    ('heart2', flame(1)), ('heart3', flame(2)), ('heart4', flame(3)),
 ]
 
 def main():
