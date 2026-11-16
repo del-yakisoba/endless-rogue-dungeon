@@ -15,7 +15,7 @@ const WALK_MS = 90;         // 自動移動の1歩の間隔
 const DEBUG = true;         // 本番では false（敵の数などを隠す）
 const PLAYER = { maxHp: 30, atk: 5, def: 0 };
 // 旅人（1人だけ）の初期能力。育て方はスキルツリーと持ち込みで決まる
-const ADVENTURER = { maxHp: 35, atk: 5, def: 0, st: 15, mp: 50 };
+const ADVENTURER = { maxHp: 35, atk: 5, def: 0, st: 50, mp: 50 };
 
 // ===== ゴールド・帰還・ショップ =====
 // 倒れたらその挑戦で拾ったゴールドは全損。帰還地点で「帰還」を選んだときだけ持ち帰れる
@@ -174,10 +174,10 @@ const SKILLS = {
 const TECH_MAX = 4;
 const TECHS = {
   // 物理の技はスタミナ、魔法の技は魔力を使う（後で1つのゲージに統合するかもしれない）
-  smash:  { name: '強打',     cost: 3, kind: 'phys',  aim: true,  desc: '正面の敵に1.6倍のダメージ' },
-  rush:   { name: '突進',     cost: 4, kind: 'phys',  aim: true,  desc: '最大2マス踏み込んでから、正面の敵に1.3倍のダメージ' },
-  thrust: { name: '二段突き', cost: 4, kind: 'phys',  aim: true,  desc: '正面とその奥の敵に1.2倍のダメージ' },
-  spin:   { name: '回転斬り', cost: 5, kind: 'phys',  aim: false, desc: '周囲8マスの敵すべてに1.0倍のダメージ' },
+  smash:  { name: '強打',     cost: 10, kind: 'phys',  aim: true,  desc: '正面の敵に1.6倍のダメージ' },
+  rush:   { name: '突進',     cost: 13, kind: 'phys',  aim: true,  desc: '最大2マス踏み込んでから、正面の敵に1.3倍のダメージ' },
+  thrust: { name: '二段突き', cost: 13, kind: 'phys',  aim: true,  desc: '正面とその奥の敵に1.2倍のダメージ' },
+  spin:   { name: '回転斬り', cost: 17, kind: 'phys',  aim: false, desc: '周囲8マスの敵すべてに1.0倍のダメージ' },
   bolt:   { name: '魔力弾',   cost: 5, kind: 'magic', aim: true,  desc: '直線5マスの最初の敵に1.4倍のダメージ。防御を無視' },
   blade:  { name: '鎌鼬',     cost: 13, kind: 'magic', aim: true,  desc: '直線3マスの敵すべてに1.0倍のダメージ。防御を無視' },
   wave:   { name: '衝撃波',   cost: 17, kind: 'magic', aim: false, desc: '周囲8マスの敵に0.9倍のダメージを与え、1マス押し返す。防御を無視' },
@@ -229,8 +229,8 @@ const ITEM_TYPES = [
   { id: 'blast',   icon: 'scroll', name: '爆発の巻物',   w: 12, desc: '見えている敵すべてに、30のダメージを与える。' },
   { id: 'warp',    icon: 'scroll', name: 'ワープの巻物', w: 12, desc: 'このフロアのどこかへ瞬間移動する。' },
   { id: 'trapscroll', icon: 'scroll', name: '罠探しの巻物', w: 12, from: 51, desc: 'このフロアの罠がすべて見えるようになる。' },
-  { id: 'ether',   icon: 'potion', col: 'heal', name: '気力の水',   w: 12, desc: 'スタミナを10、魔力を30回復する。' },
-  { id: 'elixir',  icon: 'potion', col: 'heal', name: '気力の秘薬', w: 4, from: 3, desc: 'スタミナと魔力を全回復し、最大スタミナが2、最大魔力が6上がる。' },
+  { id: 'ether',   icon: 'potion', col: 'heal', name: '気力の水',   w: 12, desc: 'スタミナと魔力をそれぞれ30回復する。' },
+  { id: 'elixir',  icon: 'potion', col: 'heal', name: '気力の秘薬', w: 4, from: 3, desc: 'スタミナと魔力を全回復し、最大値がそれぞれ6上がる。' },
   { id: 'book',    icon: 'book',   col: 'book', name: '技の書',     w: 3,  desc: '読むと技を覚える。' },
 ];
 // 装備の部位。防具＝盾・頭・胴・脚・足、アクセサリー＝首・腕・帯・踝
@@ -314,6 +314,7 @@ const itemPool = f => ITEM_TYPES.filter(t => (t.from || 1) <= f && (t.to || Infi
 const itemsPerFloor = f => Math.min(7, 3 + Math.floor(f / 4));
 const PLAYER_HIT = 0.95;
 // 仮のレベルアップ（手順5で本格的な成長システムに置き換える）
-const LV_UP = { hp: 4, atk: 1, st: 1, mp: 3 }; // レベルアップごとの自動上昇。さらにスキルポイント1
-const MP_REGEN_TURNS = 5;   // 魔力は何ターンごとに1回復するか（秘術で短くなる。スタミナは自然回復しない）
+const LV_UP = { hp: 4, atk: 1, st: 3, mp: 3 }; // レベルアップごとの自動上昇。さらにスキルポイント1
+const MP_REGEN_TURNS = 5;   // 魔力は何ターンごとに1回復するか（秘術で短くなる）
+const ST_REGEN_TURNS = 5;   // スタミナは何ターンごとに1回復するか
 const expToNext = lv => Math.round(12 * Math.pow(lv, 1.6));

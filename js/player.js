@@ -129,11 +129,11 @@ function useItem(i) {
       addLog(prev ? `${itemName(prev)}を外して、${itemName(it)}を装備した。` : `${itemName(it)}を装備した。`);
     }
   } else if (it.id === 'ether') {
-    const a = restoreGauge('st', 10), b = restoreGauge('mp', 30);
+    const a = restoreGauge('st', 30), b = restoreGauge('mp', 30);
     addLog(`気力の水を飲んだ。スタミナが${a}、魔力が${b}回復した。`); popup(player.x, player.y, '+ST/MP', COL.heal); fxHeal('stmp');
   } else if (it.id === 'elixir') {
-    player.maxSt += 2; player.st = player.maxSt; player.maxMp += 6; player.mp = player.maxMp;
-    addLog('気力の秘薬を飲んだ。スタミナと魔力が全回復し、最大スタミナが2、最大魔力が6上がった。'); popup(player.x, player.y, '+ST/MP', COL.heal); fxHeal('stmp');
+    player.maxSt += 6; player.st = player.maxSt; player.maxMp += 6; player.mp = player.maxMp;
+    addLog('気力の秘薬を飲んだ。スタミナと魔力が全回復し、最大値がそれぞれ6上がった。'); popup(player.x, player.y, '+ST/MP', COL.heal); fxHeal('stmp');
   } else if (it.id === 'book') {
     const tt = TECHS[it.tech];
     if (player.techs.includes(it.tech)) {                                         // 覚えている技なら強化（最大5回）

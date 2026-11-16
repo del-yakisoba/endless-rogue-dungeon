@@ -175,6 +175,7 @@ function endTurn(moved) {
     if (player.eq.pendant) { player.hp = Math.min(player.maxHp, player.hp + accVal('pendant')); wear('pendant'); } // 癒しのペンダント
   }
   if (turn % Math.max(2, MP_REGEN_TURNS - R('m_mp5b')) === 0 && player.mp < player.maxMp) player.mp++;   // 魔力の自然回復（秘術で早くなる）
+  if (turn % ST_REGEN_TURNS === 0 && player.st < player.maxSt) player.st++;                                // スタミナの自然回復
   if (!skipEnemyTurn && player.hp <= player.maxHp * 0.5 && chance(0.1 * R('w_fur5a'))) { skipEnemyTurn = true; addLog('鬼神！　もう一度動ける。'); } // 鬼神
   computeVis();
   bossRoomCheck();

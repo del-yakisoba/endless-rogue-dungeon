@@ -100,5 +100,5 @@ function renderTechPanel() {
   const acts = Object.keys(ACTIVE_SKILLS).filter(has);                            // 手動で発動するスキル（status.js）
   for (const id of acts) { const a = ACTIVE_SKILLS[id], cd = (player.cd || {})[id] || 0; html += `<button type="button" data-active="${id}" ${cd > 0 ? 'disabled' : ''} class="activebtn"><span>${a.name}<em>${cd > 0 ? `あと${cd}ターン` : 'スキル'}</em></span><small>${a.desc}（クールタイム${a.cd()}ターン）</small></button>`; }
   document.getElementById('techGrid').innerHTML = html;
-  document.getElementById('techNote').textContent = '技を使うと1ターン経過。物理の技はスタミナ、魔法は魔力を使う。スタミナは自然には回復しない。魔力は少しずつ自然に回復する。どちらも階を降りると最大値の1割、気力の水などで回復する。';
+  document.getElementById('techNote').textContent = '技を使うと1ターン経過。物理の技はスタミナ、魔法は魔力を使う。スタミナと魔力は少しずつ自然に回復する（5ターンに1）。どちらも階を降りると最大値の1割、気力の水などで回復する。';
 }
