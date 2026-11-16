@@ -226,6 +226,7 @@ function enemyTurn(e) {
   if (e.slow && (e.rest = !e.rest)) return;                        // 鈍足：1ターンおきに休む
   if (e.eq.pendant && turn % REGEN_TURNS === 0 && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + 1 + eAcc(e, 'pendant')); eWear(e, 'pendant'); }
   if (enemyHeal(e)) return;
+  const br = bossMove(e); if (br) return br;                         // 魔神の魔法と技（bossmoves.js）
   const tr = enemyTech(e); if (tr) return tr;                       // 敵の技（etech.js）
   if (e.shoot) { const r = archerTurn(e); if (r === 'zap') return r; if (r) { enemyPickUp(e); return; } } // ゴブリン弓兵：矢・下がる（etech.js）
   if (e.phase && inWall(e) && cheb(e.x, e.y, player.x, player.y) === 1) { leaveWall(e); return; }   // 壁の中から旅人の隣へ出てくる
