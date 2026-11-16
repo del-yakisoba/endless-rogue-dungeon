@@ -263,7 +263,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .durbar b.warn { background: var(--warn); }
 .log-warn { color: var(--warn); }
 .log-event { font-weight: bold; }
-.log-special { display: inline-block; color: var(--c); font-weight: bold; letter-spacing: 1px; padding: 0 6px; border-left: 3px solid var(--c); border-right: 3px solid var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); text-shadow: 0 0 6px color-mix(in srgb, var(--c) 60%, transparent); }
+.log-special { display: inline-block; color: var(--c); font-weight: bold; letter-spacing: 1px; padding: 0 6px; border-left: 3px solid var(--c); border-right: 3px solid var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
 /* 特殊フロア・モンスターハウスの知らせ（events.js） */
 .evtag { margin-left: 2px; }
 .evbanner { position: absolute; left: 0; right: 0; top: 34%; text-align: center; font-size: 26px; letter-spacing: 2px; pointer-events: none; z-index: 5;
