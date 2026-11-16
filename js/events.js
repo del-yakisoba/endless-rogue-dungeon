@@ -175,10 +175,11 @@ function stepTrap() {
   if (!t || dead) return false;
   const T = TRAPS[t.id];
   t.shown = true; interrupt = true; cancelWalk(); stopRepeat();
+  if (chance(0.1 * R('c_tr2'))) { addLog(`身のこなし！ ${T.name}をかわした。`); popup(player.x, player.y, 'かわした', COL.heal); return false; }
   sfx('trap'); popup(player.x, player.y, T.ch, T.col);
   addLog(`<span style="color:${T.col}">${T.name}</span>を踏んだ！`);
   if (t.id === 'pit') {
-    const d = Math.min(player.hp - 1, Math.max(1, Math.ceil(player.maxHp * 0.05)));
+    const d = Math.min(player.hp - 1, trapDmg(Math.max(1, Math.ceil(player.maxHp * 0.05))));
     if (d > 0) { hurtPlayer(d); }
     addLog(`穴に落ちた！${d > 0 ? ` ${d}のダメージを受けた。` : ''}`);
     floor++; sfx('stairs'); trapFell = true;
@@ -194,9 +195,9 @@ function stepTrap() {
     addLog('どこかへ飛ばされた。'); sfx('warp'); computeVis(); pickUp();
   } else if (t.id === 'mine') {
     sfx('blast');
-    const d = Math.floor(player.hp / 2);                               // HPが半分に（倒れはしない）
+    const d = trapDmg(Math.floor(player.hp / 2));                      // HPが半分に（倒れはしない。受け身で減る）
     if (d > 0) { popup(player.x, player.y, d, COL.hp); hurtPlayer(d); }
-    addLog(`爆発した！${d > 0 ? `HPが半分になった。` : ''}`);
+    addLog(`爆発した！${d > 0 ? `${d}のダメージを受けた。` : ''}`);
     for (const [dx, dy] of DIRS) {
       const e = enemyAt(player.x + dx, player.y + dy); if (!e) continue;
       const ed = aoeScale(e, MINE_DMG);
@@ -212,7 +213,7 @@ function stepTrap() {
       for (let n = 0; n < RUST_WEAR && player.eq[k] === it; n++) wear(k);
     }
   } else if (t.id === 'arrow') {
-    const d = reduceDamage(3 + Math.floor(floor / 5));
+    const d = reduceDamage(trapDmg(3 + Math.floor(floor / 5)));
     popup(player.x, player.y, d, COL.hp); addLog(`矢が刺さった！ ${d}のダメージを受けた。`); hurtPlayer(d);
     if (player.hp > 0) inflictPlayer('poison', null, 1, true);
   } else if (t.id === 'sleep') {
@@ -231,6 +232,71 @@ function stepTrap() {
   return false;
 }
 const gshuffleR = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = rnd(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+
+const trapDmg = d => d <= 0 ? d : Math.max(1, Math.round(d * Math.max(0, 1 - 0.2 * R('c_tr3b'))));   // 受け身
+
+// ===== 罠のスキル（共通系統「罠」） =====
+function revealTrap(t) { if (t.shown) return false; t.shown = true; seen.add(idx(t.x, t.y)); return true; }
+// 罠察知（周囲Nマス）・見透かし（いる部屋の罠すべて）。computeVis のたびに呼ぶ
+function senseTraps() {
+  if (!traps.length || !player) return;
+  const r = R('c_tr1'), rid = has('c_tr5b') && inb(player.x, player.y) ? roomOf[player.y][player.x] : -1;
+  if (!r && rid < 0) return;
+  let n = 0;
+  for (const t of traps) {
+    if (t.shown) continue;
+    if ((r && cheb(t.x, t.y, player.x, player.y) <= r) || (rid >= 0 && roomOf[t.y][t.x] === rid)) { revealTrap(t); n++; }
+  }
+  if (n) { addLog(`${has('c_tr5b') && rid >= 0 ? '見透かし' : '罠察知'}！ 罠を見つけた。`); interrupt = true; }
+}
+// 罠の勘：階に降りたとき、まだ見えていない罠をランクの数だけ見つける
+function trapIntuition() {
+  let n = 0;
+  for (let k = 0; k < R('c_tr4'); k++) { const hid = traps.filter(t => !t.shown); if (!hid.length) break; revealTrap(hid[rnd(0, hid.length - 1)]); n++; }
+  if (n) addLog(`罠の勘！ 罠を${n}個見つけた。`);
+}
+// 罠外し：見つけた罠に向かって攻撃する（敵がいないとき）。外せたら／試したら true
+function disarmTrap(dx, dy) {
+  const t = knownTrapAt(player.x + dx, player.y + dy);
+  if (!t || !has('c_tr3a')) return false;
+  if (chance(0.5 + 0.1 * (R('c_tr3a') - 1))) { traps.splice(traps.indexOf(t), 1); addLog(`罠外し！ ${TRAPS[t.id].name}を外した。`); popup(t.x, t.y, '解除', COL.heal); sfx('equip'); }
+  else addLog(`${TRAPS[t.id].name}を外そうとしたが、うまくいかなかった。`);
+  return true;
+}
+// 罠使い：見つけた罠を敵が踏むと作動する（召喚の罠は作動しない）
+function enemyStepTrap(e) {
+  if (!has('c_tr5a') || e.fly || e.phase) return;
+  const t = knownTrapAt(e.x, e.y);
+  if (!t || t.id === 'summon') return;
+  const T = TRAPS[t.id], seenIt = seenBy(e);
+  if (seenIt) { addLog(`罠使い！ ${e.name}が<span style="color:${T.col}">${T.name}</span>を踏んだ！`); popup(e.x, e.y, T.ch, T.col); sfx('trap'); }
+  if (t.id === 'pit') {
+    if (e.boss) return;
+    enemies.splice(enemies.indexOf(e), 1);
+    if (seenIt) addLog(`${e.name}は穴に落ちていった。`);
+  } else if (t.id === 'warp') {
+    const r = rooms[rnd(0, rooms.length - 1)];
+    for (let n = 0; n < 50; n++) { const x = rnd(r.x, r.x + r.w - 1), y = rnd(r.y, r.y + r.h - 1); if (plainFloor(x, y) && !occupied(x, y)) { e.x = x; e.y = y; break; } }
+  } else if (t.id === 'mine') {
+    sfx('blast');
+    const hit = [e, ...DIRS.map(([dx, dy]) => enemyAt(e.x + dx, e.y + dy)).filter(Boolean)];
+    for (const o of hit) {
+      const d = o === e ? Math.max(1, Math.floor(o.hp / 2)) : aoeScale(o, MINE_DMG);
+      o.hp -= d; popup(o.x, o.y, d, aoeCol(o, COL.fg)); fxBurn(o);
+      if (o.hp <= 0) killEnemy(o, `爆発で${o.name}に${d}のダメージ。`);
+    }
+    if (cheb(e.x, e.y, player.x, player.y) <= 1 && player.hp > 0) { const d = trapDmg(Math.floor(player.hp / 4)); if (d > 0) { popup(player.x, player.y, d, COL.hp); addLog(`爆風に巻き込まれて${d}のダメージを受けた。`); hurtPlayer(d); } }
+  } else if (t.id === 'rust') {
+    const slots = ['weapon', ...ARMOR_SLOTS].filter(k => e.eq[k]);
+    if (slots.length) { const k = slots[rnd(0, slots.length - 1)]; for (let n = 0; n < RUST_WEAR; n++) eWear(e, k); }
+  } else if (t.id === 'arrow') {
+    const d = 3 + Math.floor(floor / 5);
+    e.hp -= d; popup(e.x, e.y, d, COL.fg);
+    if (e.hp <= 0) killEnemy(e, `矢が${e.name}に刺さった。`); else inflictEnemy(e, 'poison', statusDuration('poison'));
+  } else if (t.id === 'sleep') {
+    inflictEnemy(e, 'stun', rnd(1, 2));
+  }
+}
 
 // ===== 表示 =====
 // 見つけた罠：床に小さな板と字

@@ -89,4 +89,5 @@ function computeVis() {
     }
   }
   vis.forEach(k => seen.add(k));
+  senseTraps();                                         // 罠察知・見透かし（events.js）
 }

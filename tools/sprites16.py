@@ -160,6 +160,7 @@ SPRITES = [
     ('turtle', art(["", "", "", "", "", ".......aaaa.....", ".....aabbbbaa...", "....abbcbbcbba..", "...abbbbccbbbba.",
                     ".ggabbcbbbbcbba.", "gwkgcccccccccc..", "ggggccccccccccc.", ".ggg.gg....gg...", ".....gg....gg..."],
                    {'a': (190, 196, 176), 'b': (122, 132, 112), 'c': (78, 84, 70), 'g': (120, 170, 104), 'w': (250, 250, 240), 'k': K})),   # 鎧亀：岩のような甲羅
+    ('trapscroll', art(SCROLL, {'a': PAPER[0], 'b': PAPER[1], 'r': (230, 150, 40)})),   # 罠探しの巻物：橙の文字
 ]
 
 def main():

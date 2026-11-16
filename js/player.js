@@ -32,7 +32,7 @@ function attack(dx, dy) {
   fxSwing(dx, dy);                                                              // 斬撃の演出（pfx.js）
   const e = enemyAt(player.x + dx, player.y + dy);
   if (e && canShoot(player.x, player.y, dx, dy)) playerAttack(e);              // 水・溶岩の上を飛ぶ敵にも届く
-  else addLog('空振りした。');
+  else if (!disarmTrap(dx, dy)) addLog('空振りした。');                   // 罠外し（events.js）
   endTurn(false);
 }
 
@@ -65,7 +65,8 @@ function effDef() {
   if (has('w_fur4')) d = Math.floor(d / 2);                                      // 捨て身
   return d;
 }
-const invMax = () => INV_MAX + 2 * R('c_ex3a');                                  // 収納上手
+const invMax = () => INV_MAX + 2 * R('c_ex3a');
+const staffKept = () => has('m_mp3a') || has('m_mp5b');                         // 命を削る・秘術があれば、回数0の杖も残る                                  // 収納上手
 
 function makeItem(typeId, rng) {
   const t = ITEM_TYPES.find(t => t.id === typeId);
@@ -178,6 +179,10 @@ function useItem(i) {
     }
     addLog('ワープの巻物を読んだ。どこかへ飛ばされた。'); sfx('warp');
     computeVis(); pickUp();
+  } else if (it.id === 'trapscroll') {
+    const n = traps.filter(t => !t.shown).length;
+    traps.forEach(t => { t.shown = true; seen.add(idx(t.x, t.y)); });
+    addLog(traps.length ? `罠探しの巻物を読んだ。このフロアの罠が見えるようになった。${n ? `（新しく${n}個）` : ''}` : '罠探しの巻物を読んだ。このフロアに罠はないようだ。'); sfx('warp');
   } else if (it.id === 'thunder') {
     consumed = false;
     let canZap = it.charges > 0;
@@ -190,6 +195,7 @@ function useItem(i) {
       if (it.charges > 0 && !chance(0.05 * R('m_mp1'))) it.charges--;              // 節約
       zap(player.dir, power);
       if (chance(0.1 * R('m_mp5a'))) { addLog('魔力暴走！'); zap(player.dir, power); } // 魔力暴走
+      if (it.charges <= 0 && !staffKept()) { player.inv.splice(player.inv.indexOf(it), 1); addLog(`${it.name}は力を使い果たして砕け散った。`); sfx('broke'); } // 使い切った杖はなくなる
       if (has('m_gd5b')) { const h = 3 * R('m_gd5b'); player.hp = Math.min(player.maxHp, player.hp + h); popup(player.x, player.y, '+' + h, COL.heal); } // 生命変換
       if (chance(0.05 * R('m_tm1'))) { skipEnemyTurn = true; addLog('時の砂！　時間が止まった。'); } // 時の砂
     }

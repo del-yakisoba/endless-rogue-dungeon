@@ -211,6 +211,7 @@ function enterFloor() {
   document.getElementById('descend').hidden = true;
   addLog(`B${floor}F に降り立った。`);
   announceFloorEvent();
+  trapIntuition();                                                      // 罠の勘（events.js）
   rescueFloorNote();
   floorStartSkills();                                                  // 雄叫び・加速・巻き戻しの記録（status.js）
   draw();
