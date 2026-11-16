@@ -54,7 +54,7 @@ function addTerrain() {
 // 氷の上を滑る。動いたら true
 function slideOnIce(ent, dx, dy) {
   if (!dx && !dy) return false;
-  if (ent.fly) return false;
+  if (ent.fly || ent.phase) return false;
   let moved = false;
   for (let n = 0; n < 60 && inb(ent.x, ent.y) && map[ent.y][ent.x] === ICE; n++) {
     const nx = ent.x + dx, ny = ent.y + dy;
@@ -76,7 +76,7 @@ function lavaBurn() {
     hurtPlayer(d);
   }
   for (const e of [...enemies]) {
-    if (e.fly || !nearLava(e.x, e.y)) continue;
+    if (e.fly || e.phase || !nearLava(e.x, e.y)) continue;
     const d = Math.max(1, Math.ceil(e.maxHp * LAVA_BURN));
     e.hp -= d; popup(e.x, e.y, d, COL.fg); fxBurn(e);
     if (e.hp <= 0) killEnemy(e, '溶岩の熱で');

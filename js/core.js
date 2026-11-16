@@ -45,7 +45,13 @@ const stepWith = pass => (x, y, dx, dy) =>
   pass(x + dx, y + dy) && (dx === 0 || dy === 0 || (!solidAt(x + dx, y) && !solidAt(x, y + dy)));
 const canStep = stepWith(walkable);
 const canShoot = stepWith(shootable);
-const canStepE = (e, x, y, dx, dy) => (e && e.fly ? stepWith(flyable) : canStep)(x, y, dx, dy);
+// 泳ぐ敵：水の中も行ける（溶岩はだめ）。すり抜ける敵：外周を除くどこでも（閉じたボス部屋の扉は通れない）。すり抜けは角抜けも自由
+const swimmable = (x, y) => walkable(x, y) || (inb(x, y) && map[y][x] === WATER);
+const phasable = (x, y) => x > 0 && y > 0 && x < W - 1 && y < H - 1 && !(map[y][x] === DOOR && bossLocked);
+const canSwim = stepWith(swimmable), canFly = stepWith(flyable);
+const canStepE = (e, x, y, dx, dy) => !e ? canStep(x, y, dx, dy) : e.phase ? phasable(x + dx, y + dy) : e.fly ? canFly(x, y, dx, dy) : e.swim ? canSwim(x, y, dx, dy) : canStep(x, y, dx, dy);
+// 壁の中にいる（すり抜ける敵）
+const inWall = e => inb(e.x, e.y) && map[e.y][e.x] === WALL;
 // アイテム・敵・階段・ワープ先を置ける普通の床
 const plainFloor = (x, y) => inb(x, y) && map[y][x] === FLOOR;
 const enemyAt = (x, y) => enemies.find(e => e.x === x && e.y === y);

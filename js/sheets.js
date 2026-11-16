@@ -187,7 +187,7 @@ function endTurn(moved) {
     respawnTick();
     rescueCheck();                                                              // 救助先に着いたか（rescue.js）
     const after = visibleEnemies();
-    const newcomer = after.find(e => !before.includes(e));
+    const newcomer = after.find(e => !before.includes(e) && !e.dormant);   // 木に化けた木の精は知らせない
     if (newcomer) { addLog(`${newcomer.name}が現れた！`); interrupt = true; }
     const onStairs = player.x === stairs.x && player.y === stairs.y;
     if (onStairs && moved) { addLog('階段がある。'); interrupt = true; }
