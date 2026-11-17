@@ -65,6 +65,7 @@ function killEnemy(e, prefix = '') {
 function dropLoot(e) {
   e.bag = e.bag || []; e.eq = e.eq || {};
   const gear = Object.values(e.eq).filter(Boolean);
+  if (e.hero) { gear.forEach(g => placeDrop(e, g)); return; }                 // 堕ちた旅人：装備をすべて落とす
   let it = null;
   if (gear.length) {
     it = gear[rnd(0, gear.length - 1)];

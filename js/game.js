@@ -278,9 +278,9 @@ function respawnTick() {
 // ボスの型：shadow＝魔神の影／hero＝その階に来る想定の旅人（B）／swarm＝影の群れ／duo＝二体の主
 // 10F・25F は魔神の影。50F は魔神の影とBが半々。75F 以降は重みつきで、1つ前のボス階と同じ型は出ない
 // すべてシードと階数だけで決まる（救助で同じボスになるように）
-const BOSS_KIND_NAME = { shadow: '魔神の影', hero: '旅人', swarm: '影の群れ', duo: '二体の主' };
+const BOSS_KIND_NAME = { shadow: '魔神の影', hero: '堕ちた旅人', swarm: '影の群れ', duo: '二体の主' };
 const BOSS_DEEP_POOL = [['shadow', 45], ['swarm', 25], ['duo', 25], ['hero', 5]];
-const BOSS_BUILT = new Set(['shadow', 'swarm', 'duo']);                              // 作り終えた型。ほかは当面、魔神の影で代わりに出す
+const BOSS_BUILT = new Set(['shadow', 'swarm', 'duo', 'hero']);                              // 作り終えた型。ほかは当面、魔神の影で代わりに出す
 const bossRand = f => mulberry32(hashStr(seed + '#' + f + '#boss'));
 const bossKindMemo = new Map();
 function bossKind(f) {
@@ -336,6 +336,7 @@ function setupBossFloor() {
   const kind = bossKind(floor);
   if (kind === 'swarm') setupSwarm(br);                                // 影の群れ（bossgroup.js）
   else if (kind === 'duo') setupDuo(br);                               // 二体の主（bossgroup.js）
+  else if (kind === 'hero') setupHero(br);                             // 堕ちた旅人（bossgroup.js）
   else enemies.push(giveBossGauge(giveEnemyGauge(makeBoss(br.x + Math.floor(br.w / 2), br.y + 3))));   // ボスは部屋の奥（上）で待つ
   computeVis();
   document.getElementById('descend').hidden = true;

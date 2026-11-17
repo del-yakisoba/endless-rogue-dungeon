@@ -15,16 +15,18 @@ let shadowT = 0;
 const shadowCache = new Map();
 function shadowShape(id) {
   let s = shadowCache.get(id); if (s) return s;
-  const i = SPRITE16[id];
-  if (i == null || !sprites16.complete || !sprites16.naturalWidth) return null;
-  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const hero = id === 'hero';                                // 堕ちた旅人：主人公の正面の絵（24×24）
+  const N = hero ? 24 : 16, i = SPRITE16[id], img = hero ? heroImg : sprites16;
+  if ((!hero && i == null) || !img.complete || !img.naturalWidth) return null;
+  const c = document.createElement('canvas'); c.width = c.height = N;
   const c2 = c.getContext('2d');
-  c2.drawImage(sprites16, (i % 16) * 16, Math.floor(i / 16) * 16, 16, 16, 0, 0, 16, 16);
-  const d = c2.getImageData(0, 0, 16, 16).data;
+  if (hero) c2.drawImage(heroImg, 0, 0, 24, 24, 0, 0, 24, 24);
+  else c2.drawImage(sprites16, (i % 16) * 16, Math.floor(i / 16) * 16, 16, 16, 0, 0, 16, 16);
+  const d = c2.getImageData(0, 0, N, N).data;
   const mask = [];
-  let top = 16, bottom = -1, left = 16, right = -1;
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    if (d[(y * 16 + x) * 4 + 3] < 128) continue;
+  let top = N, bottom = -1, left = N, right = -1;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (d[(y * N + x) * 4 + 3] < 128) continue;
     mask.push([x, y]);
     top = Math.min(top, y); bottom = Math.max(bottom, y); left = Math.min(left, x); right = Math.max(right, x);
   }
@@ -33,7 +35,7 @@ function shadowShape(id) {
   const head = mask.filter(([, y]) => y <= headEnd);
   const cx = Math.round(head.reduce((a, [x]) => a + x, 0) / Math.max(1, head.length));
   const ey = Math.min(bottom, top + Math.max(1, Math.round(h * 0.25)));
-  s = { mask, top, bottom, left, right, eyes: [[cx - 1, ey], [cx + 1, ey]] };
+  s = { mask, top, bottom, left, right, size: N, eye: hero ? 2 : 1, eyes: hero ? [[8, 10], [14, 10]] : [[cx - 1, ey], [cx + 1, ey]] };   // 旅人の目は元の絵の目の位置（2×2）
   shadowCache.set(id, s);
   return s;
 }
@@ -43,7 +45,7 @@ function drawShadowEnemy(e, px, py, ts, now) {
   const s = shadowShape(e.id);
   if (!s) return false;
   const sc = e.small ? SHADOW_SMALL : 1;                 // 影の群れは小さめ
-  const u = ts / 24 * sc, ox = px + (ts - 16 * u) / 2, oy = py + ts - 2 * ts / 24 - 16 * u;   // 大きさ1のとき drawSprite16 と同じ置き方
+  const N = s.size, u = ts / 24 * sc, ox = px + (ts - N * u) / 2, oy = py + ts - (N === 16 ? 2 * ts / 24 : 0) - N * u;   // 16ドットの絵は drawSprite16 と同じ置き方
   const [r, g, b] = SHADOW_COL, t = now / 1000;
   // 足元から立ちのぼるもや（体の後ろ）
   for (let n = 0; n < 7; n++) {
@@ -60,6 +62,11 @@ function drawShadowEnemy(e, px, py, ts, now) {
     const wob = Math.round(Math.sin(t * 3 + y * 0.9) * 0.6);
     ctx.fillRect(Math.round(ox + (x + wob) * u), Math.round(oy + y * u), Math.ceil(u), Math.ceil(u));
   }
+  if (e.hero) {                                           // 堕ちた旅人：元の姿（髪・マント）がうっすら透けて見える
+    ctx.globalAlpha = 0.24; ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(heroImg, 0, 0, 24, 24, Math.round(ox), Math.round(oy), Math.round(24 * u), Math.round(24 * u));
+    ctx.globalAlpha = 1;
+  }
   // 縁がちぎれて漂うもや（体のまわりの1ドット）
   ctx.fillStyle = `rgba(${r},${g},${b},0.45)`;
   for (let n = 0; n < 5; n++) {
@@ -74,12 +81,13 @@ function drawShadowEyes(s, ox, oy, u, t, a) {
   const blink = (t % 4.2) > 4.05;                       // ときどき瞬く
   if (blink) return;
   for (const [x, y] of s.eyes) {
-    const gx = ox + (x + 0.5) * u, gy = oy + (y + 0.5) * u;
+    const gx = ox + (x + (s.eye || 1) / 2) * u, gy = oy + (y + (s.eye || 1) / 2) * u;
     const gr = ctx.createRadialGradient(gx, gy, 0, gx, gy, u * 2.2);
     gr.addColorStop(0, `rgba(255,52,70,${(0.55 * a).toFixed(3)})`); gr.addColorStop(1, 'rgba(255,52,70,0)');
     ctx.fillStyle = gr; ctx.fillRect(gx - u * 2.2, gy - u * 2.2, u * 4.4, u * 4.4);
     ctx.globalAlpha = a; ctx.fillStyle = SHADOW_EYE;
-    ctx.fillRect(Math.round(ox + x * u), Math.round(oy + y * u), Math.ceil(u), Math.ceil(u));
+    const k = s.eye || 1;
+    ctx.fillRect(Math.round(ox + x * u), Math.round(oy + y * u), Math.ceil(u * k), Math.ceil(u * k));
     ctx.globalAlpha = 1;
   }
 }
@@ -94,8 +102,8 @@ function drawShadowFades(now, ox, oy, ts) {
   const [r, g, b] = SHADOW_COL;
   for (const f of shadowFades) {
     const s = shadowShape(f.id); if (!s) continue;
-    const u = ts / 24 * (f.small ? SHADOW_SMALL : 1);
-    const p = (now - f.t0) / SHADOW_FADE_MS, bx = ox + f.x * ts + (ts - 16 * u) / 2, by = oy + f.y * ts + ts - 2 * ts / 24 - 16 * u;
+    const u = ts / 24 * (f.small ? SHADOW_SMALL : 1), N = s.size;
+    const p = (now - f.t0) / SHADOW_FADE_MS, bx = ox + f.x * ts + (ts - N * u) / 2, by = oy + f.y * ts + ts - (N === 16 ? 2 * ts / 24 : 0) - N * u;
     s.mask.forEach(([x, y], n) => {
       const delay = ((n * 37) % 100) / 100 * 0.45;      // ドットごとにずらしてほどける
       const q = Math.max(0, Math.min(1, (p - delay) / 0.55));

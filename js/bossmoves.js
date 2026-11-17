@@ -27,7 +27,8 @@ const BOSS_USES = 4.5;                        // 魔法・技をそれぞれ何�
 const BOSS_SPELL_RATE = 0.35, BOSS_TECH_RATE = 0.3;
 
 const bossSpellOf = e => BOSS_SPELLS[e.elem] || null;
-const bossTechOf = e => BOSS_TECHS[e.id] || BOSS_TECH_DEFAULT;
+const HERO_TECH_TABLE = { smash: BOSS_TECH_DEFAULT, rush: BOSS_TECHS.wolf, slam: BOSS_TECHS.golem, leap: BOSS_TECHS.frog };   // 堕ちた旅人（bossgroup.js）
+const bossTechOf = e => (e.bossTech && HERO_TECH_TABLE[e.bossTech]) || BOSS_TECHS[e.id] || BOSS_TECH_DEFAULT;
 
 // 生まれたときに、魔法と技のぶんのMP・STを足す（giveEnemyGauge の後）
 function giveBossGauge(e) {

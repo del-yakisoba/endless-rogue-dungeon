@@ -88,3 +88,31 @@ function bossWaveCheck(e) {
   if (!bossWaveCheck.said || bossWaveCheck.said !== turn) { addLog('さらに影が目を覚ました！'); interrupt = true; bossWaveCheck.said = turn; }
   return true;
 }
+
+// ===== 堕ちた旅人（B） =====
+// 昔ダンジョンに潜り、魔神に呑まれた旅人。その階に来る旅人と同じように、装備をそろえ、技を1つと属性魔法を1つ使う
+// 強さの元はその階の魔神の影と同じ（HPそのまま、攻撃0.8倍＋武器）。倒すと装備をすべて落とす（めったに出ない分のごほうび）
+const HERO_HP = 1.0, HERO_ATK = 0.8;
+const HERO_TECHS = ['smash', 'rush', 'slam', 'leap'];                       // 強打・突進・ぶちかまし・飛び退き斬り（bossmoves.js）
+const HERO_ELEMS = ['fire', 'thunder', 'ice', 'water', 'wind', 'rock', 'wood'];
+const HERO_ARMOR = ['shield', 'head', 'legs', 'feet'];                      // 武器と鎧のほかに1つ
+function setupHero(br) {
+  const r = mulberry32(hashStr(seed + '#' + floor + '#hero'));
+  const pick = (a, b) => a + Math.floor(r() * (b - a + 1));
+  const ref = bossStats(bossBaseType(floor));
+  const elem = HERO_ELEMS[pick(0, HERO_ELEMS.length - 1)], tech = HERO_TECHS[pick(0, HERO_TECHS.length - 1)];
+  const hp = Math.max(1, Math.round(ref.hp * HERO_HP)), atk = Math.max(1, Math.round(ref.atk * HERO_ATK));
+  const x = br.x + Math.floor(br.w / 2), y = br.y + 3;
+  const e = { id: 'hero', name: '堕ちた旅人', hero: true, shadow: true, elem, bossTech: tech, x, y, hp, maxHp: hp, atk, def: BOSS.def, hit: BOSS.hit,
+              boss: true, awake: false, erratic: false, gear: null, uses: null, eq: {}, bag: [], chase: 0, tx: null, ty: null, maxSt: 0, maxMp: 0 };
+  for (const slot of ['weapon', 'body', HERO_ARMOR[pick(0, HERO_ARMOR.length - 1)]]) {
+    const t = bestGearType(slot); if (t) e.eq[slot] = makeItem(t.id, pick);
+  }
+  enemies.push(giveBossGauge(e));
+  if (DEBUG) addLog(`（堕ちた旅人：${TECHS[tech].name}・${BOSS_SPELLS[elem].name}・${Object.values(e.eq).map(itemName).join('・')}）`);
+}
+// その階で出る、その部位でいちばん強い装備の種類
+function bestGearType(slot) {
+  const ts = ITEM_TYPES.filter(t => t.slot === slot && (t.from || 1) <= floor && (!t.to || t.to >= floor));
+  return ts.sort((a, b) => b.pow - a.pow)[0] || null;
+}
