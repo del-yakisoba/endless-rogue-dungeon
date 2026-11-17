@@ -193,6 +193,7 @@ function enterFloor() {
     const it = makeItem(t.id, grnd);
     if (plainFloor(x, y) && !itemAt(x, y) && !(x === stairs.x && y === stairs.y) && !(x === player.x && y === player.y)) items.push({ ...it, x, y });
   }
+  placeSureBook();                                                      // B3F は技の書を1冊確定で追加（上限+1）
   // 宝探し：ランクの数だけアイテムを追加（シードの基本配置のあとに置くので、基本配置は変わらない）
   for (let i = 0; i < R('c_ex2'); i++) {
     const r = rooms[grnd(0, rooms.length - 1)];
@@ -233,6 +234,21 @@ function stairsSpot(i) {
   return cand.length ? cand[grnd(0, cand.length - 1)] : randomInRoom(i);
 }
 
+// B3F は技の書を1冊、ふつうのアイテムとは別に必ず置く（序盤に技を1つ覚えられるように）
+// 専用の乱数を使うので、ほかのアイテム・ゴールド・敵の配置は変わらない（同じシードなら同じ場所。救助でも同じ）
+const SURE_BOOK_FLOOR = 3;
+function placeSureBook() {
+  if (floor !== SURE_BOOK_FLOOR) return;
+  const r = mulberry32(hashStr(seed + '#' + floor + '#book'));
+  const pick = (a, b) => a + Math.floor(r() * (b - a + 1));
+  for (let t = 0; t < 200; t++) {
+    const rm = rooms[pick(0, rooms.length - 1)];
+    const x = pick(rm.x, rm.x + rm.w - 1), y = pick(rm.y, rm.y + rm.h - 1);
+    if (!plainFloor(x, y) || itemAt(x, y) || (x === stairs.x && y === stairs.y) || (x === player.x && y === player.y)) continue;
+    items.push({ ...makeItem('book', pick), x, y });
+    return;
+  }
+}
 // 出る敵を1種選ぶ（乱数は1回だけ使う）
 function pickEnemyType() {
   const tb = enemyTable(floor);
