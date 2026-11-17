@@ -177,7 +177,7 @@ function draw() {
       const esp = outlinedSprite(`e|${e.id}|${ts}`, ts, g, () => drawEnemy(e, 0, 0, ts, g));
       ctx.drawImage(esp, ex - esp.pad, ey - esp.pad);
     }
-    drawEnemyGear(e, ex, ey, ts, g);
+    if (!e.hero) drawEnemyGear(e, ex, ey, ts, g);                       // 堕ちた旅人はフードの姿のまま（装備の絵は重ねない）
     drawEnemyStatus(e, ex, ey, ts);                                     // 状態異常（status.js）
     drawSleepMark(e, ex, ey, ts);                                       // 眠っている（events.js）
     if (has('m_tm2') && canZapPlayer(e)) { ctx.strokeStyle = COL.aim; ctx.lineWidth = g * 2; ctx.strokeRect(ex + g, ey + g, ts - g * 2, ts - g * 2); } // 予知

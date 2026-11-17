@@ -11,17 +11,44 @@ const SHADOW_FADE_MS = 1300;                // 霧散にかかる時間
 let shadowFades = [];                       // 霧散中の影 { id, x, y, t0 }
 let shadowT = 0;
 
+// 堕ちた旅人：フードを深くかぶった姿（24×24）。#＝マント、h＝フードの縁、o＝フードの奥の闇、e＝赤い目
+const HOOD_ART = [
+  '........................',
+  '..........####..........',
+  '........########........',
+  '.......##########.......',
+  '......############......',
+  '.....##############.....',
+  '.....###hhhhhhhh###.....',
+  '....###hooooooooh###....',
+  '....##hooooooooooh##....',
+  '....##hooeeooeeooh##....',
+  '....##hooeeooeeooh##....',
+  '....##hooooooooooh##....',
+  '....###hooooooooh###....',
+  '...#####hhhhhhhh#####...',
+  '...##################...',
+  '..####################..',
+  '..####################..',
+  '..####################..',
+  '.######################.',
+  '.######################.',
+  '.######################.',
+  '########################',
+  '##.###.##.####.##.###.##',
+  '#...#...#......#...#...#',
+];
+const HOOD_COL = { '#': 'rgb(34,22,46)', h: 'rgb(56,38,74)', o: 'rgb(6,2,10)', e: 'rgb(6,2,10)' };
 // 元の絵から影の形（16×16のマスク）と目の位置を作る。種類ごとに1回だけ
 const shadowCache = new Map();
 function shadowShape(id) {
   let s = shadowCache.get(id); if (s) return s;
-  const hero = id === 'hero';                                // 堕ちた旅人：主人公の正面の絵（24×24）
-  const N = hero ? 24 : 16, i = SPRITE16[id], img = hero ? heroImg : sprites16;
-  if ((!hero && i == null) || !img.complete || !img.naturalWidth) return null;
+  if (id === 'hero') return (shadowCache.set(id, hoodShape()), shadowCache.get(id));
+  const N = 16, i = SPRITE16[id], img = sprites16;
+  if (i == null || !img.complete || !img.naturalWidth) return null;
   const c = document.createElement('canvas'); c.width = c.height = N;
   const c2 = c.getContext('2d');
-  if (hero) c2.drawImage(heroImg, 0, 0, 24, 24, 0, 0, 24, 24);
-  else c2.drawImage(sprites16, (i % 16) * 16, Math.floor(i / 16) * 16, 16, 16, 0, 0, 16, 16);
+  c2.drawImage(sprites16, (i % 16) * 16, Math.floor(i / 16) * 16, 16, 16, 0, 0, 16, 16);
   const d = c2.getImageData(0, 0, N, N).data;
   const mask = [];
   let top = N, bottom = -1, left = N, right = -1;
@@ -35,11 +62,21 @@ function shadowShape(id) {
   const head = mask.filter(([, y]) => y <= headEnd);
   const cx = Math.round(head.reduce((a, [x]) => a + x, 0) / Math.max(1, head.length));
   const ey = Math.min(bottom, top + Math.max(1, Math.round(h * 0.25)));
-  s = { mask, top, bottom, left, right, size: N, eye: hero ? 2 : 1, eyes: hero ? [[8, 10], [14, 10]] : [[cx - 1, ey], [cx + 1, ey]] };   // 旅人の目は元の絵の目の位置（2×2）
+  s = { mask, top, bottom, left, right, size: N, eye: 1, eyes: [[cx - 1, ey], [cx + 1, ey]] };
   shadowCache.set(id, s);
   return s;
 }
 
+function hoodShape() {
+  const mask = [], eyes = [];
+  HOOD_ART.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch === '.') return;
+    mask.push([x, y, HOOD_COL[ch]]);
+    if (ch === 'e' && !eyes.some(([ex, ey]) => Math.abs(ex - x) <= 1 && Math.abs(ey - y) <= 1)) eyes.push([x, y]);
+  }));
+  const xs = mask.map(m => m[0]), ys = mask.map(m => m[1]);
+  return { mask, top: Math.min(...ys), bottom: Math.max(...ys), left: Math.min(...xs), right: Math.max(...xs), size: 24, eye: 2, eyes };
+}
 // 影を描く（マスの左上 px,py、マスの大きさ ts）。now はアニメーション用の時刻
 function drawShadowEnemy(e, px, py, ts, now) {
   const s = shadowShape(e.id);
@@ -57,15 +94,11 @@ function drawShadowEnemy(e, px, py, ts, now) {
     ctx.fillRect(Math.round(ox + x * u), Math.round(oy + y * u), Math.ceil(sz * u), Math.ceil(sz * u));
   }
   // 体：行ごとに少しずつ左右に揺らして、輪郭がもやもやして見えるように
-  ctx.fillStyle = `rgb(${r},${g},${b})`;
-  for (const [x, y] of s.mask) {
+  const base = `rgb(${r},${g},${b})`;
+  for (const [x, y, c] of s.mask) {
+    ctx.fillStyle = c || base;
     const wob = Math.round(Math.sin(t * 3 + y * 0.9) * 0.6);
     ctx.fillRect(Math.round(ox + (x + wob) * u), Math.round(oy + y * u), Math.ceil(u), Math.ceil(u));
-  }
-  if (e.hero) {                                           // 堕ちた旅人：元の姿（髪・マント）がうっすら透けて見える
-    ctx.globalAlpha = 0.24; ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(heroImg, 0, 0, 24, 24, Math.round(ox), Math.round(oy), Math.round(24 * u), Math.round(24 * u));
-    ctx.globalAlpha = 1;
   }
   // 縁がちぎれて漂うもや（体のまわりの1ドット）
   ctx.fillStyle = `rgba(${r},${g},${b},0.45)`;
