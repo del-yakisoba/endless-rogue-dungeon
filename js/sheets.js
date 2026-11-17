@@ -207,8 +207,22 @@ function gameOver() {
   dead = true; cancelWalk(); stopRepeat(); clearSave(); sfx('gameover');
   if (runActive) { player.deaths = (player.deaths || 0) + 1; addDeath(); }      // 倒れた回数（救助されても残る）
   clearTitleGains(); if (runActive) earnDeathTitles();                         // 称号（titles.js）
+  const last = floorLog.slice(-6);                                               // 力尽きる直前のログ（死因が分かるように）
   addLog(`B${floor}F で力尽きた…`);
   document.getElementById('descend').hidden = true;
-  showOverlay('over');
+  setDeathLog(last);
+  // すぐに結果を出さず、倒れるところを少し見せる（何にやられたか分かるように）
+  deathAt = performance.now(); moveAnimUntil = Math.max(moveAnimUntil, deathAt + DEATH_MS + 50);
+  if (!fxRaf) fxRaf = requestAnimationFrame(fxLoop);
+  setTimeout(() => { if (dead) { showOverlay('over'); draw(); } }, DEATH_MS);
   draw();
+}
+const DEATH_MS = 1500;
+let deathAt = 0;
+// 結果の画面に「最期の記録」を出す。いちばん最後にダメージを受けた行を死因として強調する
+const DEATH_CAUSE = /ダメージ|砂嵐|毒|火傷|燃え|爆発|叩きつけ/;
+function setDeathLog(lines) {
+  const el = document.getElementById('deathLog');
+  const ci = lines.map(t => DEATH_CAUSE.test(String(t).replace(/<[^>]+>/g, ''))).lastIndexOf(true);
+  el.innerHTML = lines.length ? `<p class="dl-head">最期の記録</p><ul>${lines.map((t, i) => `<li${i === ci ? ' class="cause"' : ''}>${t}</li>`).join('')}</ul>` : '';
 }

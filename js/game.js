@@ -37,6 +37,7 @@ function showOverlay(mode) {
   $('showOk').hidden = !(mode === 'menu' && rescueGoal && rescueGoal.done);
   $('gridBtn').hidden = $('speedBtn').hidden = $('sfxBtn').hidden = mode !== 'menu';   // 設定はメニューのときだけ             // 設定（tiles.js・options.js）                              // マス目の濃さ（tiles.js）
   $('giveUp').hidden = mode !== 'menu'; $('giveUp').textContent = 'あきらめてタイトルへ';
+  $('deathLog').hidden = mode !== 'over';                              // 最期の記録（sheets.js）
   $('dbgBox').hidden = !(DEBUG && mode === 'menu');
   $('dbgLv').textContent = `レベル+5（いま Lv${player.lv}）`;
   $('dbgKill').hidden = !enemies.some(e => e.boss);

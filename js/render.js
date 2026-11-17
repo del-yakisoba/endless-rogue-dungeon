@@ -241,9 +241,11 @@ function draw() {
     ctx.imageSmoothingEnabled = false;
     const fr = HERO_COL[player.dir.join(',')] ?? 0;                     // 向きごとの列（8方向）
     const tnow = performance.now();
-    const row = tnow - heroHurtT < HERO_HURT_MS ? 3 : tnow - heroStepT < HERO_STEP_MS ? (heroStepAlt ? 1 : 2) : 0; // 痛っ＞歩いた直後は足を出したコマ＞直立
+    const row = dead || tnow - heroHurtT < HERO_HURT_MS ? 3 : tnow - heroStepT < HERO_STEP_MS ? (heroStepAlt ? 1 : 2) : 0; // 痛っ（倒れたときも）＞歩いた直後は足を出したコマ＞直立
     const bob = row ? -Math.round(ts / 24) : 0;                         // 一歩ごとに体ごと1ドット弾む
+    if (dead && deathAt) ctx.globalAlpha = Math.max(0.35, 1 - (tnow - deathAt) / DEATH_MS);   // 倒れたら少しずつ薄く
     ctx.drawImage(heroImg, fr * 24, row * 24, 24, 24, Math.round(ox + plx * ts), Math.round(oy + ply * ts) + bob, ts, ts);
+    ctx.globalAlpha = 1;
   } else {                                                              // 読み込み前は今までの丸と@
     ctx.fillStyle = COL.accent;
     ctx.beginPath(); ctx.arc(pcx, pcy, ts * 0.34, 0, Math.PI * 2); ctx.fill();
@@ -267,6 +269,7 @@ function draw() {
   ctx.globalAlpha = 1;
   drawHeartAnim(now, ox, oy, ts);
   drawEventTint(cw, ch);                                               // 特殊フロアの色（events.js）
+  if (dead && deathAt) { const k = Math.min(1, (now - deathAt) / DEATH_MS); ctx.fillStyle = `rgba(70,0,10,${(0.5 * k).toFixed(3)})`; ctx.fillRect(0, 0, cw, ch); }   // 倒れたら画面が赤黒く沈む
 
   drawMinimap(cw);
   keepFlameAlive();                                                    // 床の灯火のゆらめき
