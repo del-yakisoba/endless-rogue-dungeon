@@ -302,8 +302,17 @@ function bossKind(f) {
   bossKindMemo.set(key, k);
   return k;
 }
-// 魔神の影の元になる敵：50F までは決まった敵、75F 以降はそのバイオームの敵からシードで選ぶ
+// 10F のボスはシードで3種から選ぶ：岩の魔神（ゴーレム）・水の魔神（スライム）・風の魔神（コウモリ）
+// 強さはどれもゴーレムの魔神を元にそろえる。ゴーレムは2ターンに1回しか動かないので、ほかの2体は攻撃を BOSS10_ATK 倍にして釣り合わせる
+const BOSS10_POOL = ['golem', 'slime', 'bat'];
+const BOSS10_REF = 'golem', BOSS10_ATK = 0.6;
+function boss10Opts(t) {
+  const ref = enemyType(BOSS10_REF), s = bossStats(ref);
+  return { hp: s.hp, atk: Math.max(1, Math.round(s.atk * (t.slow ? 1 : BOSS10_ATK))), def: ref.def + BOSS.def };
+}
+// 魔神の影の元になる敵：10F は3種からシードで、25F・50F は決まった敵、75F 以降はそのバイオームの敵からシードで選ぶ
 function bossBaseType(f) {
+  if (f === 10) return enemyType(BOSS10_POOL[Math.floor(bossRand(f)() * BOSS10_POOL.length)]);
   const tb = enemyTable(f);
   if (f >= 75 && tb) {
     const r = bossRand(f); r();                                      // 1つ目は型の抽選に使っている
@@ -318,13 +327,13 @@ function bossStats(t) {
   return { hp: Math.max(1, Math.round(t.hp * (1 + HP_SCALE * (floor - 1)) * BOSS.hp) - BOSS.hpCut),
            atk: Math.round(t.atk * (1 + ATK_SCALE * (floor - 1)) * BOSS.atk) };
 }
-// 魔神の影を作る。o.hp・o.atk で強さを、o.name で名前を、o.small で小さな影（影の群れ）にする
+// 魔神の影を作る。o.hp・o.atk・o.def で強さを、o.name で名前を、o.small で小さな影（影の群れ）にする
 function makeBossFrom(t, x, y, o = {}) {
-  const s = bossStats(t), hp = o.hp || s.hp, atk = o.atk || s.atk;
-  return { ...t, name: o.name || demonName(t.id), shadow: true, small: !!o.small, elem: demonElem(t.id), x, y, hp, maxHp: hp, atk, def: t.def + BOSS.def, hit: BOSS.hit,
+  const s = bossStats(t), hp = o.hp || s.hp, atk = o.atk || s.atk, def = o.def ?? t.def + BOSS.def;
+  return { ...t, name: o.name || demonName(t.id), shadow: true, small: !!o.small, elem: demonElem(t.id), x, y, hp, maxHp: hp, atk, def, hit: BOSS.hit,
            boss: true, awake: false, erratic: false, gear: null, uses: null, eq: {}, bag: [], chase: 0, tx: null, ty: null, maxSt: 0, maxMp: 0 };
 }
-const makeBoss = (x, y) => makeBossFrom(bossBaseType(floor), x, y);
+const makeBoss = (x, y) => { const t = bossBaseType(floor); return makeBossFrom(t, x, y, floor === 10 ? boss10Opts(t) : {}); };
 // ボスの名前：「○○の魔神」。○○は元の敵の耐性の1つ目の属性（ないときはただの「魔神」）
 const DEMON_ELEM_NAME = { fire: '火', thunder: '雷', ice: '氷', water: '水', wind: '風', rock: '岩', wood: '木' };
 const DEMON_ELEM = { golem: 'rock', goblin: 'rock', archer: 'wind' };  // 耐性の1つ目が合わない・耐性がない敵だけ指定
