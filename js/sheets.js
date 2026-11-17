@@ -38,17 +38,17 @@ function renderInv() {
   if (equip) { renderEquip(); return; }
   if (skill) { renderSkills(); return; }
   list.innerHTML = player.inv.length
-    ? player.inv.map((it, i) => `<li><button type="button" data-i="${i}" aria-pressed="${i === invSel}"><i style="background:${itemColor(it)}"></i>${isEquipped(it) ? '<b class="eq">E</b>' : ''}${itemLabel(it)}</button></li>`).join('')
+    ? player.inv.map((it, i) => `<li><button type="button" data-i="${i}" aria-pressed="${i === invSel}"><i style="background:${itemColor(it)}"></i>${isEquipped(it) ? '<b class="eq">E</b>' : ''}${itemLabelHtml(it)}</button></li>`).join('')
     : '<li class="inv-empty">何も持っていない。</li>';
   const det = document.getElementById('invDetail');
   det.hidden = invSel < 0;
   if (invSel >= 0) {
     const it = player.inv[invSel];
-    document.getElementById('invName').textContent = itemLabel(it);
+    document.getElementById('invName').innerHTML = itemLabelHtml(it);
     document.getElementById('invDesc').textContent = it.desc;
     document.getElementById('invUse').textContent = it.slot ? (isEquipped(it) ? '外す' : '装備する') : (it.icon === 'scroll' || it.icon === 'book') ? '読む' : it.icon === 'staff' ? '振る' : '飲む';
     if (it.slot) {
-      document.getElementById('invDesc').textContent = `${slotLabel(it.slot)}／${eqEffect(it)}（基本${it.pow}・補正${sign(it.bonus)}）／耐久 ${it.durNow}/${it.durMax}。${it.desc}`;
+      document.getElementById('invDesc').textContent = `${slotLabel(it.slot)}／${eqEffect(it)}（基本${it.pow}・補正${sign(it.bonus)}）／耐久 ${it.durNow}/${it.durMax}。${fxDesc(it) ? fxDesc(it) + '。' : ''}${it.desc}`;
     }
   }
 }

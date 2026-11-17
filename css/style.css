@@ -466,3 +466,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .deathlog ul { margin: 0; padding-left: 1.1em; }
 .deathlog li { margin: 2px 0; }
 .deathlog li.cause { color: var(--hp, #e05a5a); font-weight: bold; }
+
+/* 装備のランダム性（gearfx.js）：補正の色、レアの名前 */
+.bplus { color: #6fd38a; }
+.bminus { color: #e06a5e; }
+.rare { color: #ffd36b; font-weight: bold; }

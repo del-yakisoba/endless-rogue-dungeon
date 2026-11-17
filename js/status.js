@@ -63,6 +63,7 @@ function resistChance(k) {
   if (k === 'stun' || k === 'slow') r += 0.15 * R('c_rs3a');
   if (k === 'conf') r += 0.15 * R('c_rs3b');
   if (k === 'stone') r += 0.15 * R('c_rs5a');
+  r += fxResist(k);                                                             // 装備の耐毒・不動・明鏡（gearfx.js）
   return r;
 }
 function inflictPlayer(k, src, chanceBase = 1, force = false) {

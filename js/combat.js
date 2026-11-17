@@ -11,20 +11,22 @@ function playerAttack(e, extra = false) {
   if (!(has('w_tec1') && chance(0.1 * R('w_tec1')))) wear('weapon'); // 武器は攻撃するたびに耐久が減る（手入れで減らないことも）
   if (Math.random() > PLAYER_HIT) { addLog(`${e.name}に攻撃したが外れた。`); sfx('miss'); popup(e.x, e.y, 'MISS', COL.fg); return; }
   if (e.eq.anklet && Math.random() < eAcc(e, 'anklet') * 0.05) { addLog(`${e.name}はひらりとかわした。`); sfx('miss'); popup(e.x, e.y, 'MISS', COL.fg); eWear(e, 'anklet'); return; }
-  let d = calcDamage(effAtk(), eDefVsPlayer(e));
+  let d = calcDamage(effAtk(), Math.round(eDefVsPlayer(e) * (1 - fxPierce())));   // 貫通（gearfx.js）
   let mult = 1;
-  const crit = chance(0.05 * R('w_str2'));                                        // 会心
+  const crit = chance(0.05 * R('w_str2') + fxCrit());                             // 会心（スキル＋装備の効果）                                        // 会心
   if (crit) mult *= 1.5;
   if (player.hp <= player.maxHp * 0.3) mult += 0.15 * R('w_fur2');                // 背水
   if (e.hp <= e.maxHp * 0.3) mult += 0.15 * R('w_int2');                          // 圧倒
   mult += 0.1 * R('w_str3b');                                                     // 一点突破
   if (player.fury) { mult += 0.1 * R('w_fur3b'); player.fury = false; }           // 闘魂
   d = Math.round(d * mult);
+  d += fxElemExtra(e, d);                                                         // 武器の属性の追加ダメージ（gearfx.js）
   if (player.eq.bracelet) { d += accVal('bracelet'); wear('bracelet'); } // 力のブレスレット
   if (e.eq.belt) { d = Math.max(1, d - eAcc(e, 'belt')); eWear(e, 'belt'); }
   d = Math.round(d * staggerMul(e));                                              // 魔神の隙（bossmoves.js）
   e.hp -= d; popup(e.x, e.y, d, crit ? COL.accent : COL.fg);
   fxHit(e, e.x - player.x, e.y - player.y, crit);                                 // 命中の火花（pfx.js）
+  fxAfterHit(d);                                                                  // 吸収（gearfx.js）
   ARMOR_SLOTS.forEach(k => eWear(e, k));
   for (let i = 0; i < R('w_tec5a'); i++) {                                        // 武器破壊
     const slots = Object.keys(e.eq).filter(k => e.eq[k]); if (slots.length) eWear(e, slots[rnd(0, slots.length - 1)]);
@@ -34,7 +36,7 @@ function playerAttack(e, extra = false) {
   else addLog(`${pre}${e.name}に${d}のダメージ。`);
   if (has('w_str3a')) cleave(e, Math.max(1, Math.round(d * (0.3 + 0.1 * (R('w_str3a') - 1)))));
   if (e.hp > 0 && enemies.includes(e) && chance(0.1 * R('w_int5b'))) inflictEnemy(e, 'fear', 3, '恐怖！ ');   // 恐怖
-  if (!extra && e.hp > 0 && enemies.includes(e) && chance(0.1 * R('w_str5a'))) playerAttack(e, true); // 連撃
+  if (!extra && e.hp > 0 && enemies.includes(e) && (chance(0.1 * R('w_str5a')) || fxMulti())) playerAttack(e, true); // 連撃（スキル＋装備の効果）
 }
 // 薙ぎ払い：攻撃した方向の左右45°のマスにいる敵にもダメージ
 function cleave(target, d) {
@@ -99,7 +101,7 @@ function placeDrop(e, it) {
 const brokenSlots = new Set(); // 装備画面を開くまで、装備バーに×を出す
 function wear(slot) {
   const it = player.eq[slot];
-  if (!it) return;
+  if (!it || fxSturdy(it)) return;                                                // 頑丈（gearfx.js）
   it.durNow--;
   if (it.durNow <= 0) {
     player.eq[slot] = null;
@@ -128,12 +130,13 @@ function gainExp(n) {
 // プレイヤーにダメージ。不屈なら各階1回だけHP1で踏みとどまる
 // 受けるダメージの軽減（護身・粘り・要塞・障壁）。0もありうる
 function reduceDamage(d) {
-  if (player.barrier > 0) { player.barrier--; addLog('障壁がダメージを防いだ。'); return 0; }  // 障壁
+  if (player.barrier > 0) { player.barrier--; hitEl = null; addLog('障壁がダメージを防いだ。'); return 0; }  // 障壁
   let m = 1 - 0.03 * R('m_gd1');                                                  // 護身
   if (player.hp <= player.maxHp * 0.1) m -= 0.1 * R('c_sv3b');                   // 粘り
   if (player.fortify) { m -= 0.2 * R('w_def5b'); player.fortify = false; }        // 要塞
   if (player.rockGuard) { m -= 0.15 * player.rockGuard; player.rockGuard = 0; }   // 岩の守り（spells.js）
   if (hasSts(player, 'stone')) m *= 0.5;                                          // 石化中は受けるダメージ半分
+  m *= fxGuardMul();                                                              // 守護・属性の耐性（gearfx.js）
   return Math.max(1, Math.round(d * Math.max(0.1, m)));
 }
 // HPを減らす。倒れるときは 不屈・延命（各階）→ 不死鳥・再起（1回の挑戦で1度）の順に踏みとどまる

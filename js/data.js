@@ -269,7 +269,7 @@ const ENEMY_TYPES = [
   { id: 'ghost',  name: '沼の亡霊',   from: 26, hp: 14, atk: 6, def: 0, hit: 0.85, phase: true },             // 壁をすり抜ける。壁の中にいる間は攻撃しないし、されない
   // サバンナ（B51-75F）
   { id: 'raiju',  name: '雷獣',       from: 51, hp: 16, atk: 6, def: 1, hit: 0.85, fast: true },                 // 追うときは1ターンに2マス（狼と同じ）。牙で痺れさせる
-  { id: 'raicho', name: '雷鳥',       from: 51, hp: 12, atk: 6, def: 0, hit: 0.85, fly: true, shoot: 4, shotName: '雷撃', shotSfx: 'zap' },   // 飛ぶ。2〜4マス先から雷を撃ち、隣に来られると下がる
+  { id: 'raicho', name: '雷鳥',       from: 51, hp: 12, atk: 6, def: 0, hit: 0.85, fly: true, shoot: 4, shotName: '雷撃', shotSfx: 'zap', shotEl: 'thunder' },   // 飛ぶ。2〜4マス先から雷を撃ち、隣に来られると下がる
   { id: 'turtle', name: '鎧亀',       from: 26, hp: 22, atk: 6, def: 4, hit: 0.85, aoeRes: 0.75 },             // 甲羅で範囲攻撃（回転斬り・爆発の巻物など）のダメージを1/4にし、押し返されない（events.js）
 ];
 // 敵の属性：weak＝弱点（魔法のダメージ1.5倍）、resist＝耐性（0.5倍）。魔力弾は属性なし。ボスも同じ（spells.js）

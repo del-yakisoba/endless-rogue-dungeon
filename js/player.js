@@ -40,7 +40,7 @@ function attack(dx, dy) {
 const itemAt = (x, y) => items.find(it => it.x === x && it.y === y);
 const sign = n => (n >= 0 ? '+' : '') + n;
 const itemName = it => it.slot ? `${it.name}${it.bonus ? sign(it.bonus) : ''}` : it.name;
-const itemLabel = it => it.id === 'gold' ? it.name : it.charges != null ? `${it.name}［${it.charges}］` : it.slot ? `${itemName(it)}（耐久${it.durNow}）` : it.name;
+const itemLabel = it => it.id === 'gold' ? it.name : it.charges != null ? `${it.name}［${it.charges}］` : it.slot ? `${itemName(it)}${fxTag(it)}（耐久${it.durNow}）` : it.name;
 const isEquipped = it => !!it.slot && player.eq[it.slot] === it;
 const eqPow = it => it ? it.pow + it.bonus : 0;
 const accVal = k => player.eq[k] ? Math.max(1, eqPow(player.eq[k])) : 0; // アクセサリーの効果量（最低1）
@@ -80,6 +80,7 @@ function makeItem(typeId, rng) {
     const [lo, hi] = bonusRange(floor);
     it.bonus = rng(lo, hi);
     it.durMax = it.durNow = rng(t.dur[0], t.dur[1]);
+    return rollGear(it, t, rng);                                                 // 当たり・外れ、追加効果、レア（gearfx.js）
   }
   return it;
 }

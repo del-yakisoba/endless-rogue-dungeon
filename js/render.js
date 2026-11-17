@@ -541,6 +541,7 @@ function setAtkArrow([dx, dy]) {
 }
 const ARROWS = { '1,0': '→', '1,1': '↘', '0,1': '↓', '-1,1': '↙', '-1,0': '←', '-1,-1': '↖', '0,-1': '↑', '1,-1': '↗' };
 function updateBar() {
+  syncVital();                                                                     // 活力の最大HP（gearfx.js）
   document.getElementById('st').textContent = `${player.st}/${player.maxSt}`;
   document.getElementById('stbar').style.width = `${player.st / player.maxSt * 100}%`;
   document.getElementById('mp').textContent = `${player.mp}/${player.maxMp}`;
