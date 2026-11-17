@@ -11,7 +11,9 @@ function saveBest() { try { localStorage.setItem(BEST_KEY, String(best)); } catc
 // mode: 'menu'（遊んでいる途中）／'over'（倒れた）／'return'（帰還した）／'choice'（帰還地点で選ぶ）
 let overMode = null, giveUpArmed = false;
 function showOverlay(mode) {
-  paused = true; cancelWalk(); stopRepeat(); closeInv(); closeTechPanel();
+  cancelWalk(); stopRepeat(); closeInv(); closeTechPanel();
+  paused = true;                                                       // closeInv などが paused を戻すので、その後で止める
+  clearPfx();                                                          // 演出は打ち切る（pfx.js）
   overMode = mode; giveUpArmed = false;
   const $ = id => document.getElementById(id);
   const title = { menu: 'メニュー', over: '力尽きた…', return: '帰還した', choice: `B${floor}F 帰還地点`, sos: '救助依頼', rescued: '救助成功！' }[mode];
@@ -35,7 +37,9 @@ function showOverlay(mode) {
   $('showOk').hidden = !(mode === 'menu' && rescueGoal && rescueGoal.done);
   $('gridBtn').hidden = $('speedBtn').hidden = $('sfxBtn').hidden = mode !== 'menu';   // 設定はメニューのときだけ             // 設定（tiles.js・options.js）                              // マス目の濃さ（tiles.js）
   $('giveUp').hidden = mode !== 'menu'; $('giveUp').textContent = 'あきらめてタイトルへ';
+  $('deathLog').hidden = mode !== 'over';                              // 最期の記録（sheets.js）
   $('dbgBox').hidden = !(DEBUG && mode === 'menu');
+  $('dbgLv').textContent = `レベル+5（いま Lv${player.lv}）`;
   $('dbgKill').hidden = !enemies.some(e => e.boss);
   $('dbgRescue').hidden = !(rescueGoal && !rescueGoal.done);
   $('dbgBossDoor').hidden = !(isReturnFloor(floor) && !bossLocked && enemies.some(e => e.boss));
@@ -275,24 +279,74 @@ function respawnTick() {
 }
 
 // ===== ボス階 =====
-function makeBoss(x, y) {
-  const tb = enemyTable(floor);                                      // 森林より先はバイオームごとに決まったボス
-  const t = tb ? enemyType(tb.boss) : ENEMY_TYPES.filter(t => t.from <= floor).slice(-1)[0];
-  const hp = Math.max(1, Math.round(t.hp * (1 + HP_SCALE * (floor - 1)) * BOSS.hp) - BOSS.hpCut);
-  const atk = Math.round(t.atk * (1 + ATK_SCALE * (floor - 1)) * BOSS.atk);
-  return { ...t, name: `${t.name}の主`, x, y, hp, maxHp: hp, atk, def: t.def + BOSS.def, hit: BOSS.hit,
+// ボスの型：shadow＝魔神の影／hero＝その階に来る想定の旅人（B）／swarm＝影の群れ／duo＝二体の主
+// 10F・25F は魔神の影。50F は魔神の影とBが半々。75F 以降は重みつきで、1つ前のボス階と同じ型は出ない
+// すべてシードと階数だけで決まる（救助で同じボスになるように）
+const BOSS_KIND_NAME = { shadow: '魔神の影', hero: '堕ちた旅人', swarm: '影の群れ', duo: '二体の主' };
+const BOSS_DEEP_POOL = [['shadow', 45], ['swarm', 25], ['duo', 25], ['hero', 5]];
+const BOSS_BUILT = new Set(['shadow', 'swarm', 'duo', 'hero']);                              // 作り終えた型。ほかは当面、魔神の影で代わりに出す
+const bossRand = f => mulberry32(hashStr(seed + '#' + f + '#boss'));
+const bossKindMemo = new Map();
+function bossKind(f) {
+  if (f < 50) return 'shadow';
+  const key = seed + '#' + f; if (bossKindMemo.has(key)) return bossKindMemo.get(key);
+  const r = bossRand(f)();
+  let k;
+  if (f === 50) k = r < 0.5 ? 'shadow' : 'hero';
+  else {
+    const prev = bossKind(f - 25);
+    const pool = BOSS_DEEP_POOL.filter(([id]) => id !== prev), total = pool.reduce((a, [, w]) => a + w, 0);
+    let x = r * total; k = pool[pool.length - 1][0];
+    for (const [id, w] of pool) { if ((x -= w) < 0) { k = id; break; } }
+  }
+  bossKindMemo.set(key, k);
+  return k;
+}
+// 魔神の影の元になる敵：50F までは決まった敵、75F 以降はそのバイオームの敵からシードで選ぶ
+function bossBaseType(f) {
+  const tb = enemyTable(f);
+  if (f >= 75 && tb) {
+    const r = bossRand(f); r();                                      // 1つ目は型の抽選に使っている
+    const pool = tb.pool.filter(([id]) => ENEMY_TECHS[id] || BOSS_TECHS[id]), total = pool.reduce((a, [, w]) => a + w, 0);
+    let x = r() * total;
+    for (const [id, w] of pool) { if ((x -= w) < 0) return enemyType(id); }
+  }
+  return tb ? enemyType(tb.boss) : ENEMY_TYPES.filter(t => t.from <= f).slice(-1)[0];
+}
+// ボス1体分の強さ（HP＝元の敵×4−50、攻撃×1.3。どちらも階数補正つき）
+function bossStats(t) {
+  return { hp: Math.max(1, Math.round(t.hp * (1 + HP_SCALE * (floor - 1)) * BOSS.hp) - BOSS.hpCut),
+           atk: Math.round(t.atk * (1 + ATK_SCALE * (floor - 1)) * BOSS.atk) };
+}
+// 魔神の影を作る。o.hp・o.atk で強さを、o.name で名前を、o.small で小さな影（影の群れ）にする
+function makeBossFrom(t, x, y, o = {}) {
+  const s = bossStats(t), hp = o.hp || s.hp, atk = o.atk || s.atk;
+  return { ...t, name: o.name || demonName(t.id), shadow: true, small: !!o.small, elem: demonElem(t.id), x, y, hp, maxHp: hp, atk, def: t.def + BOSS.def, hit: BOSS.hit,
            boss: true, awake: false, erratic: false, gear: null, uses: null, eq: {}, bag: [], chase: 0, tx: null, ty: null, maxSt: 0, maxMp: 0 };
 }
+const makeBoss = (x, y) => makeBossFrom(bossBaseType(floor), x, y);
+// ボスの名前：「○○の魔神」。○○は元の敵の耐性の1つ目の属性（ないときはただの「魔神」）
+const DEMON_ELEM_NAME = { fire: '火', thunder: '雷', ice: '氷', water: '水', wind: '風', rock: '岩', wood: '木' };
+const DEMON_ELEM = { golem: 'rock', goblin: 'rock', archer: 'wind' };  // 耐性の1つ目が合わない・耐性がない敵だけ指定
+const demonElem = id => DEMON_ELEM[id] || (ENEMY_ELEM[id] || {}).resist?.[0] || null;
+const demonName = id => { const el = demonElem(id); return el ? `${DEMON_ELEM_NAME[el]}の魔神` : '魔神'; };
+const shadowName = id => { const el = demonElem(id); return el ? `${DEMON_ELEM_NAME[el]}の影` : '影'; };   // 影の群れの1体
 function setupBossFloor() {
   generateBoss();
   bossLocked = false; sfx('fanfare');
   const sr = rooms[0], br = rooms[BOSS_ROOM];
   player.x = sr.x + 3; player.y = sr.y + 3; player.dir = [0, -1];
   stairs = { x: -9, y: -9 };                                  // 階段はボスを倒すと現れる
-  enemies.push(giveEnemyGauge(makeBoss(br.x + Math.floor(br.w / 2), br.y + 3)));   // ボスは部屋の奥（上）で待つ
+  const kind = bossKind(floor);
+  if (kind === 'swarm') setupSwarm(br);                                // 影の群れ（bossgroup.js）
+  else if (kind === 'duo') setupDuo(br);                               // 二体の主（bossgroup.js）
+  else if (kind === 'hero') setupHero(br);                             // 堕ちた旅人（bossgroup.js）
+  else { const b = giveBossGauge(giveEnemyGauge(makeBoss(br.x + Math.floor(br.w / 2), br.y + 3))); b.phase2 = floor >= 25; enemies.push(b); }   // ボスは部屋の奥（上）で待つ。25F から変身する
+  enemies.forEach(e => { if (e.boss) e.bigLeft = floor <= 10 ? BIG_LIMIT_10F : -1; });   // 10F の大技は2回まで（-1＝何回でも）
   computeVis();
   document.getElementById('descend').hidden = true;
   addLog(`B${floor}F ボスの階。通路の先の扉の向こうに、ボスが待っている。`);
+  if (DEBUG) addLog(`（ボスの型：${BOSS_KIND_NAME[kind]}${BOSS_BUILT.has(kind) ? '' : '　※未実装のため魔神の影'}）`);
   rescueFloorNote();
   floorStartSkills();
   draw();
@@ -303,8 +357,11 @@ function bossRoomCheck() {
   if (!isReturnFloor(floor) || bossLocked) return;
   const boss = enemies.find(e => e.boss);
   if (!boss || roomOf[player.y][player.x] !== BOSS_ROOM) return;
-  bossLocked = true; boss.awake = true; sfx('door');
-  addLog(`扉が閉ざされた！ ${boss.name}が目を覚ました！`); interrupt = true;
+  bossLocked = true; sfx('door');
+  const bs = enemies.filter(e => e.boss);
+  bs.forEach(e => { if (e.waveLate) e.waveAt = turn + SWARM_WAVE_TURNS; else e.awake = true; });   // 波の遅れ組は後で起きる（bossgroup.js）
+  const who = bs.some(e => e.small) ? '影の群れ' : bs.map(e => e.name).join('と');
+  addLog(`扉が閉ざされた！ ${who}が目を覚ました！`); interrupt = true;
 }
 function bossDefeated(e) {
   bossLocked = false;

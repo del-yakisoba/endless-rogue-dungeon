@@ -270,9 +270,12 @@ document.getElementById('dbgTraps').addEventListener('click', debugRevealTraps);
 document.getElementById('dbgStay').addEventListener('click', () => { const n = [...STAY_OMENS.map(([t]) => t), STAY_LIMIT].find(t => t > floorTurns); if (n) floorTurns = n - 1; hideOverlay(); addLog(`（滞在 ${floorTurns}ターン）`); });
 document.getElementById('dbgBoss').addEventListener('click', () => debugToFloor(nextBossFloor(floor)));
 document.getElementById('dbgBossDoor').addEventListener('click', () => { hideOverlay(); player.x = BOSS_DOOR.x; player.y = BOSS_DOOR.y + 1; player.dir = [0, -1]; computeVis(); draw(); saveRun(); });
-document.getElementById('dbgLv').addEventListener('click', () => { debugLevelUp(5); showOverlay('menu'); });
+document.getElementById('dbgLv').addEventListener('click', e => {   // メニューは開いたまま（続けて押せる）。上がったことはボタンの文字で分かるように
+  debugLevelUp(5); showOverlay('menu');
+  e.currentTarget.textContent = `レベル+5（いま Lv${player.lv}）`;
+});
 document.getElementById('dbgHeal').addEventListener('click', () => { player.hp = player.maxHp; player.st = player.maxSt; player.mp = player.maxMp; hideOverlay(); draw(); });
-document.getElementById('dbgKill').addEventListener('click', () => { const b = enemies.find(e => e.boss); hideOverlay(); if (b) killEnemy(b); draw(); saveRun(); });
+document.getElementById('dbgKill').addEventListener('click', () => { hideOverlay(); enemies.filter(e => e.boss).forEach(b => killEnemy(b)); draw(); saveRun(); });
 document.getElementById('dbgDie').addEventListener('click', () => { hideOverlay(); player.hp = 0; gameOver(); });
 document.getElementById('dbgReturnDeep').addEventListener('click', () => { hideOverlay(); floor += 100; returnHome(); });
 document.getElementById('dbgTitleReset').addEventListener('click', () => { saveBadges([]); addLog('称号をすべてリセットした。'); });
@@ -375,7 +378,7 @@ if (!story.prologue) playPrologue();   // 初めて起動したときだけ（st
 if (DEBUG) window.__erd = {
   snap: () => JSON.stringify({ map: map.map(r => Array.from(r).join('')), stairs, enemies: enemies.map(e => [e.id, e.x, e.y, e.hp, e.atk]), items: items.map(it => [it.id, it.x, it.y, it.charges]), start: [player.x, player.y] }),
   player: () => player, enemies: () => enemies, useTech: (id, d) => { useTech(id, d || player.dir); endTurn(false); }, techRange: (id, dx, dy) => techRange(id, dx, dy), bank: () => bank, saveRun, resumeRun, hasSave, clearSave, setBank: n => { bank = n; }, buy, refund, startDive, showTitle, cart: () => cart, descend, gainExp: n => gainExp(n), learn: id => learnSkill(id), R: id => R(id), setRank: (id, r) => player.skills.set(id, r), state: id => { const f = findNode(id); return nodeState(f.b, f.n); }, spent: name => spentIn(branches().find(b => b.name === name)), items: () => items, makeItem: id => makeItem(id, rnd), give: id => { player.inv.push(makeItem(id, rnd)); }, useItem: i => { useItem(i); endTurn(false); }, pickUp,
-  newGame, warp: () => { const b = enemies.find(e => e.boss); if (b) killEnemy(b); player.x = stairs.x; player.y = stairs.y; descend(); }, boss: () => enemies.find(e => e.boss), locked: () => bossLocked,
+  newGame, warp: () => { enemies.filter(e => e.boss).forEach(b => killEnemy(b)); player.x = stairs.x; player.y = stairs.y; descend(); }, boss: () => enemies.find(e => e.boss), locked: () => bossLocked,
   info: () => ({ floor, seed, best, hp: player.hp }),
 };
 if (document.fonts) document.fonts.ready.then(() => draw());

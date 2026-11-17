@@ -76,6 +76,7 @@ function spellHit(e, d, label, o = {}) {
   const em = elemMul(e, o.el || castEl);
   if (em !== 1) d = Math.max(1, Math.round(d * em));
   const tag = em > 1 ? '（弱点！）' : em < 1 ? '（いまひとつ…）' : '';
+  d = Math.round(d * staggerMul(e));                                              // 魔神の隙（bossmoves.js）
   e.hp -= d; popup(e.x, e.y, d, o.col || COL.accent); (o.fx || fxSpell)(e, o.pal);
   if (has('m_cu1')) { e.weak = Math.max(e.weak || 0, R('m_cu1')); if (e.hp > 0) fxWeak(e); }   // 弱体
   if (has('m_cu3b')) { const h = Math.max(1, Math.round(d * 0.05 * R('m_cu3b'))); player.hp = Math.min(player.maxHp, player.hp + h); } // 吸収
@@ -171,7 +172,7 @@ const SPELL_RUN = {
     sfx('bolt');
     const freezeTry = e => {
       if (!enemies.includes(e)) return;
-      const p = (0.25 + 0.1 * R('e_ic2')) * (e.boss ? 0.5 : 1);
+      const p = 0.25 + 0.1 * R('e_ic2');                                          // ボスは inflictEnemy でさらに半分（status.js）
       if (chance(p)) inflictEnemy(e, 'freeze', rnd(1, 2) + R('e_ic4'));
       if (has('e_ic3b') && enemies.includes(e) && chance(0.3 + 0.1 * (R('e_ic3b') - 1))) inflictEnemy(e, 'slow', SLOW_TURNS, '霜！ ');
     };

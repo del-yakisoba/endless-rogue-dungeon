@@ -22,6 +22,7 @@ function playerAttack(e, extra = false) {
   d = Math.round(d * mult);
   if (player.eq.bracelet) { d += accVal('bracelet'); wear('bracelet'); } // 力のブレスレット
   if (e.eq.belt) { d = Math.max(1, d - eAcc(e, 'belt')); eWear(e, 'belt'); }
+  d = Math.round(d * staggerMul(e));                                              // 魔神の隙（bossmoves.js）
   e.hp -= d; popup(e.x, e.y, d, crit ? COL.accent : COL.fg);
   fxHit(e, e.x - player.x, e.y - player.y, crit);                                 // 命中の火花（pfx.js）
   ARMOR_SLOTS.forEach(k => eWear(e, k));
@@ -53,7 +54,9 @@ function killEnemy(e, prefix = '') {
   enemies.splice(enemies.indexOf(e), 1);
   sfx('kill');
   addLog(`${prefix}${e.name}を倒した！`);
-  if (e.boss) bossDefeated(e);
+  const lastBoss = e.boss && !enemies.some(x => x.boss);                       // 影の群れ・二体の主は全員倒したら
+  if (e.shadow) { startShadowFade(e); if (!e.small || lastBoss) addLog('魔神の魔力が霧散した……'); }   // 魔神の影（shadow.js）
+  if (lastBoss) bossDefeated(e);
   dropLoot(e);
   if (isSpecial('gold') || chance(KILL_GOLD_RATE)) { const g = (rnd(2, 6) + floor) * (isSpecial('gold') || e.demon ? 2 : 1); player.gold += g; addLog(`${g}ゴールドを手に入れた。`); }   // 黄金のフロア・魔神の力（events.js）
   if (has('w_fur1')) { const h = 3 * R('w_fur1'); player.hp = Math.min(player.maxHp, player.hp + h); popup(player.x, player.y, '+' + h, COL.heal); } // 血の渇き
@@ -63,6 +66,7 @@ function killEnemy(e, prefix = '') {
 function dropLoot(e) {
   e.bag = e.bag || []; e.eq = e.eq || {};
   const gear = Object.values(e.eq).filter(Boolean);
+  if (e.hero) { gear.forEach(g => placeDrop(e, g)); return; }                 // 堕ちた旅人：装備をすべて落とす
   let it = null;
   if (gear.length) {
     it = gear[rnd(0, gear.length - 1)];
@@ -116,7 +120,8 @@ function gainExp(n) {
     player.exp -= expToNext(player.lv);
     player.lv++; player.maxHp += LV_UP.hp; player.hp += LV_UP.hp; player.atk += LV_UP.atk; player.sp++; player.maxSt += LV_UP.st; player.st += LV_UP.st; player.maxMp += LV_UP.mp; player.mp += LV_UP.mp;
     addLog(`レベルが上がった！ Lv${player.lv}　スキルポイントを1獲得。`);
-    popup(player.x, player.y, 'LV UP', COL.accent); fxLevelUp();
+    if (!fx.some(f => f.text === 'LV UP')) popup(player.x, player.y, 'LV UP', COL.accent);   // 何レベルも上がっても表示は1つ
+    fxLevelUp();
   }
 }
 

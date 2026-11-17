@@ -159,6 +159,7 @@ function draw() {
     ctx.globalAlpha = 1;
   }
 
+  drawBigWarn(ox, oy, ts, now);                                        // 魔神の大技の予告（bossmoves.js）
   // 敵（見えているものだけ）
   for (const e of enemies) {
     const [eax, eay] = animPos(e, now);
@@ -171,18 +172,22 @@ function draw() {
     }
     if (e.dormant) { groundShadow(ex, ey, ts, 0.32); drawSprite16('tree', ex, ey, ts); continue; }   // 木に化けた木の精：ただの木に見える
     const ghostly = e.phase && inWall(e);                                // 壁の中の亡霊は透けて見える
-    if (ghostly) ctx.globalAlpha = 0.45; else groundShadow(ex, ey, ts, 0.32);
-    if (!drawSprite16(e.id, ex, ey, ts)) {                               // ドット絵があればそれを、なければ図形の仮絵（縁取りつき）
+    if (ghostly) ctx.globalAlpha = 0.45; else groundShadow(ex, ey, ts, e.shadow ? 0.5 : 0.32);
+    if (e.shadow && drawShadowEnemy(e, ex, ey, ts, now)) { /* 魔神の影（shadow.js） */ }
+    else if (!drawSprite16(e.id, ex, ey, ts)) {                               // ドット絵があればそれを、なければ図形の仮絵（縁取りつき）
       const esp = outlinedSprite(`e|${e.id}|${ts}`, ts, g, () => drawEnemy(e, 0, 0, ts, g));
       ctx.drawImage(esp, ex - esp.pad, ey - esp.pad);
     }
-    drawEnemyGear(e, ex, ey, ts, g);
+    if (!e.hero) drawEnemyGear(e, ex, ey, ts, g);                       // 堕ちた旅人はフードの姿のまま（装備の絵は重ねない）
     drawEnemyStatus(e, ex, ey, ts);                                     // 状態異常（status.js）
     drawSleepMark(e, ex, ey, ts);                                       // 眠っている（events.js）
     if (has('m_tm2') && canZapPlayer(e)) { ctx.strokeStyle = COL.aim; ctx.lineWidth = g * 2; ctx.strokeRect(ex + g, ey + g, ts - g * 2, ts - g * 2); } // 予知
-    if (e.boss) {                                                       // ボス：王冠と赤い枠
+    if (e.boss && !e.small) {                                           // ボス：赤い枠（魔神の影には王冠なし。影の群れは枠なし）
       const bx = ex, by = ey;
       ctx.strokeStyle = COL.hp; ctx.lineWidth = g * 2; ctx.strokeRect(bx + g, by + g, ts - g * 2, ts - g * 2);
+    }
+    if (e.boss && !e.shadow) {
+      const bx = ex, by = ey;
       ctx.fillStyle = COL.acc; ctx.beginPath();
       ctx.moveTo(bx + ts * 0.3, by + ts * 0.14); ctx.lineTo(bx + ts * 0.36, by - ts * 0.04); ctx.lineTo(bx + ts * 0.44, by + ts * 0.08);
       ctx.lineTo(bx + ts * 0.5, by - ts * 0.08); ctx.lineTo(bx + ts * 0.56, by + ts * 0.08); ctx.lineTo(bx + ts * 0.64, by - ts * 0.04); ctx.lineTo(bx + ts * 0.7, by + ts * 0.14);
@@ -236,9 +241,11 @@ function draw() {
     ctx.imageSmoothingEnabled = false;
     const fr = HERO_COL[player.dir.join(',')] ?? 0;                     // 向きごとの列（8方向）
     const tnow = performance.now();
-    const row = tnow - heroHurtT < HERO_HURT_MS ? 3 : tnow - heroStepT < HERO_STEP_MS ? (heroStepAlt ? 1 : 2) : 0; // 痛っ＞歩いた直後は足を出したコマ＞直立
+    const row = dead || tnow - heroHurtT < HERO_HURT_MS ? 3 : tnow - heroStepT < HERO_STEP_MS ? (heroStepAlt ? 1 : 2) : 0; // 痛っ（倒れたときも）＞歩いた直後は足を出したコマ＞直立
     const bob = row ? -Math.round(ts / 24) : 0;                         // 一歩ごとに体ごと1ドット弾む
+    if (dead && deathAt) ctx.globalAlpha = Math.max(0.35, 1 - (tnow - deathAt) / DEATH_MS);   // 倒れたら少しずつ薄く
     ctx.drawImage(heroImg, fr * 24, row * 24, 24, 24, Math.round(ox + plx * ts), Math.round(oy + ply * ts) + bob, ts, ts);
+    ctx.globalAlpha = 1;
   } else {                                                              // 読み込み前は今までの丸と@
     ctx.fillStyle = COL.accent;
     ctx.beginPath(); ctx.arc(pcx, pcy, ts * 0.34, 0, Math.PI * 2); ctx.fill();
@@ -247,6 +254,7 @@ function draw() {
   }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
 
+  drawShadowFades(now, ox, oy, ts);                                    // 魔神の影が霧散する（shadow.js）
   drawPfx(); // ドット絵エフェクト（pfx.js）
 
   // ダメージの数字（上に浮かんで消える）
@@ -261,9 +269,11 @@ function draw() {
   ctx.globalAlpha = 1;
   drawHeartAnim(now, ox, oy, ts);
   drawEventTint(cw, ch);                                               // 特殊フロアの色（events.js）
+  if (dead && deathAt) { const k = Math.min(1, (now - deathAt) / DEATH_MS); ctx.fillStyle = `rgba(70,0,10,${(0.5 * k).toFixed(3)})`; ctx.fillRect(0, 0, cw, ch); }   // 倒れたら画面が赤黒く沈む
 
   drawMinimap(cw);
   keepFlameAlive();                                                    // 床の灯火のゆらめき
+  keepShadowAlive();                                                   // 魔神の影のもや（shadow.js）
 }
 
 // ===== 魔女の灯火に触れたとき：炎が頭の上へふわりと昇り、ゆらめいてから、青い火の粉になって旅人を包むように消える =====

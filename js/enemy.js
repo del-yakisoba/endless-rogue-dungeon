@@ -217,7 +217,7 @@ function enemiesAct(done = () => {}) {
 // 敵1体の番。'attack'（隣から殴る。実際の攻撃は enemiesAct が少し遅らせて行う）、'zap'（雷を振った）、それ以外は移動など
 function enemyTurn(e) {
   e.bag = e.bag || []; e.eq = e.eq || {};
-  if (e.boss && !e.awake) return;                                   // ボスはボス部屋に入るまで動かない
+  if (e.boss && !e.awake) { bossWaveCheck(e); return; }             // ボスはボス部屋に入るまで動かない（影の群れの遅れ組は後で起きる）
   if (e.sleep) { sleepTurn(e); return; }                            // 眠っている（モンスターハウス・静寂のフロア。events.js）
   if (e.dormant) { if (cheb(e.x, e.y, player.x, player.y) <= 1 || e.hp < e.maxHp) wakeMimic(e); return; } // 木に化けている（木の精）
   if (enemyStatusTurn(e) || !enemies.includes(e)) return;           // 状態異常：毒・足止め・時間停止・鈍足の休み（status.js）
@@ -226,6 +226,8 @@ function enemyTurn(e) {
   if (e.slow && (e.rest = !e.rest)) return;                        // 鈍足：1ターンおきに休む
   if (e.eq.pendant && turn % REGEN_TURNS === 0 && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + 1 + eAcc(e, 'pendant')); eWear(e, 'pendant'); }
   if (enemyHeal(e)) return;
+  const bb = bossBigTurn(e); if (bb) return bb;                      // 魔神の大技・隙・変身（bossmoves.js）
+  const br = bossMove(e); if (br) return br;                         // 魔神の魔法と技（bossmoves.js）
   const tr = enemyTech(e); if (tr) return tr;                       // 敵の技（etech.js）
   if (e.shoot) { const r = archerTurn(e); if (r === 'zap') return r; if (r) { enemyPickUp(e); return; } } // ゴブリン弓兵：矢・下がる（etech.js）
   if (e.phase && inWall(e) && cheb(e.x, e.y, player.x, player.y) === 1) { leaveWall(e); return; }   // 壁の中から旅人の隣へ出てくる

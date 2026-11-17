@@ -38,7 +38,7 @@ function generate(withTerrain = true) {
 }
 
 // ===== ボス階：下のスタート部屋 → 上へ伸びる通路 → 扉 → 上の広いボス部屋 =====
-const BOSS_LAYOUT = 2;                                         // ボス階の形を変えたら上げる（中断セーブの互換用）
+const BOSS_LAYOUT = 3;                                         // ボス階の形を変えたら上げる（中断セーブの互換用）
 const BOSS_ROOM = 1, BOSS_DOOR = { x: 24, y: 18 };
 function generateBoss() {
   map = Array.from({ length: H }, () => new Uint8Array(W));

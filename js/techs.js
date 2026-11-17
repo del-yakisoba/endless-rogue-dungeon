@@ -40,6 +40,7 @@ function techHit(e, mult, magic, label, aoe = false, defMul = 1) {
   let base = effAtk() * mult;
   let d = calcDamage(base, magic ? 0 : Math.round(eDefVsPlayer(e) * defMul));
   if (aoe) d = aoeScale(e, d);                                                    // 範囲攻撃に強い敵（events.js）
+  d = Math.round(d * staggerMul(e));                                              // 魔神の隙（bossmoves.js）
   e.hp -= d; popup(e.x, e.y, d, aoe ? aoeCol(e, magic ? COL.heal : COL.accent) : magic ? COL.heal : COL.accent);
   if (e.hp <= 0) killEnemy(e, `${label}！ ${e.name}に${d}のダメージ。`);
   else addLog(`${label}！ ${e.name}に${d}のダメージ。`);
