@@ -152,8 +152,8 @@ function drawShadowFades(now, ox, oy, ts) {
 
 // 影が見えている間・霧散している間は描き続ける（もやを揺らすため）
 function keepShadowAlive() {
-  if (shadowT) return;
+  if (shadowT || paused || !document.getElementById('title').hidden) return;   // メニューやタイトルを開いている間は止める
   const live = shadowFades.length || enemies.some(e => e.shadow && vis.has(idx(e.x, e.y)));
   if (!live) return;
-  shadowT = setTimeout(() => { shadowT = 0; if (map) draw(); }, 80);
+  shadowT = setTimeout(() => { shadowT = 0; if (map && !paused) draw(); }, 100);
 }

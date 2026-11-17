@@ -72,7 +72,7 @@ body {
 .floor { color: var(--accent); font-size: 20px; letter-spacing: 0.05em; }
 .stat { color: var(--muted); font-variant-numeric: tabular-nums; }
 .stat b { color: var(--fg); font-weight: normal; }
-#menuBtn { margin-left: 0; padding: 4px 12px; }
+#menuBtn { margin-left: 0; padding: 4px 12px; min-width: 48px; min-height: 40px; }   /* 指で押しやすい大きさ */
 button {
   font: inherit; color: var(--fg); background: var(--panel);
   border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px;
