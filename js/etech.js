@@ -16,10 +16,12 @@ const ENEMY_TECHS = {
   frog:   { name: '毒の舌',   g: 'st', cost: 3, range: 2, mult: 0.9, rate: 0.35, sfx: 'burn', sts: 'poison', p: 0.45 },
   leech:  { name: '吸血',     g: 'st', cost: 3, range: 1, mult: 1.0, rate: 0.3, sfx: 'burn', sts: 'slow', p: 0.3, drain: 1 }, // 与えたダメージをすべて吸う
   ghost:  { name: '呪いの声', g: 'mp', cost: 3, range: 2, mult: 0.7, rate: 0.35, sfx: 'bolt', sts: 'conf', p: 0.4 },
+  raiju:  { name: '雷の牙',   g: 'st', cost: 3, range: 1, mult: 1.1, rate: 0.3, sfx: 'zap', sts: 'stun', p: 0.3 },   // 痺れて足止め
+  raicho: { name: '放電',     g: 'mp', cost: 4, range: 2, mult: 0.8, rate: 0.3, sfx: 'zap', sts: 'stun', p: 0.25 },
 };
 const DEEP_TECH_RATE = 0.15;   // 状態異常が出る階（B26F〜）では、技を使う確率がこれだけ上がる
 // 敵が生まれたときのST・MP（深い階ほど多い。ボスは3倍）
-const ENEMY_GAUGE = { slime: 6, bat: 6, goblin: 6, skel: 8, golem: 10, wolf: 6, treant: 8, archer: 8, frog: 6, leech: 6, ghost: 8 };
+const ENEMY_GAUGE = { slime: 6, bat: 6, goblin: 6, skel: 8, golem: 10, wolf: 6, treant: 8, archer: 8, frog: 6, leech: 6, ghost: 8, raiju: 6, raicho: 8 };
 function giveEnemyGauge(e) {
   const t = ENEMY_TECHS[e.id]; if (!t) return e;
   const n = Math.round((ENEMY_GAUGE[e.id] || 6) * (1 + 0.05 * (floor - 1)) * (e.boss && !e.small ? 3 : 1));
@@ -89,8 +91,8 @@ function archerTurn(e) {
     return 'moved';
   }
   if (dist < 2 || !lineToPlayer(e, e.shoot)) return null;
-  sfx('blade');
-  enemyRangedHit(e, '矢', 1.0);
+  sfx(e.shotSfx || 'blade');
+  enemyRangedHit(e, e.shotName || '矢', 1.0);
   interrupt = true;
   return 'zap';
 }

@@ -64,6 +64,7 @@ const DUO_PAIRS = [
   ['skel', 'ghost'],       // 剣と、混乱の声
   ['golem', 'bat'],        // 石の眼と、超音波
   ['leech', 'turtle'],     // 吸う敵と、硬い敵
+  ['raiju', 'raicho'],     // 地を駆ける雷と、空から撃つ雷
 ];
 const DUO_HP = 0.62, DUO_ATK = 0.9;
 function setupDuo(br) {
