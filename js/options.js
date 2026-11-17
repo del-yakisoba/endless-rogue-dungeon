@@ -26,15 +26,15 @@ document.getElementById('speedBtn').addEventListener('click', () => {
 });
 applyGameSpeed();
 
-// ===== 画面の暗さ：地面（タイル・階段・罠）に灰色のフィルターをかけて少し暗くする =====
-// 旅人・敵・アイテム・UI・ミニマップにはかけない（キャラが地面から浮きすぎないように）
+// ===== 画面の暗さ：フィールド（地面・旅人・敵・アイテム）に灰色のフィルターをかけて少し暗くする =====
+// エフェクト・ダメージ数字・UI・ミニマップにはかけない
 const DIM_LEVELS = [
   { name: 'なし', a: 0 },
   { name: 'すこし', a: 0.14 },
   { name: 'ふつう', a: 0.24 },
   { name: 'くらい', a: 0.34 },
 ];
-const DIM_COLOR = '38,38,46';      // ほんのり青みのある灰色
+const DIM_COLOR = '18,18,26';      // ほんのり青みのある暗い灰色（背景の黒が浮かない濃さ）
 const DIM_KEY = 'erd.dim';
 let dimLevel = 1;
 try { const v = parseInt(localStorage.getItem(DIM_KEY), 10); if (v >= 0 && v < DIM_LEVELS.length) dimLevel = v; } catch (_) {}

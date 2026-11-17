@@ -144,7 +144,6 @@ function draw() {
 
   drawRescueMark(ox, oy, ts);                                          // 救助先（rescue.js）
   drawTraps(ox, oy, ts);                                               // 見つけた罠（events.js）
-  drawDimFilter(cw, ch);                                               // 地面を少し暗く（options.js）
 
   // アイテム（一度見た場所のもの）
   for (const it of items) {
@@ -255,6 +254,7 @@ function draw() {
   }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
 
+  drawDimFilter(cw, ch);                                               // フィールド全体を少し暗く（options.js）
   drawShadowFades(now, ox, oy, ts);                                    // 魔神の影が霧散する（shadow.js）
   drawPfx(); // ドット絵エフェクト（pfx.js）
 
