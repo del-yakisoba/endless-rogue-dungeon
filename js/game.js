@@ -340,7 +340,8 @@ function setupBossFloor() {
   if (kind === 'swarm') setupSwarm(br);                                // 影の群れ（bossgroup.js）
   else if (kind === 'duo') setupDuo(br);                               // 二体の主（bossgroup.js）
   else if (kind === 'hero') setupHero(br);                             // 堕ちた旅人（bossgroup.js）
-  else enemies.push(giveBossGauge(giveEnemyGauge(makeBoss(br.x + Math.floor(br.w / 2), br.y + 3))));   // ボスは部屋の奥（上）で待つ
+  else { const b = giveBossGauge(giveEnemyGauge(makeBoss(br.x + Math.floor(br.w / 2), br.y + 3))); b.phase2 = floor >= 25; enemies.push(b); }   // ボスは部屋の奥（上）で待つ。25F から変身する
+  enemies.forEach(e => { if (e.boss) e.bigLeft = floor <= 10 ? BIG_LIMIT_10F : -1; });   // 10F の大技は2回まで（-1＝何回でも）
   computeVis();
   document.getElementById('descend').hidden = true;
   addLog(`B${floor}F ボスの階。通路の先の扉の向こうに、ボスが待っている。`);

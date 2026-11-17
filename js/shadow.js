@@ -6,6 +6,7 @@
 
 const SHADOW_COL = [16, 8, 22];             // 影の色（RGB）
 const SHADOW_EYE = '#ff3446';               // 赤い目
+const SHADOW_RAGE = 1.15;                   // 変身した魔神の大きさ
 const SHADOW_SMALL = 0.75;                  // 影の群れの1体の大きさ
 const SHADOW_FADE_MS = 1300;                // 霧散にかかる時間
 let shadowFades = [];                       // 霧散中の影 { id, x, y, t0 }
@@ -81,7 +82,7 @@ function hoodShape() {
 function drawShadowEnemy(e, px, py, ts, now) {
   const s = shadowShape(e.id);
   if (!s) return false;
-  const sc = e.small ? SHADOW_SMALL : 1;                 // 影の群れは小さめ
+  const sc = e.small ? SHADOW_SMALL : e.enraged ? SHADOW_RAGE : 1;   // 影の群れは小さめ、変身した魔神は大きめ
   const N = s.size, u = ts / 24 * sc, ox = px + (ts - N * u) / 2, oy = py + ts - (N === 16 ? 2 * ts / 24 : 0) - N * u;   // 16ドットの絵は drawSprite16 と同じ置き方
   const [r, g, b] = SHADOW_COL, t = now / 1000;
   // 足元から立ちのぼるもや（体の後ろ）

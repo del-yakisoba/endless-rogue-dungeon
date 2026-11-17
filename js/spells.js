@@ -76,6 +76,7 @@ function spellHit(e, d, label, o = {}) {
   const em = elemMul(e, o.el || castEl);
   if (em !== 1) d = Math.max(1, Math.round(d * em));
   const tag = em > 1 ? '（弱点！）' : em < 1 ? '（いまひとつ…）' : '';
+  d = Math.round(d * staggerMul(e));                                              // 魔神の隙（bossmoves.js）
   e.hp -= d; popup(e.x, e.y, d, o.col || COL.accent); (o.fx || fxSpell)(e, o.pal);
   if (has('m_cu1')) { e.weak = Math.max(e.weak || 0, R('m_cu1')); if (e.hp > 0) fxWeak(e); }   // 弱体
   if (has('m_cu3b')) { const h = Math.max(1, Math.round(d * 0.05 * R('m_cu3b'))); player.hp = Math.min(player.maxHp, player.hp + h); } // 吸収

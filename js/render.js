@@ -159,6 +159,7 @@ function draw() {
     ctx.globalAlpha = 1;
   }
 
+  drawBigWarn(ox, oy, ts, now);                                        // 魔神の大技の予告（bossmoves.js）
   // 敵（見えているものだけ）
   for (const e of enemies) {
     const [eax, eay] = animPos(e, now);

@@ -22,6 +22,7 @@ function playerAttack(e, extra = false) {
   d = Math.round(d * mult);
   if (player.eq.bracelet) { d += accVal('bracelet'); wear('bracelet'); } // 力のブレスレット
   if (e.eq.belt) { d = Math.max(1, d - eAcc(e, 'belt')); eWear(e, 'belt'); }
+  d = Math.round(d * staggerMul(e));                                              // 魔神の隙（bossmoves.js）
   e.hp -= d; popup(e.x, e.y, d, crit ? COL.accent : COL.fg);
   fxHit(e, e.x - player.x, e.y - player.y, crit);                                 // 命中の火花（pfx.js）
   ARMOR_SLOTS.forEach(k => eWear(e, k));

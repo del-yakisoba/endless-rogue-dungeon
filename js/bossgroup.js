@@ -108,6 +108,7 @@ function setupHero(br) {
   for (const slot of ['weapon', 'body', HERO_ARMOR[pick(0, HERO_ARMOR.length - 1)]]) {
     const t = bestGearType(slot); if (t) e.eq[slot] = makeItem(t.id, pick);
   }
+  e.phase2 = true;                                                         // 堕ちた旅人も変身する
   enemies.push(giveBossGauge(e));
   if (DEBUG) addLog(`（堕ちた旅人：${TECHS[tech].name}・${BOSS_SPELLS[elem].name}・${Object.values(e.eq).map(itemName).join('・')}）`);
 }

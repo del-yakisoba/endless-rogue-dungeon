@@ -117,3 +117,74 @@ function pushPlayer(dx, dy, n, src, label) {
   if (moved) { addLog(label || `${moved}マス押し流された！`); computeVis(); }
   return moved;
 }
+
+// ===== 予告つきの大技・隙・変身 =====
+// 大技：力をためたターンに、次に当たるマスを赤く光らせる（render.js）。魔神の次の番に、そのマスにいれば大ダメージ
+//   範囲は旅人のいた場所（風は魔神のまわり）を元に決まり、どれも1歩動けば避けられる形にしてある
+// 隙：大技を撃った直後、魔神は次の番を休み、その間は受けるダメージが2倍（BIG_STAGGER_MUL）
+// 変身：HPが半分を切ると、もやが膨れ上がる。大技が増え、50F以降は追いかける足も速くなる
+const BIG_MULT = 1.8, BIG_STAGGER_MUL = 2;
+const BIG_CHANCE = 0.2, BIG_CD = 6;                 // ふだん：使う確率・使ったあと何回の番は使わないか
+const BIG_CHANCE_RAGE = 0.32, BIG_CD_RAGE = 4;      // 変身後
+const BIG_LIMIT_10F = 2;                            // 10F のボスは1回の戦いで2回まで
+const ring = (cx, cy, r0, r1) => { const out = []; for (let dy = -r1; dy <= r1; dy++) for (let dx = -r1; dx <= r1; dx++) { const d = Math.max(Math.abs(dx), Math.abs(dy)); if (d >= r0 && d <= r1) out.push([cx + dx, cy + dy]); } return out; };
+const BIG_MOVES = {
+  rock:    { name: '大落石',     tiles: (e, px, py) => { const t = [[px, py]], c = ring(px, py, 1, 2); for (let n = 0; n < 6 && c.length; n++) t.push(c.splice(rnd(0, c.length - 1), 1)[0]); return t; } },
+  ice:     { name: '氷柱の嵐',   tiles: (e, px, py) => [[px, py], ...[1, 2, 3].flatMap(k => [[px + k, py], [px - k, py], [px, py + k], [px, py - k]])] },
+  water:   { name: '大津波',     tiles: e => { const dx = Math.sign(player.x - e.x), dy = Math.sign(player.y - e.y), t = []; for (let k = 1; k <= 10; k++) t.push([e.x + dx * k, e.y + dy * k]); return t; } },
+  wind:    { name: '暴風陣',     tiles: e => ring(e.x, e.y, 2, 3) },
+  fire:    { name: '業火',       tiles: (e, px, py) => [[px, py], [px + 1, py], [px - 1, py], [px, py + 1], [px, py - 1], [px + 2, py], [px - 2, py], [px, py + 2], [px, py - 2]] },
+  thunder: { name: '雷雨',       tiles: (e, px, py) => [[px, py], ...[1, 2, 3].flatMap(k => [[px + k, py + k], [px - k, py - k], [px + k, py - k], [px - k, py + k]])] },
+  wood:    { name: '茨の海',     tiles: (e, px, py) => ring(px, py, 0, 2).filter(([x, y]) => (x - px + y - py) % 2 === 0) },
+};
+const BIG_DEFAULT = BIG_MOVES.fire;
+const bigOf = e => BIG_MOVES[e.elem] || BIG_DEFAULT;
+const staggerMul = e => (e && e.stagger > 0 ? BIG_STAGGER_MUL : 1);   // 隙の間に受けるダメージ（combat.js・techs.js・spells.js）
+
+// 魔神の番の最初に呼ぶ。この番の行動を決めたら値を返す（'zap'＝見せる、'idle'＝何もしない）
+function bossBigTurn(e) {
+  if (!e.shadow || e.small) return null;
+  if (e.phase2 && !e.enraged && e.hp <= e.maxHp / 2) {           // 変身
+    e.enraged = true; if (floor >= 50) e.fast = true;
+    addLog(`<span class="log-warn">${e.name}のもやが膨れ上がった！</span>`); popup(e.x, e.y, '!!', COL.hp); sfx('wave'); interrupt = true;
+  }
+  if (e.stagger > 0) { e.stagger--; if (seenBy(e)) popup(e.x, e.y, '隙', COL.accent); return 'idle'; }
+  if (e.bigCd > 0) e.bigCd--;
+  if (e.charge) {                                                 // ためていた大技を放つ
+    const t = e.charge; e.charge = null;
+    sfx('wave'); popup(e.x, e.y, t.name, COL.hp);
+    if (t.tiles.some(([x, y]) => x === player.x && y === player.y)) {
+      let d = calcDamage(eAtk(e) * BIG_MULT, effDef()); d = reduceDamage(d);
+      popup(player.x, player.y, d, COL.hp); fxHurt(e);
+      addLog(`${e.name}の${t.name}！ ${d}のダメージを受けた。`); hurtPlayer(d);
+    } else addLog(`${e.name}の${t.name}！ うまくかわした。`);
+    e.stagger = 1; e.bigCd = e.enraged ? BIG_CD_RAGE : BIG_CD;
+    addLog(`${e.name}は体勢を崩した！（次の番まで、受けるダメージ${BIG_STAGGER_MUL}倍）`);
+    interrupt = true;
+    return 'zap';
+  }
+  const canBig = seenBy(e) && !(e.bigCd > 0) && e.bigLeft !== 0 && !inWall(e);
+  if (canBig && chance(e.enraged ? BIG_CHANCE_RAGE : BIG_CHANCE)) {   // 力をためる
+    const m = bigOf(e);
+    const tiles = m.tiles(e, player.x, player.y).filter(([x, y]) => inb(x, y) && walkable(x, y) && !(x === e.x && y === e.y));
+    if (!tiles.length) return null;
+    e.charge = { name: m.name, tiles };
+    if (e.bigLeft > 0) e.bigLeft--;
+    addLog(`<span class="log-warn">${e.name}は力をためている……（赤いマスに大技が来る）</span>`); sfx('door'); interrupt = true;
+    return 'zap';
+  }
+  return null;
+}
+// 予告のマスを描く（render.js から）
+function drawBigWarn(ox, oy, ts, now) {
+  const a = 0.42 + 0.14 * Math.sin(now / 120), g = Math.max(1, Math.round(ts / 24));
+  for (const e of enemies) {
+    if (!e.charge) continue;
+    for (const [x, y] of e.charge.tiles) {
+      if (!seen.has(idx(x, y))) continue;
+      const px = ox + x * ts, py = oy + y * ts;
+      ctx.fillStyle = `rgba(255,30,50,${a.toFixed(3)})`; ctx.fillRect(px + g, py + g, ts - g * 2, ts - g * 2);
+      ctx.strokeStyle = 'rgba(255,90,100,0.95)'; ctx.lineWidth = g * 2; ctx.strokeRect(px + g * 2, py + g * 2, ts - g * 4, ts - g * 4);
+    }
+  }
+}
