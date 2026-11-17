@@ -270,7 +270,10 @@ document.getElementById('dbgTraps').addEventListener('click', debugRevealTraps);
 document.getElementById('dbgStay').addEventListener('click', () => { const n = [...STAY_OMENS.map(([t]) => t), STAY_LIMIT].find(t => t > floorTurns); if (n) floorTurns = n - 1; hideOverlay(); addLog(`（滞在 ${floorTurns}ターン）`); });
 document.getElementById('dbgBoss').addEventListener('click', () => debugToFloor(nextBossFloor(floor)));
 document.getElementById('dbgBossDoor').addEventListener('click', () => { hideOverlay(); player.x = BOSS_DOOR.x; player.y = BOSS_DOOR.y + 1; player.dir = [0, -1]; computeVis(); draw(); saveRun(); });
-document.getElementById('dbgLv').addEventListener('click', () => { debugLevelUp(5); showOverlay('menu'); });
+document.getElementById('dbgLv').addEventListener('click', e => {   // メニューは開いたまま（続けて押せる）。上がったことはボタンの文字で分かるように
+  debugLevelUp(5); showOverlay('menu');
+  e.currentTarget.textContent = `レベル+5（いま Lv${player.lv}）`;
+});
 document.getElementById('dbgHeal').addEventListener('click', () => { player.hp = player.maxHp; player.st = player.maxSt; player.mp = player.maxMp; hideOverlay(); draw(); });
 document.getElementById('dbgKill').addEventListener('click', () => { hideOverlay(); enemies.filter(e => e.boss).forEach(b => killEnemy(b)); draw(); saveRun(); });
 document.getElementById('dbgDie').addEventListener('click', () => { hideOverlay(); player.hp = 0; gameOver(); });

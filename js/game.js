@@ -11,7 +11,8 @@ function saveBest() { try { localStorage.setItem(BEST_KEY, String(best)); } catc
 // mode: 'menu'（遊んでいる途中）／'over'（倒れた）／'return'（帰還した）／'choice'（帰還地点で選ぶ）
 let overMode = null, giveUpArmed = false;
 function showOverlay(mode) {
-  paused = true; cancelWalk(); stopRepeat(); closeInv(); closeTechPanel();
+  cancelWalk(); stopRepeat(); closeInv(); closeTechPanel();
+  paused = true;                                                       // closeInv などが paused を戻すので、その後で止める
   overMode = mode; giveUpArmed = false;
   const $ = id => document.getElementById(id);
   const title = { menu: 'メニュー', over: '力尽きた…', return: '帰還した', choice: `B${floor}F 帰還地点`, sos: '救助依頼', rescued: '救助成功！' }[mode];
@@ -36,6 +37,7 @@ function showOverlay(mode) {
   $('gridBtn').hidden = $('speedBtn').hidden = $('sfxBtn').hidden = mode !== 'menu';   // 設定はメニューのときだけ             // 設定（tiles.js・options.js）                              // マス目の濃さ（tiles.js）
   $('giveUp').hidden = mode !== 'menu'; $('giveUp').textContent = 'あきらめてタイトルへ';
   $('dbgBox').hidden = !(DEBUG && mode === 'menu');
+  $('dbgLv').textContent = `レベル+5（いま Lv${player.lv}）`;
   $('dbgKill').hidden = !enemies.some(e => e.boss);
   $('dbgRescue').hidden = !(rescueGoal && !rescueGoal.done);
   $('dbgBossDoor').hidden = !(isReturnFloor(floor) && !bossLocked && enemies.some(e => e.boss));
