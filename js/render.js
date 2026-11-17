@@ -64,7 +64,7 @@ const cv = document.getElementById('cv');
 let ctx = cv.getContext('2d');   // 縁取りした絵を作る間だけ一時的に別のキャンバスへ向ける（outlinedSprite）
 const css = getComputedStyle(document.documentElement);
 const C = k => css.getPropertyValue(k).trim();
-const COL = { floor: C('--floor'), cor: C('--floor-cor'), wall: C('--wall'), edge: C('--wall-edge'), accent: C('--accent'), slime: C('--slime'), bat: C('--e-bat'), goblin: C('--e-goblin'), skel: C('--e-skel'), golem: C('--e-golem'), wolf: C('--e-wolf'), turtle: C('--e-turtle'), treant: C('--e-treant'), archer: C('--e-archer'), frog: C('--e-frog'), leech: C('--e-leech'), ghost: C('--e-ghost'), herb: C('--i-herb'), potion: C('--i-potion'), scroll: C('--i-scroll'), staff: C('--i-staff'), weapon: C('--i-weapon'), shield: C('--i-shield'), leather: C('--i-leather'), iron: C('--i-iron'), steel: C('--i-steel'), mithril: C('--i-mithril'), adaman: C('--i-adaman'), acc: C('--i-acc'), book: C('--i-book'), heal: C('--heal'), aim: C('--aim'), fg: C('--fg'), hp: C('--hp'), warn: C('--warn'), muted: C('--muted') };
+const COL = { floor: C('--floor'), cor: C('--floor-cor'), wall: C('--wall'), edge: C('--wall-edge'), accent: C('--accent'), slime: C('--slime'), bat: C('--e-bat'), goblin: C('--e-goblin'), skel: C('--e-skel'), golem: C('--e-golem'), wolf: C('--e-wolf'), turtle: C('--e-turtle'), treant: C('--e-treant'), archer: C('--e-archer'), frog: C('--e-frog'), leech: C('--e-leech'), ghost: C('--e-ghost'), raiju: C('--e-raiju'), raicho: C('--e-raicho'), herb: C('--i-herb'), potion: C('--i-potion'), scroll: C('--i-scroll'), staff: C('--i-staff'), weapon: C('--i-weapon'), shield: C('--i-shield'), leather: C('--i-leather'), iron: C('--i-iron'), steel: C('--i-steel'), mithril: C('--i-mithril'), adaman: C('--i-adaman'), acc: C('--i-acc'), book: C('--i-book'), heal: C('--heal'), aim: C('--aim'), fg: C('--fg'), hp: C('--hp'), warn: C('--warn'), muted: C('--muted') };
 
 // 主人公の画像（tools/hero_sprite.py で作る）。読み込めたら描き直す
 const heroImg = new Image();
@@ -499,7 +499,7 @@ function drawMinimap(cw) {
   if (seen.has(idx(stairs.x, stairs.y)) || has('c_ex5b')) { ctx.fillStyle = COL.fg; ctx.fillRect(mx + stairs.x * s - s / 2, my + stairs.y * s - s / 2, s * 2, s * 2); } // 近道
   for (const it of items) if (seen.has(idx(it.x, it.y)) || has('c_ex1')) { ctx.fillStyle = COL.heal; ctx.fillRect(mx + it.x * s, my + it.y * s, s, s); } // 地図読み
   const sense = 3 * R('c_ex4');                                                   // 気配察知
-  for (const e of enemies) if (!e.dormant) if (seenBy(e) || (sense && cheb(e.x, e.y, player.x, player.y) <= sense)) { ctx.fillStyle = COL[e.id]; ctx.fillRect(mx + e.x * s, my + e.y * s, s, s); }
+  for (const e of enemies) if (!e.dormant) if (seenBy(e) || (sense && cheb(e.x, e.y, player.x, player.y) <= sense)) { ctx.fillStyle = COL.hp; ctx.fillRect(mx + e.x * s, my + e.y * s, s, s); }   // 敵はどれも同じ赤い点
   drawTrapsMini(mx, my, s);
   drawRescueMini(mx, my, s);
   ctx.fillStyle = COL.accent; ctx.fillRect(mx + player.x * s - s / 2, my + player.y * s - s / 2, s * 2, s * 2);

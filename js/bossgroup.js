@@ -64,6 +64,7 @@ const DUO_PAIRS = [
   ['skel', 'ghost'],       // 剣と、混乱の声
   ['golem', 'bat'],        // 石の眼と、超音波
   ['leech', 'turtle'],     // 吸う敵と、硬い敵
+  ['raiju', 'raicho'],     // 地を駆ける雷と、空から撃つ雷
 ];
 const DUO_HP = 0.62, DUO_ATK = 0.9;
 function setupDuo(br) {
@@ -99,7 +100,7 @@ const HERO_ARMOR = ['shield', 'head', 'legs', 'feet'];                      // �
 function setupHero(br) {
   const r = mulberry32(hashStr(seed + '#' + floor + '#hero'));
   const pick = (a, b) => a + Math.floor(r() * (b - a + 1));
-  const ref = bossStats(bossBaseType(floor));
+  const ref = bossStats(bossRefType(floor));
   const elem = HERO_ELEMS[pick(0, HERO_ELEMS.length - 1)], tech = HERO_TECHS[pick(0, HERO_TECHS.length - 1)];
   const hp = Math.max(1, Math.round(ref.hp * HERO_HP)), atk = Math.max(1, Math.round(ref.atk * HERO_ATK));
   const x = br.x + Math.floor(br.w / 2), y = br.y + 3;

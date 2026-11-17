@@ -21,6 +21,7 @@ const BOSS_TECHS = {
   golem: { name: 'ぶちかまし',   st: 13, kind: 'slam', mult: 0.8 },    // 3マス吹き飛ばす。壁などにぶつかると追加ダメージ
   wolf:  { name: '突進',         st: 13, kind: 'rush', mult: 1.3 },    // 一直線2〜3マス先から踏み込んで攻撃
   frog:  { name: '飛び退き斬り', st: 10, kind: 'leap', mult: 1.0 },    // 攻撃してから1マス下がる
+  raiju: { name: '突進',         st: 13, kind: 'rush', mult: 1.3 },    // 狼と同じ
 };
 const BOSS_TECH_DEFAULT = { name: '強打', st: 10, kind: 'smash', mult: 1.6 };
 const BOSS_USES = 4.5;                        // 魔法・技をそれぞれ何回撃てるだけのMP・STを持たせるか
