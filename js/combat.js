@@ -53,8 +53,9 @@ function killEnemy(e, prefix = '') {
   enemies.splice(enemies.indexOf(e), 1);
   sfx('kill');
   addLog(`${prefix}${e.name}を倒した！`);
-  if (e.shadow) { startShadowFade(e); addLog('魔神の魔力が霧散した……'); }   // 魔神の影（shadow.js）
-  if (e.boss) bossDefeated(e);
+  const lastBoss = e.boss && !enemies.some(x => x.boss);                       // 影の群れ・二体の主は全員倒したら
+  if (e.shadow) { startShadowFade(e); if (!e.small || lastBoss) addLog('魔神の魔力が霧散した……'); }   // 魔神の影（shadow.js）
+  if (lastBoss) bossDefeated(e);
   dropLoot(e);
   if (isSpecial('gold') || chance(KILL_GOLD_RATE)) { const g = (rnd(2, 6) + floor) * (isSpecial('gold') || e.demon ? 2 : 1); player.gold += g; addLog(`${g}ゴールドを手に入れた。`); }   // 黄金のフロア・魔神の力（events.js）
   if (has('w_fur1')) { const h = 3 * R('w_fur1'); player.hp = Math.min(player.maxHp, player.hp + h); popup(player.x, player.y, '+' + h, COL.heal); } // 血の渇き

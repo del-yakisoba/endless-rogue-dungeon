@@ -280,7 +280,7 @@ function respawnTick() {
 // すべてシードと階数だけで決まる（救助で同じボスになるように）
 const BOSS_KIND_NAME = { shadow: '魔神の影', hero: '旅人', swarm: '影の群れ', duo: '二体の主' };
 const BOSS_DEEP_POOL = [['shadow', 45], ['swarm', 25], ['duo', 25], ['hero', 5]];
-const BOSS_BUILT = new Set(['shadow']);                              // 作り終えた型。ほかは当面、魔神の影で代わりに出す
+const BOSS_BUILT = new Set(['shadow', 'swarm', 'duo']);                              // 作り終えた型。ほかは当面、魔神の影で代わりに出す
 const bossRand = f => mulberry32(hashStr(seed + '#' + f + '#boss'));
 const bossKindMemo = new Map();
 function bossKind(f) {
@@ -309,29 +309,37 @@ function bossBaseType(f) {
   }
   return tb ? enemyType(tb.boss) : ENEMY_TYPES.filter(t => t.from <= f).slice(-1)[0];
 }
-function makeBoss(x, y) {
-  const t = bossBaseType(floor);
-  const hp = Math.max(1, Math.round(t.hp * (1 + HP_SCALE * (floor - 1)) * BOSS.hp) - BOSS.hpCut);
-  const atk = Math.round(t.atk * (1 + ATK_SCALE * (floor - 1)) * BOSS.atk);
-  return { ...t, name: demonName(t.id), shadow: true, elem: demonElem(t.id), x, y, hp, maxHp: hp, atk, def: t.def + BOSS.def, hit: BOSS.hit,
+// ボス1体分の強さ（HP＝元の敵×4−50、攻撃×1.3。どちらも階数補正つき）
+function bossStats(t) {
+  return { hp: Math.max(1, Math.round(t.hp * (1 + HP_SCALE * (floor - 1)) * BOSS.hp) - BOSS.hpCut),
+           atk: Math.round(t.atk * (1 + ATK_SCALE * (floor - 1)) * BOSS.atk) };
+}
+// 魔神の影を作る。o.hp・o.atk で強さを、o.name で名前を、o.small で小さな影（影の群れ）にする
+function makeBossFrom(t, x, y, o = {}) {
+  const s = bossStats(t), hp = o.hp || s.hp, atk = o.atk || s.atk;
+  return { ...t, name: o.name || demonName(t.id), shadow: true, small: !!o.small, elem: demonElem(t.id), x, y, hp, maxHp: hp, atk, def: t.def + BOSS.def, hit: BOSS.hit,
            boss: true, awake: false, erratic: false, gear: null, uses: null, eq: {}, bag: [], chase: 0, tx: null, ty: null, maxSt: 0, maxMp: 0 };
 }
+const makeBoss = (x, y) => makeBossFrom(bossBaseType(floor), x, y);
 // ボスの名前：「○○の魔神」。○○は元の敵の耐性の1つ目の属性（ないときはただの「魔神」）
 const DEMON_ELEM_NAME = { fire: '火', thunder: '雷', ice: '氷', water: '水', wind: '風', rock: '岩', wood: '木' };
 const DEMON_ELEM = { golem: 'rock', goblin: 'rock', archer: 'wind' };  // 耐性の1つ目が合わない・耐性がない敵だけ指定
 const demonElem = id => DEMON_ELEM[id] || (ENEMY_ELEM[id] || {}).resist?.[0] || null;
 const demonName = id => { const el = demonElem(id); return el ? `${DEMON_ELEM_NAME[el]}の魔神` : '魔神'; };
+const shadowName = id => { const el = demonElem(id); return el ? `${DEMON_ELEM_NAME[el]}の影` : '影'; };   // 影の群れの1体
 function setupBossFloor() {
   generateBoss();
   bossLocked = false; sfx('fanfare');
   const sr = rooms[0], br = rooms[BOSS_ROOM];
   player.x = sr.x + 3; player.y = sr.y + 3; player.dir = [0, -1];
   stairs = { x: -9, y: -9 };                                  // 階段はボスを倒すと現れる
-  enemies.push(giveBossGauge(giveEnemyGauge(makeBoss(br.x + Math.floor(br.w / 2), br.y + 3))));   // ボスは部屋の奥（上）で待つ
+  const kind = bossKind(floor);
+  if (kind === 'swarm') setupSwarm(br);                                // 影の群れ（bossgroup.js）
+  else if (kind === 'duo') setupDuo(br);                               // 二体の主（bossgroup.js）
+  else enemies.push(giveBossGauge(giveEnemyGauge(makeBoss(br.x + Math.floor(br.w / 2), br.y + 3))));   // ボスは部屋の奥（上）で待つ
   computeVis();
   document.getElementById('descend').hidden = true;
   addLog(`B${floor}F ボスの階。通路の先の扉の向こうに、ボスが待っている。`);
-  const kind = bossKind(floor);
   if (DEBUG) addLog(`（ボスの型：${BOSS_KIND_NAME[kind]}${BOSS_BUILT.has(kind) ? '' : '　※未実装のため魔神の影'}）`);
   rescueFloorNote();
   floorStartSkills();
@@ -343,8 +351,11 @@ function bossRoomCheck() {
   if (!isReturnFloor(floor) || bossLocked) return;
   const boss = enemies.find(e => e.boss);
   if (!boss || roomOf[player.y][player.x] !== BOSS_ROOM) return;
-  bossLocked = true; boss.awake = true; sfx('door');
-  addLog(`扉が閉ざされた！ ${boss.name}が目を覚ました！`); interrupt = true;
+  bossLocked = true; sfx('door');
+  const bs = enemies.filter(e => e.boss);
+  bs.forEach(e => { if (e.waveLate) e.waveAt = turn + SWARM_WAVE_TURNS; else e.awake = true; });   // 波の遅れ組は後で起きる（bossgroup.js）
+  const who = bs.some(e => e.small) ? '影の群れ' : bs.map(e => e.name).join('と');
+  addLog(`扉が閉ざされた！ ${who}が目を覚ました！`); interrupt = true;
 }
 function bossDefeated(e) {
   bossLocked = false;

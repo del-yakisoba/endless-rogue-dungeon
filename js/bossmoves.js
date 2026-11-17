@@ -39,7 +39,7 @@ function giveBossGauge(e) {
 
 // 魔神の番：使えたら 'zap'、使わなければ null（ふだんの動きへ）
 function bossMove(e) {
-  if (!e.shadow || !seenBy(e) || inWall(e)) return null;
+  if (!e.shadow || e.small || !seenBy(e) || inWall(e)) return null;   // 影の群れの小さな影は使わない
   const dist = cheb(e.x, e.y, player.x, player.y);
   const dx = Math.sign(player.x - e.x), dy = Math.sign(player.y - e.y);
   const adjacent = dist === 1 && canStep(e.x, e.y, dx, dy);

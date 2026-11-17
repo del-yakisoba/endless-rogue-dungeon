@@ -6,6 +6,7 @@
 
 const SHADOW_COL = [16, 8, 22];             // 影の色（RGB）
 const SHADOW_EYE = '#ff3446';               // 赤い目
+const SHADOW_SMALL = 0.75;                  // 影の群れの1体の大きさ
 const SHADOW_FADE_MS = 1300;                // 霧散にかかる時間
 let shadowFades = [];                       // 霧散中の影 { id, x, y, t0 }
 let shadowT = 0;
@@ -41,7 +42,8 @@ function shadowShape(id) {
 function drawShadowEnemy(e, px, py, ts, now) {
   const s = shadowShape(e.id);
   if (!s) return false;
-  const u = ts / 24, ox = px + 4 * u, oy = py + 6 * u;   // drawSprite16 と同じ置き方
+  const sc = e.small ? SHADOW_SMALL : 1;                 // 影の群れは小さめ
+  const u = ts / 24 * sc, ox = px + (ts - 16 * u) / 2, oy = py + ts - 2 * ts / 24 - 16 * u;   // 大きさ1のとき drawSprite16 と同じ置き方
   const [r, g, b] = SHADOW_COL, t = now / 1000;
   // 足元から立ちのぼるもや（体の後ろ）
   for (let n = 0; n < 7; n++) {
@@ -84,15 +86,16 @@ function drawShadowEyes(s, ox, oy, u, t, a) {
 
 // 倒したとき：影がほどけて上へ散り、最後に赤い目が消える
 function startShadowFade(e) {
-  shadowFades.push({ id: e.id, x: e.x, y: e.y, t0: performance.now() });
+  shadowFades.push({ id: e.id, x: e.x, y: e.y, small: !!e.small, t0: performance.now() });
   keepShadowAlive();
 }
 function drawShadowFades(now, ox, oy, ts) {
   shadowFades = shadowFades.filter(f => now - f.t0 < SHADOW_FADE_MS);
-  const [r, g, b] = SHADOW_COL, u = ts / 24;
+  const [r, g, b] = SHADOW_COL;
   for (const f of shadowFades) {
     const s = shadowShape(f.id); if (!s) continue;
-    const p = (now - f.t0) / SHADOW_FADE_MS, bx = ox + f.x * ts + 4 * u, by = oy + f.y * ts + 6 * u;
+    const u = ts / 24 * (f.small ? SHADOW_SMALL : 1);
+    const p = (now - f.t0) / SHADOW_FADE_MS, bx = ox + f.x * ts + (ts - 16 * u) / 2, by = oy + f.y * ts + ts - 2 * ts / 24 - 16 * u;
     s.mask.forEach(([x, y], n) => {
       const delay = ((n * 37) % 100) / 100 * 0.45;      // ドットごとにずらしてほどける
       const q = Math.max(0, Math.min(1, (p - delay) / 0.55));

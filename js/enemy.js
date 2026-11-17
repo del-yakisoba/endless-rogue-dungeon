@@ -217,7 +217,7 @@ function enemiesAct(done = () => {}) {
 // 敵1体の番。'attack'（隣から殴る。実際の攻撃は enemiesAct が少し遅らせて行う）、'zap'（雷を振った）、それ以外は移動など
 function enemyTurn(e) {
   e.bag = e.bag || []; e.eq = e.eq || {};
-  if (e.boss && !e.awake) return;                                   // ボスはボス部屋に入るまで動かない
+  if (e.boss && !e.awake) { bossWaveCheck(e); return; }             // ボスはボス部屋に入るまで動かない（影の群れの遅れ組は後で起きる）
   if (e.sleep) { sleepTurn(e); return; }                            // 眠っている（モンスターハウス・静寂のフロア。events.js）
   if (e.dormant) { if (cheb(e.x, e.y, player.x, player.y) <= 1 || e.hp < e.maxHp) wakeMimic(e); return; } // 木に化けている（木の精）
   if (enemyStatusTurn(e) || !enemies.includes(e)) return;           // 状態異常：毒・足止め・時間停止・鈍足の休み（status.js）

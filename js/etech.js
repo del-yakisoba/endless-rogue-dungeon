@@ -22,7 +22,7 @@ const DEEP_TECH_RATE = 0.15;   // 状態異常が出る階（B26F〜）では、
 const ENEMY_GAUGE = { slime: 6, bat: 6, goblin: 6, skel: 8, golem: 10, wolf: 6, treant: 8, archer: 8, frog: 6, leech: 6, ghost: 8 };
 function giveEnemyGauge(e) {
   const t = ENEMY_TECHS[e.id]; if (!t) return e;
-  const n = Math.round((ENEMY_GAUGE[e.id] || 6) * (1 + 0.05 * (floor - 1)) * (e.boss ? 3 : 1));
+  const n = Math.round((ENEMY_GAUGE[e.id] || 6) * (1 + 0.05 * (floor - 1)) * (e.boss && !e.small ? 3 : 1));
   e.maxSt = e.st = t.g === 'st' ? n : 0;
   e.maxMp = e.mp = t.g === 'mp' ? n : 0;
   return e;
