@@ -275,9 +275,42 @@ function respawnTick() {
 }
 
 // ===== ボス階 =====
+// ボスの型：shadow＝魔神の影／hero＝その階に来る想定の旅人（B）／swarm＝影の群れ／duo＝二体の主
+// 10F・25F は魔神の影。50F は魔神の影とBが半々。75F 以降は重みつきで、1つ前のボス階と同じ型は出ない
+// すべてシードと階数だけで決まる（救助で同じボスになるように）
+const BOSS_KIND_NAME = { shadow: '魔神の影', hero: '旅人', swarm: '影の群れ', duo: '二体の主' };
+const BOSS_DEEP_POOL = [['shadow', 45], ['swarm', 25], ['duo', 25], ['hero', 5]];
+const BOSS_BUILT = new Set(['shadow']);                              // 作り終えた型。ほかは当面、魔神の影で代わりに出す
+const bossRand = f => mulberry32(hashStr(seed + '#' + f + '#boss'));
+const bossKindMemo = new Map();
+function bossKind(f) {
+  if (f < 50) return 'shadow';
+  const key = seed + '#' + f; if (bossKindMemo.has(key)) return bossKindMemo.get(key);
+  const r = bossRand(f)();
+  let k;
+  if (f === 50) k = r < 0.5 ? 'shadow' : 'hero';
+  else {
+    const prev = bossKind(f - 25);
+    const pool = BOSS_DEEP_POOL.filter(([id]) => id !== prev), total = pool.reduce((a, [, w]) => a + w, 0);
+    let x = r * total; k = pool[pool.length - 1][0];
+    for (const [id, w] of pool) { if ((x -= w) < 0) { k = id; break; } }
+  }
+  bossKindMemo.set(key, k);
+  return k;
+}
+// 魔神の影の元になる敵：50F までは決まった敵、75F 以降はそのバイオームの敵からシードで選ぶ
+function bossBaseType(f) {
+  const tb = enemyTable(f);
+  if (f >= 75 && tb) {
+    const r = bossRand(f); r();                                      // 1つ目は型の抽選に使っている
+    const pool = tb.pool.filter(([id]) => ENEMY_TECHS[id] || BOSS_TECHS[id]), total = pool.reduce((a, [, w]) => a + w, 0);
+    let x = r() * total;
+    for (const [id, w] of pool) { if ((x -= w) < 0) return enemyType(id); }
+  }
+  return tb ? enemyType(tb.boss) : ENEMY_TYPES.filter(t => t.from <= f).slice(-1)[0];
+}
 function makeBoss(x, y) {
-  const tb = enemyTable(floor);                                      // 森林より先はバイオームごとに決まったボス
-  const t = tb ? enemyType(tb.boss) : ENEMY_TYPES.filter(t => t.from <= floor).slice(-1)[0];
+  const t = bossBaseType(floor);
   const hp = Math.max(1, Math.round(t.hp * (1 + HP_SCALE * (floor - 1)) * BOSS.hp) - BOSS.hpCut);
   const atk = Math.round(t.atk * (1 + ATK_SCALE * (floor - 1)) * BOSS.atk);
   return { ...t, name: demonName(t.id), shadow: true, elem: demonElem(t.id), x, y, hp, maxHp: hp, atk, def: t.def + BOSS.def, hit: BOSS.hit,
@@ -285,7 +318,7 @@ function makeBoss(x, y) {
 }
 // ボスの名前：「○○の魔神」。○○は元の敵の耐性の1つ目の属性（ないときはただの「魔神」）
 const DEMON_ELEM_NAME = { fire: '火', thunder: '雷', ice: '氷', water: '水', wind: '風', rock: '岩', wood: '木' };
-const DEMON_ELEM = { golem: 'rock' };                                // 耐性の1つ目が合わない敵だけ指定（ゴーレムは雷より岩）
+const DEMON_ELEM = { golem: 'rock', goblin: 'rock', archer: 'wind' };  // 耐性の1つ目が合わない・耐性がない敵だけ指定
 const demonElem = id => DEMON_ELEM[id] || (ENEMY_ELEM[id] || {}).resist?.[0] || null;
 const demonName = id => { const el = demonElem(id); return el ? `${DEMON_ELEM_NAME[el]}の魔神` : '魔神'; };
 function setupBossFloor() {
@@ -298,6 +331,8 @@ function setupBossFloor() {
   computeVis();
   document.getElementById('descend').hidden = true;
   addLog(`B${floor}F ボスの階。通路の先の扉の向こうに、ボスが待っている。`);
+  const kind = bossKind(floor);
+  if (DEBUG) addLog(`（ボスの型：${BOSS_KIND_NAME[kind]}${BOSS_BUILT.has(kind) ? '' : '　※未実装のため魔神の影'}）`);
   rescueFloorNote();
   floorStartSkills();
   draw();
