@@ -13,6 +13,7 @@ let overMode = null, giveUpArmed = false;
 function showOverlay(mode) {
   cancelWalk(); stopRepeat(); closeInv(); closeTechPanel();
   paused = true;                                                       // closeInv などが paused を戻すので、その後で止める
+  clearPfx();                                                          // 演出は打ち切る（pfx.js）
   overMode = mode; giveUpArmed = false;
   const $ = id => document.getElementById(id);
   const title = { menu: 'メニュー', over: '力尽きた…', return: '帰還した', choice: `B${floor}F 帰還地点`, sos: '救助依頼', rescued: '救助成功！' }[mode];
