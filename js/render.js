@@ -499,7 +499,7 @@ function drawMinimap(cw) {
   if (seen.has(idx(stairs.x, stairs.y)) || has('c_ex5b')) { ctx.fillStyle = COL.fg; ctx.fillRect(mx + stairs.x * s - s / 2, my + stairs.y * s - s / 2, s * 2, s * 2); } // 近道
   for (const it of items) if (seen.has(idx(it.x, it.y)) || has('c_ex1')) { ctx.fillStyle = COL.heal; ctx.fillRect(mx + it.x * s, my + it.y * s, s, s); } // 地図読み
   const sense = 3 * R('c_ex4');                                                   // 気配察知
-  for (const e of enemies) if (!e.dormant) if (seenBy(e) || (sense && cheb(e.x, e.y, player.x, player.y) <= sense)) { ctx.fillStyle = COL[e.id]; ctx.fillRect(mx + e.x * s, my + e.y * s, s, s); }
+  for (const e of enemies) if (!e.dormant) if (seenBy(e) || (sense && cheb(e.x, e.y, player.x, player.y) <= sense)) { ctx.fillStyle = COL.hp; ctx.fillRect(mx + e.x * s, my + e.y * s, s, s); }   // 敵はどれも同じ赤い点
   drawTrapsMini(mx, my, s);
   drawRescueMini(mx, my, s);
   ctx.fillStyle = COL.accent; ctx.fillRect(mx + player.x * s - s / 2, my + player.y * s - s / 2, s * 2, s * 2);
