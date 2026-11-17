@@ -302,17 +302,30 @@ function bossKind(f) {
   bossKindMemo.set(key, k);
   return k;
 }
-// 10F のボスはシードで3種から選ぶ：岩の魔神（ゴーレム）・水の魔神（スライム）・風の魔神（コウモリ）
-// 強さはどれもゴーレムの魔神を元にそろえる。ゴーレムは2ターンに1回しか動かないので、ほかの2体は攻撃を BOSS10_ATK 倍にして釣り合わせる
-const BOSS10_POOL = ['golem', 'slime', 'bat'];
-const BOSS10_REF = 'golem', BOSS10_ATK = 0.6;
-function boss10Opts(t) {
-  const ref = enemyType(BOSS10_REF), s = bossStats(ref);
-  return { hp: s.hp, atk: Math.max(1, Math.round(s.atk * (t.slow ? 1 : BOSS10_ATK))), def: ref.def + BOSS.def };
+// 10F・25F・50F のボスは、それぞれ3種からシードで選ぶ（50F は堕ちた旅人にならなかったとき）
+//   10F：岩（ゴーレム）・水（スライム）・風（コウモリ）
+//   25F：氷（狼）・風（ゴブリン弓兵）・木（木の精）
+//   50F：水（毒ガエル）・火（沼の亡霊）・岩（鎧亀）
+// 強さ（HP・攻撃・防御）はどれも ref の敵の魔神の影を元にそろえる。
+// ref が2ターンに1回しか動かない（ゴーレム）ときは、毎ターン動く敵の攻撃を BOSS_FIXED_ATK 倍にして釣り合わせる
+const BOSS_FIXED = {
+  10: { ref: 'golem', pool: ['golem', 'slime', 'bat'] },
+  25: { ref: 'wolf',  pool: ['wolf', 'archer', 'treant'] },
+  50: { ref: 'frog',  pool: ['frog', 'ghost', 'turtle'] },
+};
+const BOSS_FIXED_ATK = 0.6;
+const bossRefType = f => BOSS_FIXED[f] ? enemyType(BOSS_FIXED[f].ref) : bossBaseType(f);   // 強さの元（堕ちた旅人も使う。bossgroup.js）
+function bossFixedOpts(t) {
+  const ref = bossRefType(floor), s = bossStats(ref);
+  return { hp: s.hp, atk: Math.max(1, Math.round(s.atk * (ref.slow && !t.slow ? BOSS_FIXED_ATK : 1))), def: ref.def + BOSS.def };
 }
-// 魔神の影の元になる敵：10F は3種からシードで、25F・50F は決まった敵、75F 以降はそのバイオームの敵からシードで選ぶ
+// 魔神の影の元になる敵：10F・25F・50F は3種からシードで、75F 以降はそのバイオームの敵からシードで選ぶ
 function bossBaseType(f) {
-  if (f === 10) return enemyType(BOSS10_POOL[Math.floor(bossRand(f)() * BOSS10_POOL.length)]);
+  if (BOSS_FIXED[f]) {
+    const r = bossRand(f); if (f >= 50) r();                         // 50F は1つ目を型の抽選（魔神の影か堕ちた旅人か）に使っている
+    const pool = BOSS_FIXED[f].pool;
+    return enemyType(pool[Math.floor(r() * pool.length)]);
+  }
   const tb = enemyTable(f);
   if (f >= 75 && tb) {
     const r = bossRand(f); r();                                      // 1つ目は型の抽選に使っている
@@ -333,12 +346,12 @@ function makeBossFrom(t, x, y, o = {}) {
   return { ...t, name: o.name || demonName(t.id), shadow: true, small: !!o.small, elem: demonElem(t.id), x, y, hp, maxHp: hp, atk, def, hit: BOSS.hit,
            boss: true, awake: false, erratic: false, gear: null, uses: null, eq: {}, bag: [], chase: 0, tx: null, ty: null, maxSt: 0, maxMp: 0 };
 }
-const makeBoss = (x, y) => { const t = bossBaseType(floor); return makeBossFrom(t, x, y, floor === 10 ? boss10Opts(t) : {}); };
-// ボスの名前：「○○の魔神」。○○は元の敵の耐性の1つ目の属性（ないときはただの「魔神」）
+const makeBoss = (x, y) => { const t = bossBaseType(floor); return makeBossFrom(t, x, y, BOSS_FIXED[floor] ? bossFixedOpts(t) : {}); };
+// ボスの名前：「○○の魔神の影」。○○は元の敵の耐性の1つ目の属性（ないときはただの「魔神の影」）
 const DEMON_ELEM_NAME = { fire: '火', thunder: '雷', ice: '氷', water: '水', wind: '風', rock: '岩', wood: '木' };
-const DEMON_ELEM = { golem: 'rock', goblin: 'rock', archer: 'wind' };  // 耐性の1つ目が合わない・耐性がない敵だけ指定
+const DEMON_ELEM = { golem: 'rock', goblin: 'rock', archer: 'wind', treant: 'wood', ghost: 'fire' };  // 耐性の1つ目が合わない・耐性がない敵だけ指定（沼の亡霊は鬼火のイメージで火）
 const demonElem = id => DEMON_ELEM[id] || (ENEMY_ELEM[id] || {}).resist?.[0] || null;
-const demonName = id => { const el = demonElem(id); return el ? `${DEMON_ELEM_NAME[el]}の魔神` : '魔神'; };
+const demonName = id => { const el = demonElem(id); return el ? `${DEMON_ELEM_NAME[el]}の魔神の影` : '魔神の影'; };
 const shadowName = id => { const el = demonElem(id); return el ? `${DEMON_ELEM_NAME[el]}の影` : '影'; };   // 影の群れの1体
 function setupBossFloor() {
   generateBoss();
