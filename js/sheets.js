@@ -211,13 +211,23 @@ function gameOver() {
   addLog(`B${floor}F で力尽きた…`);
   document.getElementById('descend').hidden = true;
   setDeathLog(last);
-  // すぐに結果を出さず、倒れるところを少し見せる（何にやられたか分かるように）
-  deathAt = performance.now(); moveAnimUntil = Math.max(moveAnimUntil, deathAt + DEATH_MS + 50);
+  // すぐに結果を出さない。①とどめの一撃の動き（踏み込み・エフェクト・ダメージの数字）を最後まで見せてから、
+  // ②倒れる（薄くなって画面が沈む）ところを見せ、③結果の画面を出す
+  const now = performance.now();
+  let hold = Math.max(DEATH_HOLD_MIN, moveAnimUntil - now + 250);              // 動いている途中ならその終わりまで
+  if (pfxList.length) hold = Math.max(hold, DEATH_HOLD_FX);                      // エフェクトが出ていれば消えるまで
+  hold = Math.min(hold, DEATH_HOLD_MAX);
+  deathAt = 0; moveAnimUntil = Math.max(moveAnimUntil, now + hold + DEATH_MS + 50);
   if (!fxRaf) fxRaf = requestAnimationFrame(fxLoop);
-  setTimeout(() => { if (dead) { showOverlay('over'); draw(); } }, DEATH_MS);
+  setTimeout(() => {
+    if (!dead) return;
+    deathAt = performance.now();
+    setTimeout(() => { if (dead) { showOverlay('over'); draw(); } }, DEATH_MS);
+  }, hold);
   draw();
 }
-const DEATH_MS = 1500;
+const DEATH_MS = 1500;                                       // 倒れていく時間
+const DEATH_HOLD_MIN = 700, DEATH_HOLD_FX = 1000, DEATH_HOLD_MAX = 2000;   // とどめの一撃を見せる時間
 let deathAt = 0;
 // 結果の画面に「最期の記録」を出す。いちばん最後にダメージを受けた行を死因として強調する
 const DEATH_CAUSE = /ダメージ|砂嵐|毒|火傷|燃え|爆発|叩きつけ/;
