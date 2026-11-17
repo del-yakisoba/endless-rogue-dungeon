@@ -256,6 +256,8 @@ function draw() {
 
   drawShadowFades(now, ox, oy, ts);                                    // 魔神の影が霧散する（shadow.js）
   drawPfx(); // ドット絵エフェクト（pfx.js）
+  drawHeartAnim(now, ox, oy, ts);                                      // 魔女の灯火に触れたときの演出
+  drawDimFilter(cw, ch);                                               // フィールドとエフェクトを少し暗く（options.js）
 
   // ダメージの数字（上に浮かんで消える）
   // （now は draw の先頭で取得済み）
@@ -267,7 +269,6 @@ function draw() {
     ctx.fillStyle = f.color; ctx.fillText(f.text, ox + (f.x + 0.5) * ts, oy + (f.y + 0.1 - p * 0.4) * ts);
   }
   ctx.globalAlpha = 1;
-  drawHeartAnim(now, ox, oy, ts);
   drawEventTint(cw, ch);                                               // 特殊フロアの色（events.js）
   if (dead && deathAt) { const k = Math.min(1, (now - deathAt) / DEATH_MS); ctx.fillStyle = `rgba(70,0,10,${(0.5 * k).toFixed(3)})`; ctx.fillRect(0, 0, cw, ch); }   // 倒れたら画面が赤黒く沈む
 

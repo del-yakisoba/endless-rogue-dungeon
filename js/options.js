@@ -25,3 +25,27 @@ document.getElementById('speedBtn').addEventListener('click', () => {
   applyGameSpeed();
 });
 applyGameSpeed();
+
+// ===== 画面の暗さ：フィールド（地面・旅人・敵・アイテム・エフェクト）に灰色のフィルターをかけて少し暗くする =====
+// ダメージの数字・UI・ミニマップにはかけない
+const DIM_LEVELS = [
+  { name: 'なし', a: 0 },
+  { name: 'すこし', a: 0.14 },
+  { name: 'ふつう', a: 0.24 },
+  { name: 'くらい', a: 0.34 },
+];
+const DIM_COLOR = '18,18,26';      // ほんのり青みのある暗い灰色（背景の黒が浮かない濃さ）
+const DIM_KEY = 'erd.dim';
+let dimLevel = 1;
+try { const v = parseInt(localStorage.getItem(DIM_KEY), 10); if (v >= 0 && v < DIM_LEVELS.length) dimLevel = v; } catch (_) {}
+function drawDimFilter(cw, ch) {
+  const a = DIM_LEVELS[dimLevel].a; if (!a) return;
+  ctx.fillStyle = `rgba(${DIM_COLOR},${a})`; ctx.fillRect(0, 0, cw, ch);
+}
+function renderDimBtn() { document.getElementById('dimBtn').textContent = `画面の暗さ：${DIM_LEVELS[dimLevel].name}`; }
+document.getElementById('dimBtn').addEventListener('click', () => {
+  dimLevel = (dimLevel + 1) % DIM_LEVELS.length;
+  try { localStorage.setItem(DIM_KEY, String(dimLevel)); } catch (_) {}
+  renderDimBtn(); draw();
+});
+renderDimBtn();
