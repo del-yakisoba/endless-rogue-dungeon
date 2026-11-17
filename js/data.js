@@ -312,8 +312,15 @@ const ITEM_TYPES = [
   { id: 'herb',    icon: 'herb',   name: '薬草',         w: 30, desc: 'HPを25回復する。HPが満タンなら最大HPが1上がる。' },
   { id: 'potion',  icon: 'potion', name: '回復の薬',     w: 10, desc: 'HPを全回復し、最大HPが2上がる。状態異常も治る。' },
   { id: 'cure',    icon: 'herb', col: 'acc', name: '万能草', w: 10, from: 20, desc: '状態異常をすべて治す。状態異常がなければ、HPを10回復する。' },
-  { id: 'blast',   icon: 'scroll', name: '爆発の巻物',   w: 12, desc: '見えている敵すべてに、30のダメージを与える。' },
-  { id: 'warp',    icon: 'scroll', name: 'ワープの巻物', w: 12, desc: 'このフロアのどこかへ瞬間移動する。' },
+  { id: 'blast',   icon: 'scroll', name: '爆発の巻物',   w: 9, desc: '見えている敵すべてに、30のダメージを与える。' },
+  { id: 'warp',    icon: 'scroll', name: 'ワープの巻物', w: 9, desc: 'このフロアのどこかへ瞬間移動する。' },
+  { id: 'sleepscroll', icon: 'scroll', name: '眠りの巻物', w: 7, desc: '見えている敵すべてを、1〜2ターン動けなくする（ボスは半分の確率）。' },
+  { id: 'confscroll',  icon: 'scroll', name: '混乱の巻物', w: 6, desc: '見えている敵すべてを、3〜5ターン混乱させる。混乱した敵はでたらめに動き、ほかの敵も攻撃する。' },
+  { id: 'mapscroll',   icon: 'scroll', name: '地図の巻物', w: 7, desc: 'このフロアの地形・階段・アイテムがすべて分かる。' },
+  { id: 'repair',      icon: 'scroll', name: '修理の巻物', w: 4, from: 3, desc: '装備しているすべての部位の耐久を、最大耐久の3割回復する。' },
+  { id: 'enhance',     icon: 'scroll', name: '強化の巻物', w: 2, from: 3, desc: '装備している武器の補正を+1する（武器がなければ、装備している防具のどれか）。' },
+  { id: 'sanctuary',   icon: 'scroll', name: '聖域の巻物', w: 3, from: 5, desc: '足元に8ターン続く結界を張る。そのマスにいる間、敵は攻撃してこない（ボスはときどき破ってくる）。' },
+  { id: 'gather',      icon: 'scroll', name: '引き寄せの巻物', w: 2, from: 5, desc: 'このフロアに落ちているアイテムを、すべて足元のまわりに集める。' },
   { id: 'trapscroll', icon: 'scroll', name: '罠探しの巻物', w: 12, from: 51, desc: 'このフロアの罠がすべて見えるようになる。' },
   { id: 'ether',   icon: 'potion', col: 'heal', name: '気力の水',   w: 12, desc: 'スタミナと魔力をそれぞれ30回復する。' },
   { id: 'elixir',  icon: 'potion', col: 'heal', name: '気力の秘薬', w: 4, from: 3, desc: 'スタミナと魔力を全回復し、最大値がそれぞれ6上がる。' },
@@ -396,8 +403,8 @@ EQUIP_TYPES.forEach(t => {
 // 補正値：-1〜+1。6階ごとに上限が1上がる（最大+3）
 const bonusRange = f => [-1, 1 + Math.min(2, Math.floor(f / 6))];
 // その階で落ちている・敵が落とすアイテムの候補（from〜to の階だけ）
-// 技の書は序盤ほど出やすい（B1〜10F：12、B11〜25F：7、それより深い：3）。最初の技を早めに手に入れられるように
-const bookWeight = f => f <= 10 ? 12 : f <= 25 ? 7 : 3;
+// 技の書は序盤ほど出やすい（B1〜10F：14、B11〜25F：8、それより深い：3）。最初の技を早めに手に入れられるように（巻物が増えたぶん少し上げた）
+const bookWeight = f => f <= 10 ? 14 : f <= 25 ? 8 : 3;
 const itemPool = f => ITEM_TYPES.filter(t => (t.from || 1) <= f && (t.to || Infinity) >= f).map(t => t.id === 'book' ? { ...t, w: bookWeight(f) } : t);
 const itemsPerFloor = f => Math.min(7, 5 + Math.floor(f / 6));   // 序盤から5個（B6Fで6個、B12F以降7個）
 const PLAYER_HIT = 0.95;

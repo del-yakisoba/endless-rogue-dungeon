@@ -182,6 +182,7 @@ function useItem(i) {
     traps.forEach(t => { t.shown = true; seen.add(idx(t.x, t.y)); });
     addLog(traps.length ? `罠探しの巻物を読んだ。このフロアの罠が見えるようになった。${n ? `（新しく${n}個）` : ''}` : '罠探しの巻物を読んだ。このフロアに罠はないようだ。'); sfx('warp');
   }
+  else if (SCROLL_IDS.includes(it.id)) consumed = readScroll(it);               // 新しい巻物（scrolls.js）
   if (consumed && it.icon === 'scroll' && chance(0.1 * R('m_mp4'))) { consumed = false; addLog(`巻物の達人！ ${it.name}は消えなかった。`); } // 巻物の達人
   if (consumed) player.inv.splice(i, 1);
 }

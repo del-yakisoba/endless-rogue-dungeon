@@ -221,6 +221,7 @@ function enemyTurn(e) {
   if (e.sleep) { sleepTurn(e); return; }                            // 眠っている（モンスターハウス・静寂のフロア。events.js）
   if (e.dormant) { if (cheb(e.x, e.y, player.x, player.y) <= 1 || e.hp < e.maxHp) wakeMimic(e); return; } // 木に化けている（木の精）
   if (enemyStatusTurn(e) || !enemies.includes(e)) return;           // 状態異常：毒・足止め・時間停止・鈍足の休み（status.js）
+  if (sanctTurn(e)) return;                                         // 聖域の結界（scrolls.js）
   if (hasSts(e, 'fear')) { fleeStep(e); return; }                   // 恐怖：逃げる
   if (hasSts(e, 'conf')) return confusedStep(e);                    // 混乱：でたらめに動く
   if (e.slow && (e.rest = !e.rest)) return;                        // 鈍足：1ターンおきに休む

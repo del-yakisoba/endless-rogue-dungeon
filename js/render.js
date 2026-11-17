@@ -144,6 +144,7 @@ function draw() {
 
   drawRescueMark(ox, oy, ts);                                          // 救助先（rescue.js）
   drawTraps(ox, oy, ts);                                               // 見つけた罠（events.js）
+  drawSanctuary(ox, oy, ts);                                           // 聖域の結界（scrolls.js）
 
   // アイテム（一度見た場所のもの）
   for (const it of items) {
