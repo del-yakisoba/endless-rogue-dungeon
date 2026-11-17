@@ -21,29 +21,36 @@ document.querySelectorAll('#pad button').forEach(b => {
 
 // ===== 入力：攻撃ボタン（フリック入力式） =====
 // タップ＝向いている方向に攻撃 / 少し長押し＝周囲8マスを表示 / 指をずらして離す＝その方向に攻撃
-let aimDir = null, atkStart = null, atkHoldT = null, atkMoved = false;
+// 一度ずらしたあと、ボタンの中心あたりに指を戻して離す＝キャンセル（ターンは進まない）
+let aimDir = null, atkStart = null, atkHoldT = null, atkMoved = false, atkCancel = false;
 const atkBtn = document.getElementById('atk');
 const FLICK_PX = 18, HOLD_MS = 220;
-function endAim() { clearTimeout(atkHoldT); atkStart = null; aimDir = pendingAim ? player.dir : null; atkMoved = false; atkBtn.classList.remove('aiming'); draw(); }
+function endAim() { clearTimeout(atkHoldT); atkStart = null; aimDir = pendingAim ? player.dir : null; atkMoved = false; atkCancel = false; atkBtn.classList.remove('aiming'); draw(); }
+// フリックのキャンセル：中心に戻したら狙いの表示を消し、離したら「やめた」と出す
+function flickCanceled() { popup(player.x, player.y, 'やめた', COL.muted); draw(); }
 atkBtn.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (dead) return;
   stopRepeat(); cancelWalk();
   try { atkBtn.setPointerCapture(e.pointerId); } catch (_) {}
-  atkStart = { x: e.clientX, y: e.clientY }; atkMoved = false;
+  atkStart = { x: e.clientX, y: e.clientY }; atkMoved = false; atkCancel = false;
   atkHoldT = setTimeout(() => { aimDir = player.dir; atkBtn.classList.add('aiming'); draw(); }, HOLD_MS);
 });
 atkBtn.addEventListener('pointermove', e => {
   if (!atkStart) return;
   const vx = e.clientX - atkStart.x, vy = e.clientY - atkStart.y;
-  if (Math.hypot(vx, vy) < FLICK_PX) return;
+  if (Math.hypot(vx, vy) < FLICK_PX) {
+    if (atkMoved && !atkCancel) { atkCancel = true; aimDir = null; atkBtn.classList.remove('aiming'); draw(); }   // 中心に戻した：キャンセルの構え
+    return;
+  }
   clearTimeout(atkHoldT);
-  atkMoved = true; aimDir = dirFromVec(vx, vy); atkBtn.classList.add('aiming'); draw();
+  atkMoved = true; atkCancel = false; aimDir = dirFromVec(vx, vy); atkBtn.classList.add('aiming'); draw();
 });
 atkBtn.addEventListener('pointerup', () => {
   if (!atkStart) return;
   const dir = atkMoved ? aimDir : player.dir; // 指を動かさずに離したら向いている方向
   const aiming = !!pendingAim;
+  if (atkCancel) { endAim(); flickCanceled(); return; }                    // 中心に戻して離した：キャンセル
   endAim();
   if (aiming) resolveAim(dir[0], dir[1]); else attack(dir[0], dir[1]);
 });
@@ -53,6 +60,7 @@ atkBtn.addEventListener('contextmenu', e => e.preventDefault());
 // ===== 入力：技ボタン（ワンタップで技を出す。攻撃ボタンと同じフリック入力式） =====
 // タップ＝向いている方向に出す / 少し長押し＝効果範囲を表示 / 指をずらして離す＝その方向に出す
 // 方向のない技（回転斬り・衝撃波）はタップで即発動
+// 一度ずらしたあと、ボタンの中心あたりに指を戻して離す＝キャンセル（攻撃ボタンと同じ）
 let techBarSig = '', tbHold = null;
 // 技ボタンの列：技と魔法で共通の4枠（覚えた技 → 覚えた魔法の順。空きは点線）
 function renderTechBar() {
@@ -88,20 +96,24 @@ techBarEl.addEventListener('pointerdown', e => {
   if (pendingAim) finishAim();                                       // アイテムの方向選択中なら取り消す
   const id = b.dataset.tb;
   try { techBarEl.setPointerCapture(e.pointerId); } catch (_) {}
-  tbHold = { id, x: e.clientX, y: e.clientY, moved: false, t: null };
+  tbHold = { id, x: e.clientX, y: e.clientY, moved: false, cancel: false, t: null };
   if (TECHS[id].aim) tbHold.t = setTimeout(() => { if (!tbHold) return; pendingAim = { kind: 'tech', id }; aimDir = player.dir; draw(); }, HOLD_MS);
   draw();
 });
 techBarEl.addEventListener('pointermove', e => {
   if (!tbHold || !TECHS[tbHold.id].aim) return;
   const vx = e.clientX - tbHold.x, vy = e.clientY - tbHold.y;
-  if (Math.hypot(vx, vy) < FLICK_PX) return;
+  if (Math.hypot(vx, vy) < FLICK_PX) {
+    if (tbHold.moved && !tbHold.cancel) { tbHold.cancel = true; aimDir = null; draw(); }   // 中心に戻した：キャンセルの構え
+    return;
+  }
   clearTimeout(tbHold.t);
-  tbHold.moved = true; pendingAim = { kind: 'tech', id: tbHold.id }; aimDir = dirFromVec(vx, vy); draw();
+  tbHold.moved = true; tbHold.cancel = false; pendingAim = { kind: 'tech', id: tbHold.id }; aimDir = dirFromVec(vx, vy); draw();
 });
 techBarEl.addEventListener('pointerup', () => {
   if (!tbHold) return;
   const id = tbHold.id, dir = tbHold.moved ? aimDir : player.dir;
+  if (tbHold.cancel) { tbEnd(); flickCanceled(); return; }                 // 中心に戻して離した：キャンセル
   tbEnd();
   player.dir = dir;
   useTech(id, dir);
