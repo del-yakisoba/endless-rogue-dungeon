@@ -42,21 +42,36 @@ const ICE_SHARD = (() => {
   return out;
 })();
 const ICE_N = 3, ICE_GAP = 90, ICE_MS_PER_TILE = 80;
-// (sx, sy)→(ex, ey) へ3本。hits＝当たる敵（貫通なら複数）。着いたら砕ける
+const ICE_APPEAR = 140, ICE_HOVER = 200;                                  // 旅人のまわりに現れるまで・とどまる時間（ms）
+// 1本の氷を (x, y) に描く（ang の向き、a＝濃さ）
+function drawShard(x, y, ang, a = 1) {
+  const c = Math.cos(ang), s = Math.sin(ang);
+  for (const [px, py, col] of ICE_SHARD) cdot(x, y, px * c - py * s, px * s + py * c, col, a);
+}
+// (sx, sy)＝旅人 →(ex, ey) へ3本。まず旅人のまわり（左・上・右）に現れて一瞬とどまり、少しずつずれて飛ぶ。着いたら砕ける
 function fxIceShards(sx, sy, ex, ey, hits) {
   const ang = Math.atan2(ey - sy, ex - sx), c = Math.cos(ang), s = Math.sin(ang);
-  const dist = Math.max(0.6, Math.hypot(ex - sx, ey - sy)), ms = ICE_MS_PER_TILE * dist;
+  const spots = [[-s * 0.5, c * 0.5], [-c * 0.55, -s * 0.55 - 0.1], [s * 0.5, -c * 0.5]];   // 進む向きの左・背中側・右（三角に並ぶ）
   for (let k = 0; k < ICE_N; k++) {
-    const off = [0, -0.22, 0.22][k];                                          // 横にずらす（真ん中・左・右）
-    addCfx({ delay: k * ICE_GAP, dur: ms, draw(p) {
+    const ox = sx + spots[k][0], oy = sy + spots[k][1];
+    const wait = ICE_APPEAR + ICE_HOVER + k * ICE_GAP;
+    // 現れて、とどまる（ふわっと上下に揺れる）
+    addCfx({ delay: k * 40, dur: wait - k * 40, draw(p, t) {
+      const a = Math.min(1, t / ICE_APPEAR), bob = Math.sin(t / 70) * 0.6;
+      drawShard(ox, oy, ang, a);
+      if (t < ICE_APPEAR + 60) for (const [gx, gy] of [[-4, -4], [5, -2], [-2, 5]]) cdot(ox, oy, gx * (1.6 - a), gy * (1.6 - a) + bob, '#ffffff', 1 - a * 0.6);   // 現れるときのきらめき
+    } });
+    // 飛ぶ
+    const dist = Math.max(0.6, Math.hypot(ex - ox, ey - oy)), ms = ICE_MS_PER_TILE * dist;
+    addCfx({ delay: wait, dur: ms, draw(p) {
       const q = 1 - (1 - p) * (1 - p) * 0.3;                             // ほんの少し加速して見える
-      const side = off * (1 - p * 0.7);                                  // 着くころには寄っていく
-      const x = sx + (ex - sx) * q - s * side, y = sy + (ey - sy) * q + c * side;
-      for (const [px, py, col] of ICE_SHARD) cdot(x, y, px * c - py * s, px * s + py * c, col);
+      const x = ox + (ex - ox) * q, y = oy + (ey - oy) * q;
+      drawShard(x, y, ang);
       for (let n = 1; n <= 4; n++) cdot(x, y, -(8 + n * 3) * c, -(8 + n * 3) * s, '#c8f0ff', 0.6 - n * 0.12);   // 冷気の尾
     }, end() { fxIceBreak(ex, ey, ang); } });
   }
-  hits.slice(1).forEach((e, k) => addCfx({ delay: ICE_N * ICE_GAP + k * 40, dur: 10, draw() {}, end() { fxIceBreak(e.x + 0.5, e.y + 0.5, ang); } }));   // 貫通の2体目以降も砕ける
+  const last = ICE_APPEAR + ICE_HOVER + ICE_N * ICE_GAP + ICE_MS_PER_TILE * Math.hypot(ex - sx, ey - sy);
+  hits.slice(1).forEach((e, k) => addCfx({ delay: last + k * 40, dur: 10, draw() {}, end() { fxIceBreak(e.x + 0.5, e.y + 0.5, ang); } }));   // 貫通の2体目以降も砕ける
 }
 // 砕ける：氷の粒が前の方へ散る
 function fxIceBreak(x, y, ang) {
