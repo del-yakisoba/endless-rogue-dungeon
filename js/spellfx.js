@@ -41,7 +41,7 @@ const ICE_SHARD = (() => {
   for (let x = -4; x <= -2; x++) { out.push([x, -3, C.edge]); out.push([x, 3, C.dark]); }
   return out;
 })();
-const ICE_N = 3, ICE_GAP = 90, ICE_MS_PER_TILE = 90;
+const ICE_N = 3, ICE_GAP = 90, ICE_MS_PER_TILE = 50;
 const ICE_APPEAR = 140, ICE_HOVER = 200;                                  // 旅人のまわりに現れるまで・とどまる時間（ms）
 // 1本の氷を (x, y) に描く（ang の向き、a＝濃さ）
 function drawShard(x, y, ang, a = 1) {
