@@ -139,7 +139,8 @@ function drawVineWrap(x, y, p) {
 
 // ===== 火球：飛んだ後の地面が少し燃え、演出が終わると元に戻る =====
 const FIRE_COL = ['#fff2b0', '#ffd060', '#ff9a30', '#e05a18', '#8a2a00'];
-const FIRE_STEP = 0.36, FIRE_AFTER = 1000, FIRE_FADE = 350;                // 炎の間隔（マス）、着いてから燃え続ける時間・消えていく時間（ms）
+const FIRE_STEP = 0.36, FIRE_AFTER = 1000, FIRE_FADE = 350;
+const FIRE_LEAN = 4, FIRE_LEAN_MS = 260;                                 // 燃え始めは火の玉の飛んだ向きに傾き（先端のずれ・ドット）、この時間で真上に戻る                // 炎の間隔（マス）、着いてから燃え続ける時間・消えていく時間（ms）
 // (sx, sy)→(ex, ey) を flightMs かけて火の玉が飛ぶ。通った所から順に小さな炎が立つ
 function fxFireTrail(sx, sy, ex, ey, flightMs) {
   const dist = Math.hypot(ex - sx, ey - sy); if (dist < 0.3) return;
@@ -163,6 +164,7 @@ function fxFireTrail(sx, sy, ex, ey, flightMs) {
     for (const f of flames) {
       if (t < f.at) continue;
       const grow = Math.min(1, (t - f.at) / 90);
+      const lk = 1 - Math.min(1, (t - f.at) / FIRE_LEAN_MS), lean = FIRE_LEAN * lk * lk * ux;   // 火の玉に引っぱられて傾き、すぐ真上に戻る
       const h = Math.max(1, Math.round(f.h * grow * (0.75 + 0.25 * Math.sin(t / 55 + f.ph)) * out));   // ゆらめく
       // 焦げた地面
       for (const px of [-3, -2, -1, 0, 1, 2, 3]) cdot(f.x, f.y, f.ox + px, 1, '#3a1a0a', 0.55 * out);
@@ -170,7 +172,8 @@ function fxFireTrail(sx, sy, ex, ey, flightMs) {
       for (let j = 0; j < h; j++) {
         const w = j < h * 0.35 ? 2 : j < h - 2 ? 1 : 0, sway = j >= h - 2 ? Math.round(Math.sin(t / 70 + f.ph + j)) : 0;
         const col = FIRE_COL[Math.min(4, Math.max(0, 3 - Math.floor(j / Math.max(1, h) * 4)))];
-        for (let px = -w; px <= w; px++) cdot(f.x, f.y, f.ox + px + sway, -j, j === h - 1 ? FIRE_COL[0] : col, out * (f.back ? 0.8 : 1));
+        const lx = Math.round(lean * j / Math.max(1, h - 1));             // 上ほど大きく傾く
+        for (let px = -w; px <= w; px++) cdot(f.x, f.y, f.ox + px + sway + lx, -j, j === h - 1 ? FIRE_COL[0] : col, out * (f.back ? 0.8 : 1));
       }
     }
   } });
