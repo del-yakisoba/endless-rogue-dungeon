@@ -85,19 +85,19 @@ function fxVine(sx, sy, ex, ey, target) {
     // 通った跡：地面のうねる蔦（後ろほど細く薄く）
     for (let d = 0; d < head; d += 0.04) {
       const [x, y] = at(d), back = (head - d) / dist;
-      cdot(x, y, 0, -1, VINE.light, fade * (1 - back * 0.4));
-      cdot(x, y, 0, 0, VINE.mid, fade * (1 - back * 0.4));
-      cdot(x, y, 0, 1, VINE.dark, fade * (1 - back * 0.4));
+      const va = fade * (1 - back * 0.4);                                  // 太さ5ドット：上から明るい・中・中・暗い・影
+      cdot(x, y, 0, -2, VINE.light, va); cdot(x, y, 0, -1, VINE.mid, va); cdot(x, y, 0, 0, VINE.mid, va);
+      cdot(x, y, 0, 1, VINE.dark, va); cdot(x, y, 0, 2, VINE.dark, va * 0.6);
     }
     // 跳ねて着いた所：小さな葉
     for (let d = VINE_HOP; d < head; d += VINE_HOP) {
       const [x, y] = at(d);
-      cdot(x, y, -1, -1, VINE.leaf, fade); cdot(x, y, 1, -2, VINE.light, fade); cdot(x, y, 2, -1, VINE.leaf, fade);
+      cdot(x, y, -2, -3, VINE.leaf, fade); cdot(x, y, -1, -3, VINE.leaf, fade); cdot(x, y, 1, -4, VINE.light, fade); cdot(x, y, 2, -3, VINE.leaf, fade); cdot(x, y, 3, -3, VINE.leaf, fade);
     }
     // 先端：水切りの石のように、地面から跳ねて弧を描く（跳ねるほど低く）
     if (t < ms) {
       const [x, y] = at(head), ph = (head % VINE_HOP) / VINE_HOP, hop = Math.sin(ph * Math.PI) * (11 - 6 * head / dist);
-      for (let n = 0; n < 6; n++) { cdot(x, y, -ux * n * 1.5, -hop * (1 - n * 0.15), n ? VINE.mid : VINE.leaf); cdot(x, y, -ux * n * 1.5, -hop * (1 - n * 0.15) + 1, VINE.dark); }
+      for (let n = 0; n < 6; n++) { const hx = -ux * n * 1.5, hy = -hop * (1 - n * 0.15); cdot(x, y, hx, hy - 1, VINE.light); cdot(x, y, hx, hy, n ? VINE.mid : VINE.leaf); cdot(x, y, hx, hy + 1, VINE.mid); cdot(x, y, hx, hy + 2, VINE.dark); }
       cdot(x, y, 1, -hop - 1, VINE.leaf); cdot(x, y, -1, -hop - 2, VINE.leaf);
     }
   }, end() {} });
@@ -111,9 +111,10 @@ function drawVineWrap(x, y, p) {
     for (let j = 0; j <= h; j++) {
       const sx = bx + Math.round(Math.sin(j * 0.55 + ph) * 3 * (bx === 0 ? 1.4 : 1));   // ぐるぐる巻きつく
       const py = 10 - j;
+      cdot(x, y, sx - 1, py, VINE.light, a);                               // 太さ3ドット
       cdot(x, y, sx, py, j % 5 === 0 ? VINE.light : VINE.mid, a);
-      cdot(x, y, sx + 1, py, VINE.dark, a * 0.8);
-      if (j % 5 === 3) { cdot(x, y, sx - 1, py - 1, VINE.leaf, a); cdot(x, y, sx - 2, py - 1, VINE.leaf, a); }
+      cdot(x, y, sx + 1, py, VINE.dark, a);
+      if (j % 5 === 3) { cdot(x, y, sx - 2, py - 1, VINE.leaf, a); cdot(x, y, sx - 3, py - 1, VINE.leaf, a); cdot(x, y, sx - 3, py - 2, VINE.leaf, a); }
     }
   }
   if (grow >= 1) for (const [lx, ly] of [[-8, 9], [8, 9], [-3, 11], [4, 11]]) cdot(x, y, lx, ly, VINE.dark, a);   // 根元
