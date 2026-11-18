@@ -139,7 +139,7 @@ function drawVineWrap(x, y, p) {
 
 // ===== 火球：飛んだ後の地面が少し燃え、演出が終わると元に戻る =====
 const FIRE_COL = ['#fff2b0', '#ffd060', '#ff9a30', '#e05a18', '#8a2a00'];
-const FIRE_STEP = 0.25, FIRE_AFTER = 1000, FIRE_FADE = 350;                // 炎の間隔（マス）、着いてから燃え続ける時間・消えていく時間（ms）
+const FIRE_STEP = 0.36, FIRE_AFTER = 1000, FIRE_FADE = 350;                // 炎の間隔（マス）、着いてから燃え続ける時間・消えていく時間（ms）
 // (sx, sy)→(ex, ey) を flightMs かけて火の玉が飛ぶ。通った所から順に小さな炎が立つ
 function fxFireTrail(sx, sy, ex, ey, flightMs) {
   const dist = Math.hypot(ex - sx, ey - sy); if (dist < 0.3) return;
