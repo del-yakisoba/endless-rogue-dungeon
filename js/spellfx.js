@@ -41,7 +41,7 @@ const ICE_SHARD = (() => {
   for (let x = -4; x <= -2; x++) { out.push([x, -3, C.edge]); out.push([x, 3, C.dark]); }
   return out;
 })();
-const ICE_N = 3, ICE_GAP = 90, ICE_MS_PER_TILE = 80;
+const ICE_N = 3, ICE_GAP = 90, ICE_MS_PER_TILE = 90;
 const ICE_APPEAR = 140, ICE_HOVER = 200;                                  // 旅人のまわりに現れるまで・とどまる時間（ms）
 // 1本の氷を (x, y) に描く（ang の向き、a＝濃さ）
 function drawShard(x, y, ang, a = 1) {
@@ -64,7 +64,7 @@ function fxIceShards(sx, sy, ex, ey, hits) {
     // 飛ぶ
     const dist = Math.max(0.6, Math.hypot(ex - ox, ey - oy)), ms = ICE_MS_PER_TILE * dist;
     addCfx({ delay: wait, dur: ms, draw(p) {
-      const q = 1 - (1 - p) * (1 - p) * 0.3;                             // ほんの少し加速して見える
+      const q = p * 0.7 + p * p * 0.3;                                   // 出だしはゆっくり、だんだん加速する
       const x = ox + (ex - ox) * q, y = oy + (ey - oy) * q;
       drawShard(x, y, ang);
       for (let n = 1; n <= 4; n++) cdot(x, y, -(8 + n * 3) * c, -(8 + n * 3) * s, '#c8f0ff', 0.6 - n * 0.12);   // 冷気の尾
