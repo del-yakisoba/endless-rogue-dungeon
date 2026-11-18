@@ -67,40 +67,39 @@ function fxIceBreak(x, y, ang) {
 }
 
 // ===== 茨 =====
-const VINE = { dark: '#1d5a22', mid: '#2f8a34', light: '#62b84a', leaf: '#9ad86a' };
-const VINE_MS_PER_TILE = 85, VINE_HOP = 0.8;                             // 進む速さ、跳ねる間隔（マス）
-// (sx, sy)→(ex, ey) へ蔦が跳ねながら進む。target がいれば、着いたら地面から蔦が這い上がる
+// 蔦は1マスごとに地面から出て、弧を描いて、また地面に潜る（^^^^^ のように進む）
+const VINE = { dark: '#1d5a22', mid: '#2f8a34', light: '#62b84a', leaf: '#9ad86a', dirt: '#5a3c22', dirt2: '#7a5432' };
+const VINE_MS_PER_TILE = 95, VINE_HOP = 1, VINE_ARC = 9;                // 進む速さ、1つの弧の長さ（マス）、弧の高さ（ドット）
+// (sx, sy)→(ex, ey) へ蔦が弧を連ねて進む。target がいれば、着いたら地面から蔦が這い上がる
 function fxVine(sx, sy, ex, ey, target) {
   const dist = Math.max(0.6, Math.hypot(ex - sx, ey - sy)), ms = VINE_MS_PER_TILE * dist;
-  const ux = (ex - sx) / dist, uy = (ey - sy) / dist, nx = -uy, ny = ux;
-  const gy = 0.32;                                                        // 地面の高さ（マスの中心から少し下）
-  const at = d => {                                                      // 進んだ距離 d の地面の位置（左右にうねる）
-    const w = Math.sin(d / VINE_HOP * Math.PI) * 0.12;
-    return [sx + ux * d + nx * w, sy + uy * d + ny * w + gy];
-  };
-  const life = ms + 420;
+  const ux = (ex - sx) / dist, uy = (ey - sy) / dist, gy = 0.3;          // gy：地面の高さ（マスの中心から少し下）
+  const ground = d => [sx + ux * d, sy + uy * d + gy];
+  // 弧の高さ（d の位置）：1つの弧の中で 0→頂上→0。少しとがらせて ^ に近づける
+  const arc = d => { const u = (d % VINE_HOP) / VINE_HOP; return VINE_ARC * Math.pow(Math.sin(u * Math.PI), 0.75); };
+  const life = ms + 450;
   addCfx({ dur: life, draw(p, t) {
     const head = Math.min(dist, dist * t / ms);
-    const fade = t > ms ? 1 - (t - ms) / 420 : 1;
-    // 通った跡：地面のうねる蔦（後ろほど細く薄く）
-    for (let d = 0; d < head; d += 0.04) {
-      const [x, y] = at(d), back = (head - d) / dist;
-      const va = fade * (1 - back * 0.4);                                  // 太さ5ドット：上から明るい・中・中・暗い・影
-      cdot(x, y, 0, -2, VINE.light, va); cdot(x, y, 0, -1, VINE.mid, va); cdot(x, y, 0, 0, VINE.mid, va);
-      cdot(x, y, 0, 1, VINE.dark, va); cdot(x, y, 0, 2, VINE.dark, va * 0.6);
+    const fade = t > ms ? 1 - (t - ms) / 450 : 1;
+    // 地面の出入り口（土）
+    for (let d = 0; d <= head + 0.001; d += VINE_HOP) {
+      const [x, y] = ground(d);
+      for (const [px, py, c] of [[-2, 1, VINE.dirt], [-1, 1, VINE.dirt2], [0, 1, VINE.dirt], [1, 1, VINE.dirt2], [2, 1, VINE.dirt], [-1, 2, VINE.dirt], [1, 2, VINE.dirt]]) cdot(x, y, px, py, c, fade);
     }
-    // 跳ねて着いた所：小さな葉
-    for (let d = VINE_HOP; d < head; d += VINE_HOP) {
-      const [x, y] = at(d);
-      cdot(x, y, -2, -3, VINE.leaf, fade); cdot(x, y, -1, -3, VINE.leaf, fade); cdot(x, y, 1, -4, VINE.light, fade); cdot(x, y, 2, -3, VINE.leaf, fade); cdot(x, y, 3, -3, VINE.leaf, fade);
+    // 弧（先端までのぶん）。太さは5ドット：上から明るい・中・中・暗い・暗い
+    for (let d = 0; d < head; d += 0.025) {
+      const [x, y] = ground(d), h = arc(d);
+      cdot(x, y, 0, -h - 2, VINE.light, fade); cdot(x, y, 0, -h - 1, VINE.mid, fade); cdot(x, y, 0, -h, VINE.mid, fade);
+      cdot(x, y, 0, -h + 1, VINE.dark, fade); cdot(x, y, 0, -h + 2, VINE.dark, fade * 0.7);
     }
-    // 先端：水切りの石のように、地面から跳ねて弧を描く（跳ねるほど低く）
-    if (t < ms) {
-      const [x, y] = at(head), ph = (head % VINE_HOP) / VINE_HOP, hop = Math.sin(ph * Math.PI) * (11 - 6 * head / dist);
-      for (let n = 0; n < 6; n++) { const hx = -ux * n * 1.5, hy = -hop * (1 - n * 0.15); cdot(x, y, hx, hy - 1, VINE.light); cdot(x, y, hx, hy, n ? VINE.mid : VINE.leaf); cdot(x, y, hx, hy + 1, VINE.mid); cdot(x, y, hx, hy + 2, VINE.dark); }
-      cdot(x, y, 1, -hop - 1, VINE.leaf); cdot(x, y, -1, -hop - 2, VINE.leaf);
+    // 弧の頂上の葉（通り過ぎた弧だけ）
+    for (let d = VINE_HOP / 2; d < head; d += VINE_HOP) {
+      const [x, y] = ground(d), h = arc(d);
+      for (const [px, py] of [[-3, -3], [-2, -4], [-1, -4], [2, -4], [3, -4], [3, -3]]) cdot(x, y, px, -h + py, VINE.leaf, fade);
     }
-  }, end() {} });
+    // 先端：少し明るく
+    if (t < ms) { const [x, y] = ground(head), h = arc(head); cdot(x, y, 1, -h - 1, VINE.leaf); cdot(x, y, 1, -h, VINE.light); }
+  } });
   if (target) addCfx({ delay: ms - 20, dur: 950, draw(p) { drawVineWrap(target.x + 0.5, target.y + 0.5, p); } });
 }
 // 地面から3本の蔦が敵に這い上がり、からみついて、消える
