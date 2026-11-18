@@ -70,35 +70,38 @@ function fxIceBreak(x, y, ang) {
 // 蔦は1マスごとに地面から出て、弧を描いて、また地面に潜る（^^^^^ のように進む）
 const VINE = { dark: '#1d5a22', mid: '#2f8a34', light: '#62b84a', leaf: '#9ad86a', dirt: '#5a3c22', dirt2: '#7a5432' };
 const VINE_MS_PER_TILE = 95, VINE_HOP = 1, VINE_ARC = 9;                // 進む速さ、1つの弧の長さ（マス）、弧の高さ（ドット）
+const VINE_UP = 0.68;                                                   // 1マスのうち地面の上に出ている割合（残りは地面の下を進む）
 // (sx, sy)→(ex, ey) へ蔦が弧を連ねて進む。target がいれば、着いたら地面から蔦が這い上がる
 function fxVine(sx, sy, ex, ey, target) {
   const dist = Math.max(0.6, Math.hypot(ex - sx, ey - sy)), ms = VINE_MS_PER_TILE * dist;
   const ux = (ex - sx) / dist, uy = (ey - sy) / dist, gy = 0.3;          // gy：地面の高さ（マスの中心から少し下）
   const ground = d => [sx + ux * d, sy + uy * d + gy];
   // 弧の高さ（d の位置）：1つの弧の中で 0→頂上→0。少しとがらせて ^ に近づける
-  const arc = d => { const u = (d % VINE_HOP) / VINE_HOP; return VINE_ARC * Math.pow(Math.sin(u * Math.PI), 0.75); };
+  const arc = d => { const u = (d % VINE_HOP) / VINE_HOP; return u > VINE_UP ? null : VINE_ARC * Math.pow(Math.sin(u / VINE_UP * Math.PI), 0.75); };   // null＝地面の下
   const life = ms + 450;
   addCfx({ dur: life, draw(p, t) {
     const head = Math.min(dist, dist * t / ms);
     const fade = t > ms ? 1 - (t - ms) / 450 : 1;
     // 地面の出入り口（土）
-    for (let d = 0; d <= head + 0.001; d += VINE_HOP) {
+    const holes = []; for (let d = 0; d <= head + 0.001; d += VINE_HOP) { holes.push(d); if (d + VINE_HOP * VINE_UP <= head) holes.push(d + VINE_HOP * VINE_UP); }
+    for (const d of holes) {
       const [x, y] = ground(d);
       for (const [px, py, c] of [[-2, 1, VINE.dirt], [-1, 1, VINE.dirt2], [0, 1, VINE.dirt], [1, 1, VINE.dirt2], [2, 1, VINE.dirt], [-1, 2, VINE.dirt], [1, 2, VINE.dirt]]) cdot(x, y, px, py, c, fade);
     }
     // 弧（先端までのぶん）。太さは5ドット：上から明るい・中・中・暗い・暗い
     for (let d = 0; d < head; d += 0.025) {
-      const [x, y] = ground(d), h = arc(d);
+      const h = arc(d); if (h == null) continue;                          // 地面の下を進んでいる
+      const [x, y] = ground(d);
       cdot(x, y, 0, -h - 2, VINE.light, fade); cdot(x, y, 0, -h - 1, VINE.mid, fade); cdot(x, y, 0, -h, VINE.mid, fade);
       cdot(x, y, 0, -h + 1, VINE.dark, fade); cdot(x, y, 0, -h + 2, VINE.dark, fade * 0.7);
     }
     // 弧の頂上の葉（通り過ぎた弧だけ）
-    for (let d = VINE_HOP / 2; d < head; d += VINE_HOP) {
+    for (let d = VINE_HOP * VINE_UP / 2; d < head; d += VINE_HOP) {
       const [x, y] = ground(d), h = arc(d);
       for (const [px, py] of [[-3, -3], [-2, -4], [-1, -4], [2, -4], [3, -4], [3, -3]]) cdot(x, y, px, -h + py, VINE.leaf, fade);
     }
     // 先端：少し明るく
-    if (t < ms) { const [x, y] = ground(head), h = arc(head); cdot(x, y, 1, -h - 1, VINE.leaf); cdot(x, y, 1, -h, VINE.light); }
+    if (t < ms && arc(head) != null) { const [x, y] = ground(head), h = arc(head); cdot(x, y, 1, -h - 1, VINE.leaf); cdot(x, y, 1, -h, VINE.light); }
   } });
   if (target) addCfx({ delay: ms - 20, dur: 950, draw(p) { drawVineWrap(target.x + 0.5, target.y + 0.5, p); } });
 }
