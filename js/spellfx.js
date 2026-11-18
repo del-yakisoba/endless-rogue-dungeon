@@ -70,7 +70,6 @@ function fxIceBreak(x, y, ang) {
 // 蔦は1マスごとに地面から出て、弧を描いて、また地面に潜る（^^^^^ のように進む）
 const VINE = { dark: '#1d5a22', mid: '#2f8a34', light: '#62b84a', leaf: '#9ad86a', dirt: '#5a3c22', dirt2: '#7a5432' };
 const VINE_MS_PER_TILE = 95, VINE_HOP = 1, VINE_ARC = 9;                // 進む速さ、1つの弧の長さ（マス）、弧の高さ（ドット）
-const VINE_HOLD = 60, VINE_SINK = 200;                                   // 弧が描き終わってから潜り始めるまで・潜りきるまでの時間（ms）
 // (sx, sy)→(ex, ey) へ蔦が弧を連ねて進む。target がいれば、着いたら地面から蔦が這い上がる
 function fxVine(sx, sy, ex, ey, target) {
   const dist = Math.max(0.6, Math.hypot(ex - sx, ey - sy)), ms = VINE_MS_PER_TILE * dist;
@@ -87,21 +86,15 @@ function fxVine(sx, sy, ex, ey, target) {
       const [x, y] = ground(d);
       for (const [px, py, c] of [[-2, 1, VINE.dirt], [-1, 1, VINE.dirt2], [0, 1, VINE.dirt], [1, 1, VINE.dirt2], [2, 1, VINE.dirt], [-1, 2, VINE.dirt], [1, 2, VINE.dirt]]) cdot(x, y, px, py, c, fade);
     }
-    // 描き終わった弧から順に地面へ潜る：k＝1（出ている）→0（潜った）
-    const sinkK = d => { const end = Math.min(dist, (Math.floor(d / VINE_HOP) + 1) * VINE_HOP); if (end > head + 1e-6) return 1;
-      const age = t - end / dist * ms; return Math.max(0, Math.min(1, 1 - (age - VINE_HOLD) / VINE_SINK)); };
     // 弧（先端までのぶん）。太さは5ドット：上から明るい・中・中・暗い・暗い
     for (let d = 0; d < head; d += 0.025) {
-      const k = sinkK(d); if (k <= 0) continue;
-      const [x, y] = ground(d), h = arc(d) * k - (1 - k) * 3;             // 低くなりながら地面の下へ
-      const put = (py, c, al) => { if (py <= 0.5) cdot(x, y, 0, py, c, al); };   // 地面より下は描かない（潜った部分）
-      put(-h - 2, VINE.light, fade); put(-h - 1, VINE.mid, fade); put(-h, VINE.mid, fade);
-      put(-h + 1, VINE.dark, fade); put(-h + 2, VINE.dark, fade * 0.7);
+      const [x, y] = ground(d), h = arc(d);
+      cdot(x, y, 0, -h - 2, VINE.light, fade); cdot(x, y, 0, -h - 1, VINE.mid, fade); cdot(x, y, 0, -h, VINE.mid, fade);
+      cdot(x, y, 0, -h + 1, VINE.dark, fade); cdot(x, y, 0, -h + 2, VINE.dark, fade * 0.7);
     }
     // 弧の頂上の葉（通り過ぎた弧だけ）
     for (let d = VINE_HOP / 2; d < head; d += VINE_HOP) {
-      const k = sinkK(d); if (k <= 0.3) continue;
-      const [x, y] = ground(d), h = arc(d) * k;
+      const [x, y] = ground(d), h = arc(d);
       for (const [px, py] of [[-3, -3], [-2, -4], [-1, -4], [2, -4], [3, -4], [3, -3]]) cdot(x, y, px, -h + py, VINE.leaf, fade);
     }
     // 先端：少し明るく
