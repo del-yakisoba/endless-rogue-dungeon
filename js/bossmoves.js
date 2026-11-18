@@ -64,7 +64,7 @@ function bossSpell(e, sp, dx, dy) {
   e.mp -= sp.mp;
   sfx(sp.sfx);
   popup(e.x, e.y, sp.name, sp.col);
-  const d = enemyRangedHit(e, sp.name, sp.mult);
+  const d = enemyRangedHit(e, sp.name, sp.mult, e.elem);
   if (d) {
     if (sp.drain) enemyDrain(e, d * sp.drain);
     if (sp.push && player.hp > 0) pushPlayer(dx, dy, sp.push, e, sp.line ? null : '吹き飛ばされた！');
@@ -155,7 +155,7 @@ function bossBigTurn(e) {
     const t = e.charge; e.charge = null;
     sfx('wave'); popup(e.x, e.y, t.name, COL.hp);
     if (t.tiles.some(([x, y]) => x === player.x && y === player.y)) {
-      let d = calcDamage(eAtk(e) * BIG_MULT, effDef()); d = reduceDamage(d);
+      let d = calcDamage(eAtk(e) * BIG_MULT, effDef()); hitEl = e.elem; d = reduceDamage(d);
       popup(player.x, player.y, d, COL.hp); fxHurt(e);
       addLog(`${e.name}の${t.name}！ ${d}のダメージを受けた。`); hurtPlayer(d);
     } else addLog(`${e.name}の${t.name}！ うまくかわした。`);

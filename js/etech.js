@@ -16,8 +16,8 @@ const ENEMY_TECHS = {
   frog:   { name: '毒の舌',   g: 'st', cost: 3, range: 2, mult: 0.9, rate: 0.35, sfx: 'burn', sts: 'poison', p: 0.45 },
   leech:  { name: '吸血',     g: 'st', cost: 3, range: 1, mult: 1.0, rate: 0.3, sfx: 'burn', sts: 'slow', p: 0.3, drain: 1 }, // 与えたダメージをすべて吸う
   ghost:  { name: '呪いの声', g: 'mp', cost: 3, range: 2, mult: 0.7, rate: 0.35, sfx: 'bolt', sts: 'conf', p: 0.4 },
-  raiju:  { name: '雷の牙',   g: 'st', cost: 3, range: 1, mult: 1.1, rate: 0.3, sfx: 'zap', sts: 'stun', p: 0.3 },   // 痺れて足止め
-  raicho: { name: '放電',     g: 'mp', cost: 4, range: 2, mult: 0.8, rate: 0.3, sfx: 'zap', sts: 'stun', p: 0.25 },
+  raiju:  { name: '雷の牙',   g: 'st', cost: 3, range: 1, mult: 1.1, rate: 0.3, sfx: 'zap', sts: 'stun', p: 0.3, el: 'thunder' },   // 痺れて足止め
+  raicho: { name: '放電',     g: 'mp', cost: 4, range: 2, mult: 0.8, rate: 0.3, sfx: 'zap', sts: 'stun', p: 0.25, el: 'thunder' },
 };
 const DEEP_TECH_RATE = 0.15;   // 状態異常が出る階（B26F〜）では、技を使う確率がこれだけ上がる
 // 敵が生まれたときのST・MP（深い階ほど多い。ボスは3倍）
@@ -53,13 +53,13 @@ function enemyDrink(e, t) {
   return true;
 }
 // 敵の離れた攻撃（技・矢）が旅人に当たるか判定し、当たればダメージを与えて与えたダメージを返す（外れ・回避は0）
-function enemyRangedHit(e, label, mult) {
+function enemyRangedHit(e, label, mult, el = null) {
   if (Math.random() > e.hit - 0.05 * R('w_int1')) { addLog(`${e.name}の${label}！ しかし外れた。`); return 0; }
   if (player.eq.anklet && Math.random() < accVal('anklet') * 0.05) { addLog(`${e.name}の${label}！ ひらりとかわした。`); popup(player.x, player.y, 'MISS', COL.heal); wear('anklet'); return 0; }
   if (dodgeBySkill()) { addLog(`${e.name}の${label}！ 見切った。`); popup(player.x, player.y, 'MISS', COL.heal); return 0; }
   let d = calcDamage(eAtk(e) * mult, effDef());
   if (player.eq.belt) { d = Math.max(1, d - accVal('belt')); wear('belt'); }
-  d = reduceDamage(d);
+  hitEl = el; d = reduceDamage(d);                                                 // 属性の耐性（gearfx.js）
   popup(player.x, player.y, d, COL.hp); fxHurt(e);
   addLog(`${e.name}の${label}！ ${d}のダメージを受けた。`);
   hurtPlayer(d);
@@ -92,7 +92,7 @@ function archerTurn(e) {
   }
   if (dist < 2 || !lineToPlayer(e, e.shoot)) return null;
   sfx(e.shotSfx || 'blade');
-  enemyRangedHit(e, e.shotName || '矢', 1.0);
+  enemyRangedHit(e, e.shotName || '矢', 1.0, e.shotEl);
   interrupt = true;
   return 'zap';
 }
@@ -104,7 +104,7 @@ function enemyTech(e) {
   if ((e[t.g] || 0) < t.cost || !chance(t.rate + (floor >= STATUS_FROM_FLOOR ? DEEP_TECH_RATE : 0))) return null;
   e[t.g] -= t.cost;
   sfx(t.sfx);
-  const d = enemyRangedHit(e, t.name, t.mult); if (!d) return 'zap';
+  const d = enemyRangedHit(e, t.name, t.mult, t.el); if (!d) return 'zap';
   if (t.drain) enemyDrain(e, d * t.drain);
   if (t.acid) { for (let n = 0; n < t.acid; n++) ARMOR_SLOTS.forEach(k => wear(k)); if (ARMOR_SLOTS.some(k => player.eq[k])) addLog('防具が溶かされた！'); }
   if (player.hp > 0 && t.sts) inflictPlayer(t.sts, e, t.p);

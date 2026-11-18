@@ -184,6 +184,14 @@ SPRITES = [
                     "..abbaaaa..bba..", "...abbbbbbbbba..", "....abbbbbbba...", ".....bbbbbbb....", ".....bbccbb.....",
                     "......cccc......", "......c..c......", ".....lc..cl....."],
                    {'a': (204, 244, 255), 'b': (120, 204, 240), 'c': (58, 128, 182), 'o': (255, 170, 50), 'e': K, 'l': (255, 230, 90), 'k': K})),   # 雷鳥：水色の鳥、翼の先に黄色い稲妻   # 雷鳥：黄色い鳥、翼の先に稲妻
+    # 巻物の追加分（文字の色で見分ける）。番号を変えないよう末尾に足す
+    ('sleepscroll', art(SCROLL, {'a': PAPER[0], 'b': PAPER[1], 'r': (120, 110, 220)})),   # 眠り：藍
+    ('confscroll',  art(SCROLL, {'a': PAPER[0], 'b': PAPER[1], 'r': (224, 110, 200)})),   # 混乱：桃
+    ('mapscroll',   art(SCROLL, {'a': PAPER[0], 'b': PAPER[1], 'r': (70, 160, 80)})),     # 地図：緑
+    ('repair',      art(SCROLL, {'a': PAPER[0], 'b': PAPER[1], 'r': (110, 120, 140)})),   # 修理：鉄色
+    ('enhance',     art(SCROLL, {'a': PAPER[0], 'b': PAPER[1], 'r': (230, 170, 30)})),    # 強化：金
+    ('sanctuary',   art(SCROLL, {'a': PAPER[0], 'b': PAPER[1], 'r': (90, 200, 230)})),    # 聖域：空色
+    ('gather',      art(SCROLL, {'a': PAPER[0], 'b': PAPER[1], 'r': (150, 90, 50)})),     # 引き寄せ：茶
 ]
 
 def main():

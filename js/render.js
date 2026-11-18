@@ -144,6 +144,7 @@ function draw() {
 
   drawRescueMark(ox, oy, ts);                                          // 救助先（rescue.js）
   drawTraps(ox, oy, ts);                                               // 見つけた罠（events.js）
+  drawSanctuary(ox, oy, ts);                                           // 聖域の結界（scrolls.js）
 
   // アイテム（一度見た場所のもの）
   for (const it of items) {
@@ -540,6 +541,7 @@ function setAtkArrow([dx, dy]) {
 }
 const ARROWS = { '1,0': '→', '1,1': '↘', '0,1': '↓', '-1,1': '↙', '-1,0': '←', '-1,-1': '↖', '0,-1': '↑', '1,-1': '↗' };
 function updateBar() {
+  syncVital();                                                                     // 活力の最大HP（gearfx.js）
   document.getElementById('st').textContent = `${player.st}/${player.maxSt}`;
   document.getElementById('stbar').style.width = `${player.st / player.maxSt * 100}%`;
   document.getElementById('mp').textContent = `${player.mp}/${player.maxMp}`;

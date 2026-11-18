@@ -166,7 +166,7 @@ function enterFloor() {
     if (has('w_tec2')) for (const k in player.eq) { const it = player.eq[k]; if (it) it.durNow = Math.min(it.durMax, it.durNow + 2 * R('w_tec2')); } // 修理術
     if (has('m_mp3b')) { const m = restoreGauge('mp', 5 * R('m_mp3b')); if (m) addLog(`魔力の泉！ 魔力が${m}回復した。`); } // 魔力の泉
   }
-  seen = new Set(); enemies = []; items = []; floorTurns = 0; bossLocked = false; floorEvent = null; traps = [];
+  seen = new Set(); enemies = []; items = []; floorTurns = 0; bossLocked = false; floorEvent = null; traps = []; sanct = null;
   if (isReturnFloor(floor)) { setupBossFloor(); return; }
   generate();
   player.x = player.y = -1; stairs = { x: -1, y: -1 };
