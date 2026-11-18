@@ -107,14 +107,13 @@ function fxSpellCast(id, dir) {
   const ex = t ? t.x + 0.5 : lx + 0.5 + dx * 0.45, ey = t ? t.y + 0.5 : ly + 0.5 + dy * 0.45;
   const dist = Math.max(0.5, Math.max(Math.abs(ex - px), Math.abs(ey - py)));
   const shot = (pal, impact) => spawnPfx(F.energyDisc, px, py, { ...o, light: 0.9, palette: pal }, [0, 0], { move: { x: ex, y: ey, ms: 60 * dist, then: impact } });
-  if (id === 'fire') {                                               // 火球：火の玉が飛んで、当たると炸裂
+  if (id === 'fire') {                                               // 火球：火の玉が飛んで、当たると炸裂。通った地面が少し燃える（spellfx.js）
+    fxFireTrail(px, py, ex, ey, 60 * dist);
     const pierce = has('e_fi5a') ? hits : [t].filter(Boolean);
     shot(PAL_FIRE, () => { pierce.forEach((e, k) => spawnPfx(F.critHit, e.x + 0.5, e.y + 0.5, { light: 0.9, palette: PAL_FIRE }, [0, -27], { delay: k * 50, speed: 1.3 }));
       if (!t) spawnPfx(F.hitSpark, ex, ey, { aim: Math.atan2(-dy, -dx), height: 5, light: 0.8, palette: PAL_FIRE }, [0, -5]); });
-  } else if (id === 'ice') {                                         // 氷の矢：冷たい弾が飛んで、氷の破片が散る
-    const pierce = has('e_ic3a') ? hits : [t].filter(Boolean);
-    shot(PAL_ICE, () => { pierce.forEach((e, k) => { spawnPfx(F.hitSpark, e.x + 0.5, e.y + 0.5, { height: 8, light: 0.9, palette: PAL_ICE }, [0, -8], { delay: k * 50 }); spawnPfx(F.collectBurst, e.x + 0.5, e.y + 0.5, { light: 0.8, palette: PAL_ICE }, [0, -32], { delay: k * 50, speed: 1.6 }); });
-      if (!t) spawnPfx(F.hitSpark, ex, ey, { aim: Math.atan2(-dy, -dx), height: 5, light: 0.8, palette: PAL_ICE }, [0, -5]); });
+  } else if (id === 'ice') {                                         // 氷の矢：鋭い氷が3本、少しずつずれて飛び、当たると砕ける（spellfx.js）
+    fxIceShards(px, py, ex, ey, has('e_ic3a') ? hits : [t].filter(Boolean));
   } else if (id === 'water') {                                       // 水流：水の刃が一直線に押し寄せる
     tiles.forEach(([x, y], k) => spawnPfx(F.doubleSlash, x + 0.5, y + 0.5, { ...o, light: 0.8, palette: PAL_MANA }, [30, -24], { delay: k * 55 }));
     hits.forEach(e => spawnPfx(F.hitSpark, e.x + 0.5, e.y + 0.5, { aim: Math.atan2(dy, dx), height: 7, light: 0.8, palette: PAL_MANA }, [0, -7], { delay: 120 }));
@@ -127,9 +126,8 @@ function fxSpellCast(id, dir) {
     const fall = (x, y, delay) => spawnPfx(F.energyDisc, x, y - 1.6, { angle: Math.PI / 2, light: 0.7, palette: PAL_ROCK }, [0, 0],
       { delay, move: { x, y, ms: 160, then: () => { spawnPfx(F.bluntHit, x, y, { light: 0.9, palette: PAL_ROCK }, [0, -24]); sfx('smash'); } } });
     if (t) fall(t.x + 0.5, t.y + 0.5, 0); else fall(ex, ey, 0);
-  } else if (id === 'wood') {                                        // 茨：地面を這う茨が伸びて、からみつく
-    tiles.forEach(([x, y], k) => spawnPfx(F.thrust, x + 0.5 - dx, y + 0.5 - dy, { ...o, reach: 26, light: 0.8, palette: PAL_WOOD }, [0, -21], { delay: k * 50 }));
-    if (t) spawnPfx(F.hexSigil, ex, ey, { light: 0.7, palette: PAL_WOOD }, [0, -47], { delay: tiles.length * 50, life: 700 });
+  } else if (id === 'wood') {                                        // 茨：緑の蔦が地面を跳ねるように進み、当たった敵に地面から蔦が這い上がる（spellfx.js）
+    fxVine(px, py, ex, ey, t || null);
   }
 }
 

@@ -257,6 +257,7 @@ function draw() {
 
   drawShadowFades(now, ox, oy, ts);                                    // 魔神の影が霧散する（shadow.js）
   drawPfx(); // ドット絵エフェクト（pfx.js）
+  drawSpellFx();                                                       // 手描きの魔法エフェクト（spellfx.js）
   drawHeartAnim(now, ox, oy, ts);                                      // 魔女の灯火に触れたときの演出
   drawDimFilter(cw, ch);                                               // フィールドとエフェクトを少し暗く（options.js）
 
