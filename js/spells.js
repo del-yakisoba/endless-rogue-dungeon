@@ -107,7 +107,8 @@ function fxSpellCast(id, dir) {
   const ex = t ? t.x + 0.5 : lx + 0.5 + dx * 0.45, ey = t ? t.y + 0.5 : ly + 0.5 + dy * 0.45;
   const dist = Math.max(0.5, Math.max(Math.abs(ex - px), Math.abs(ey - py)));
   const shot = (pal, impact) => spawnPfx(F.energyDisc, px, py, { ...o, light: 0.9, palette: pal }, [0, 0], { move: { x: ex, y: ey, ms: 60 * dist, then: impact } });
-  if (id === 'fire') {                                               // 火球：火の玉が飛んで、当たると炸裂
+  if (id === 'fire') {                                               // 火球：火の玉が飛んで、当たると炸裂。通った地面が少し燃える（spellfx.js）
+    fxFireTrail(px, py, ex, ey, 60 * dist);
     const pierce = has('e_fi5a') ? hits : [t].filter(Boolean);
     shot(PAL_FIRE, () => { pierce.forEach((e, k) => spawnPfx(F.critHit, e.x + 0.5, e.y + 0.5, { light: 0.9, palette: PAL_FIRE }, [0, -27], { delay: k * 50, speed: 1.3 }));
       if (!t) spawnPfx(F.hitSpark, ex, ey, { aim: Math.atan2(-dy, -dx), height: 5, light: 0.8, palette: PAL_FIRE }, [0, -5]); });
