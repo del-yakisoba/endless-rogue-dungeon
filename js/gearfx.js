@@ -4,6 +4,7 @@
 
 // ===== ① 補正の当たり・外れ =====
 const LUCK_GOOD = 0.1, LUCK_BAD = 0.1;   // 当たり：補正さらに+2〜+3／外れ：さらに-1〜-2
+const LUCK_SHALLOW = 5;                  // この階までは控えめ：当たり+1〜+2／外れ-1（序盤に当たりの木の棒が鉄の斧並みにならないように）
 
 // ===== ② 追加効果（武器と防具だけ。アクセサリーはもともと効果を持つので付かない） =====
 // group が同じ効果は1つの装備に1つまで（属性・状態異常の耐性など）
@@ -58,8 +59,9 @@ function rollGear(it, t, rng) {
   }
   // ① 当たり・外れ
   const lk = r();
-  if (lk < LUCK_GOOD) it.bonus += rng(2, 3);
-  else if (lk < LUCK_GOOD + LUCK_BAD) it.bonus -= rng(1, 2);
+  const shallow = floor <= LUCK_SHALLOW;
+  if (lk < LUCK_GOOD) it.bonus += shallow ? rng(1, 2) : rng(2, 3);
+  else if (lk < LUCK_GOOD + LUCK_BAD) it.bonus -= shallow ? 1 : rng(1, 2);
   // ② 追加効果
   const kind = fxKind(t.slot);
   if (kind) {
