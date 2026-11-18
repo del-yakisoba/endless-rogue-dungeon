@@ -144,11 +144,19 @@ const FIRE_STEP = 0.25, FIRE_AFTER = 1000, FIRE_FADE = 350;                // �
 function fxFireTrail(sx, sy, ex, ey, flightMs) {
   const dist = Math.hypot(ex - sx, ey - sy); if (dist < 0.3) return;
   const flames = [];
+  // 奥行き：進む向きと直角に、奥と手前の2列に散らす（横に撃つと上下に広がる）。奥の炎は少し小さく暗く
+  const ux = (ex - sx) / dist, uy = (ey - sy) / dist, nx = -uy, ny = ux;
   for (let d = 0.35; d < dist - 0.1; d += FIRE_STEP) {
     const k = d / dist;
-    flames.push({ x: sx + (ex - sx) * k, y: sy + (ey - sy) * k + 0.3, at: flightMs * k,   // 地面（マスの中心より少し下）
-                  ox: Math.round((Math.random() - 0.5) * 6), h: 7 + Math.floor(Math.random() * 4), ph: Math.random() * 6 });
+    for (const side of [-1, 1]) {
+      const w = side * (0.1 + Math.random() * 0.1);                      // 列の中心からのずれ（マス）
+      const x = sx + (ex - sx) * k + nx * w + ux * (Math.random() - 0.5) * 0.12;
+      const y = sy + (ey - sy) * k + ny * w + 0.3;                       // 地面（マスの中心より少し下）
+      flames.push({ x, y, at: flightMs * k + (side > 0 ? 0 : 25), ox: 0, back: y < sy + (ey - sy) * k + 0.3 - 0.01,
+                    h: (y < sy + (ey - sy) * k + 0.29 ? 5 : 7) + Math.floor(Math.random() * 4), ph: Math.random() * 6 });
+    }
   }
+  flames.sort((a, b) => a.y - b.y);                                       // 奥（画面の上）から描いて、手前を上に重ねる
   const dur = flightMs + FIRE_AFTER;
   addCfx({ dur, draw(p, t) {
     const out = t > dur - FIRE_FADE ? (dur - t) / FIRE_FADE : 1;          // 最後に消えていく
@@ -162,7 +170,7 @@ function fxFireTrail(sx, sy, ex, ey, flightMs) {
       for (let j = 0; j < h; j++) {
         const w = j < h * 0.35 ? 2 : j < h - 2 ? 1 : 0, sway = j >= h - 2 ? Math.round(Math.sin(t / 70 + f.ph + j)) : 0;
         const col = FIRE_COL[Math.min(4, Math.max(0, 3 - Math.floor(j / Math.max(1, h) * 4)))];
-        for (let px = -w; px <= w; px++) cdot(f.x, f.y, f.ox + px + sway, -j, j === h - 1 ? FIRE_COL[0] : col, out);
+        for (let px = -w; px <= w; px++) cdot(f.x, f.y, f.ox + px + sway, -j, j === h - 1 ? FIRE_COL[0] : col, out * (f.back ? 0.8 : 1));
       }
     }
   } });
