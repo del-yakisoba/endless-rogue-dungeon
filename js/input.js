@@ -162,8 +162,23 @@ function startWalk(tx, ty) {
   if (walkTarget) walkT = setInterval(stepOnce, WALK_MS);
 }
 
+// ===== 敵の詳細：見えている敵をタップすると名前と属性を出す（ターンは進まない） =====
+const ELEM_COL = { fire: '#ff7a4d', thunder: '#7fe3ff', ice: '#a9d8ff', water: '#5aa0ff', wind: '#9be89b', rock: '#c9a46b', wood: '#5fc46a' };
+const elemTags = list => list.length ? list.map(el => `<span style="color:${ELEM_COL[el]}">${DEMON_ELEM_NAME[el]}</span>`).join('・') : 'なし';
+let infoEnemy = null;
+function showEnemyInfo(e) {
+  const el = document.getElementById('enemyInfo'), er = elemOf(e);
+  const own = e.hero ? e.elem : e.boss || e.shadow ? demonElem(e.id) : null;   // 魔神・堕ちた旅人は名前（使う魔法）の属性
+  el.innerHTML = `<b>${e.name}</b>`
+    + (own ? `<div>属性　${elemTags([own])}</div>` : '')
+    + `<div>弱点　${elemTags(er.weak)}</div><div>耐性　${elemTags(er.resist)}</div>`;
+  el.hidden = false; infoEnemy = e;
+}
+function hideEnemyInfo() { if (!infoEnemy) return; document.getElementById('enemyInfo').hidden = true; infoEnemy = null; }
+document.getElementById('enemyInfo').addEventListener('pointerup', e => { e.stopPropagation(); hideEnemyInfo(); });
+
 // ===== 入力：マップをタップ =====
-// 自分＝足踏み / 隣＝1歩 / 見たことのある床＝そこまで自動移動 / それ以外＝その方向へ1歩
+// 敵＝詳細を表示 / 自分＝足踏み / 隣＝1歩 / 見たことのある床＝そこまで自動移動 / それ以外＝その方向へ1歩
 cv.addEventListener('pointerup', e => {
   if (walkT) { cancelWalk(); return; } // 移動中のタップは停止
   const r = cv.getBoundingClientRect(), s = cv.width / r.width;
@@ -171,6 +186,9 @@ cv.addEventListener('pointerup', e => {
   const tx = Math.floor((px - view.ox) / view.ts), ty = Math.floor((py - view.oy) / view.ts);
   const d = cheb(tx, ty, player.x, player.y);
   if (pendingAim) { if (d === 0) resolveAim(0, 0); else { const [a, b] = dirFromVec(tx - player.x, ty - player.y); resolveAim(a, b); } return; }
+  const foe = inb(tx, ty) && vis.has(idx(tx, ty)) ? enemyAt(tx, ty) : null;
+  if (foe) { if (infoEnemy === foe) hideEnemyInfo(); else showEnemyInfo(foe); return; }
+  if (infoEnemy) { hideEnemyInfo(); return; }   // 詳細を開いているときのタップは閉じるだけ
   if (d === 0) { act(0, 0); return; }
   if (d === 1) { act(tx - player.x, ty - player.y); return; }
   if (inb(tx, ty) && seen.has(idx(tx, ty)) && walkable(tx, ty)) { startWalk(tx, ty); return; }

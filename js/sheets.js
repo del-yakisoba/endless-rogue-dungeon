@@ -167,6 +167,7 @@ function renderEqBar() {
 
 let skipEnemyTurn = false; // 時の砂・鬼神で、敵のターンを飛ばす
 function endTurn(moved) {
+  if (typeof hideEnemyInfo === "function") hideEnemyInfo();                        // 敵の詳細はターンが進んだら閉じる（input.js）
   if (trapFell) { trapFell = false; return; }                                     // 落とし穴で次の階へ落ちた（events.js）
   const before = visibleEnemies();
   turn++;
