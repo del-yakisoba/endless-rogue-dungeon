@@ -426,7 +426,7 @@ const warpRoom = () => bossLocked ? rooms[BOSS_ROOM] : rooms[rnd(0, rooms.length
 
 function descend(force = false) {
   if (dead || player.x !== stairs.x || player.y !== stairs.y) return;
-  cancelWalk(); stopRepeat();
+  cancelWalk(); stopRepeat(); if (typeof hideEnemyInfo === 'function') hideEnemyInfo();
   if (!force && isReturnFloor(floor)) { showOverlay('choice'); return; }   // 帰還地点：帰還か旅を続けるかを選ぶ
   floor++; sfx('stairs');
   enterFloor();
