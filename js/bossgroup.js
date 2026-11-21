@@ -74,7 +74,7 @@ function setupDuo(br) {
   pair.forEach((id, i) => {
     const t = enemyType(id), full = bossStats(t);
     const hp = Math.max(1, Math.round(full.hp * DUO_HP)), atk = Math.max(1, Math.round(full.atk * DUO_ATK));
-    const p = freeSpotNear(br, cx + (i ? 3 : -3), br.y + 3, []);
+    const p = freeSpotNear(br, cx + (i ? 3 : -3), bossSpawnY(br), []);
     enemies.push(giveBossGauge(giveEnemyGauge(makeBossFrom(t, p.x, p.y, { hp, atk }))));
   });
   // 同じ名前になったら、形の名前を添えて見分けられるようにする
@@ -103,7 +103,7 @@ function setupHero(br) {
   const ref = bossStats(bossRefType(floor));
   const elem = HERO_ELEMS[pick(0, HERO_ELEMS.length - 1)], tech = HERO_TECHS[pick(0, HERO_TECHS.length - 1)];
   const hp = Math.max(1, Math.round(ref.hp * HERO_HP)), atk = Math.max(1, Math.round(ref.atk * HERO_ATK));
-  const x = br.x + Math.floor(br.w / 2), y = br.y + 3;
+  const x = br.x + Math.floor(br.w / 2), y = bossSpawnY(br);
   const e = { id: 'hero', name: '堕ちた旅人', hero: true, shadow: true, elem, bossTech: tech, x, y, hp, maxHp: hp, atk, def: BOSS.def, hit: BOSS.hit,
               boss: true, awake: false, erratic: false, gear: null, uses: null, eq: {}, bag: [], chase: 0, tx: null, ty: null, maxSt: 0, maxMp: 0 };
   for (const slot of ['weapon', 'body', HERO_ARMOR[pick(0, HERO_ARMOR.length - 1)]]) {
