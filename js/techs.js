@@ -37,7 +37,7 @@ const techBoost = id => 1 + 0.1 * ((player.techBook || {})[id] || 0);           
 // 当てる。defMul＝敵の防御をどれだけ効かせるか（兜割りは0.5）。与えたダメージを返す
 function techHit(e, mult, magic, label, aoe = false, defMul = 1) {
   if (!e || !enemies.includes(e)) return 0;
-  let base = effAtk() * mult;
+  let base = effAtk() * mult * (magic ? 1 : 1 + 0.1 * R('w_str3b'));             // 一点突破は物理の技にも乗る
   let d = calcDamage(base, magic ? 0 : Math.round(eDefVsPlayer(e) * defMul));
   if (aoe) d = aoeScale(e, d);                                                    // 範囲攻撃に強い敵（events.js）
   d = Math.round(d * staggerMul(e));                                              // 魔神の隙（bossmoves.js）

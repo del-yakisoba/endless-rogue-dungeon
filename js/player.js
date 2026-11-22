@@ -50,13 +50,13 @@ const chance = p => p > 0 && Math.random() < p;
 const armorCount = () => ARMOR_SLOTS.filter(k => player.eq[k]).length;
 function effAtk() {
   const w = player.eq.weapon, sh = player.eq.shield;
-  let a = player.atk + 2 * R('w_str1');
+  let a = player.atk;
   if (w) {
     a += eqPow(w) + R('w_str4');                                               // 武器の達人
     if (!sh && has('w_tec3b')) a += Math.floor(eqPow(w) * 0.2 * R('w_tec3b'));   // 両手持ち
   }
   if (sh && has('w_tec3a')) a += Math.floor(eqPow(sh) * 0.25 * R('w_tec3a'));    // 盾殴り
-  let m = 1 + 0.1 * R('w_fur4');                                                 // 捨て身
+  let m = (1 + 0.04 * R('w_str1')) * (1 + 0.1 * R('w_fur4'));                     // 剛力（ランクごと+4%、掛け算）・捨て身
   if (has('w_fur3a')) m += Math.floor((1 - player.hp / player.maxHp) * 10) * 0.02 * R('w_fur3a'); // 狂化
   return Math.round(a * m);
 }
@@ -199,7 +199,7 @@ function rayTiles(dx, dy, max, pierce = false) {
   }
   return out;
 }
-const staffDamage = () => Math.round(SPELL_BASE() * (1 + 0.1 * R('m_th1')));   // 雷の基本（spells.js の SPELL_BASE）
+const staffDamage = () => Math.round(SPELL_BASE() + SPELL_RANK_ADD * R('m_th1'));   // 雷の基本（spells.js の SPELL_BASE）
 const staffRange = () => 10 + 2 * R('m_th4');                                    // 射程
 // アイテムの効果範囲（方向を選ぶ間だけ表示）
 const itemRange = (it, dx, dy) => [[player.x + dx, player.y + dy]];
