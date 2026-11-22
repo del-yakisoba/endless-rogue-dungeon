@@ -74,7 +74,7 @@ function makeItem(typeId, rng) {
     it.tech = TECH_IDS[rng(0, TECH_IDS.length - 1)];
     const tt = TECHS[it.tech];
     it.name = `技の書：${tt.name}`;
-    it.desc = `読むと技「${tt.name}」を覚える。もう覚えていれば威力+10%（技の書での強化は5回まで）。${tt.desc}（コスト${tt.cost}）。覚えられるのは技と魔法を合わせて4つまで（忘れることはできない）。`;
+    it.desc = `読むと技「${tt.name}」を覚える。もう覚えていれば威力+10%。${tt.desc}（コスト${tt.cost}）。`;
   }
   if (t.slot) {
     const [lo, hi] = bonusRange(floor);
@@ -127,6 +127,7 @@ function useItem(i) {
     else {
       const prev = player.eq[it.slot];
       player.eq[it.slot] = it; sfx('equip');
+      brokenSlots.delete(it.slot);                                               // 壊れた部位に付け直したら、装備バーの赤い×を消す（combat.js）
       addLog(prev ? `${itemName(prev)}を外して、${itemName(it)}を装備した。` : `${itemName(it)}を装備した。`);
     }
   } else if (it.id === 'ether') {

@@ -190,7 +190,10 @@ function enemiesAct(done = () => {}) {
     if (!fxRaf) fxRaf = requestAnimationFrame(fxLoop);
     setTimeout(next, ms);
   };
-  const finish = () => { enemyBusy = false; done(); };
+  const finish = () => {
+    enemyBusy = false; done();
+    if (queuedSheet) { const m = queuedSheet; queuedSheet = null; if (!dead && !paused && player.hp > 0) openInv(m); }   // 演出中に押された持ち物などを開く（sheets.js）
+  };
   const step = () => {
     while (i < list.length) {
       const e = list[i++];

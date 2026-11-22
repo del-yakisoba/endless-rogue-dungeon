@@ -7,14 +7,14 @@
 // ・技ボタンの右端には、最後に使った魔法が1つ出る。ほかの魔法は「技」パネルから選ぶ
 
 const SPELLS = {
-  bolt:    { tree: 'e_mb1', name: '魔力弾',     mp: 5,  cut: 'e_mb2', aim: true,  col: '#c9a0ff', desc: '最初の敵に0.5倍のダメージ。属性なし（射程5マス）' },
+  bolt:    { tree: 'e_mb1', name: '魔力弾',     mp: 5,  cut: 'e_mb2', aim: true,  col: '#c9a0ff', desc: '最初の敵にダメージ。属性なし（射程5マス）' },
   thunder: { tree: 'm_th1', name: '雷',         mp: 10, cut: 'm_th2', aim: true,  col: '#ffd84a', desc: '向いた方向のいちばん近い敵に雷を落とす（射程10マス）' },
-  fire:    { tree: 'e_fi1', name: '火球',       mp: 10, cut: 'e_fi2', aim: true,  col: '#ff7a3a', desc: '最初の敵に0.8倍のダメージ、3ターン燃焼（射程6マス）' },
-  ice:     { tree: 'e_ic1', name: '氷の矢',     mp: 10,               aim: true,  col: '#9fe6ff', desc: '最初の敵に0.8倍のダメージ、25%で凍結（射程6マス）' },
-  water:   { tree: 'e_wa1', name: '水流',       mp: 8,                aim: true,  col: '#5aa8ff', desc: '一直線の敵すべてに0.6倍、2マス押し流して濡らす（射程5マス）' },
-  wind:    { tree: 'e_wi1', name: '旋風',       mp: 12, cut: 'e_wi2', aim: false, col: '#7fe0a0', desc: '周囲2マスの敵すべてに0.5倍、1マス吹き飛ばす' },
-  rock:    { tree: 'e_ro1', name: '岩石落とし', mp: 12,               aim: true,  col: '#c8a070', desc: '最初の敵に1.2倍のダメージ（射程4マス）' },
-  wood:    { tree: 'e_wo1', name: '茨',         mp: 10,               aim: true,  col: '#7cc35a', desc: '最初の敵に0.7倍、20%吸収、20%で足止め（射程5マス）' },
+  fire:    { tree: 'e_fi1', name: '火球',       mp: 10, cut: 'e_fi2', aim: true,  col: '#ff7a3a', desc: '最初の敵にダメージ、3ターン燃焼（射程6マス）' },
+  ice:     { tree: 'e_ic1', name: '氷の矢',     mp: 10,               aim: true,  col: '#9fe6ff', desc: '最初の敵にダメージ、25%で凍結（射程6マス）' },
+  water:   { tree: 'e_wa1', name: '水流',       mp: 8,                aim: true,  col: '#5aa8ff', desc: '一直線の敵すべてにダメージ、2マス押し流して濡らす（射程5マス）' },
+  wind:    { tree: 'e_wi1', name: '旋風',       mp: 12, cut: 'e_wi2', aim: false, col: '#7fe0a0', desc: '周囲2マスの敵すべてにダメージ、1マス吹き飛ばす' },
+  rock:    { tree: 'e_ro1', name: '岩石落とし', mp: 12,               aim: true,  col: '#c8a070', desc: '最初の敵に大きなダメージ（射程4マス）' },
+  wood:    { tree: 'e_wo1', name: '茨',         mp: 10,               aim: true,  col: '#7cc35a', desc: '最初の敵にダメージ、20%吸収、20%で足止め（射程5マス）' },
 };
 const SPELL_IDS = Object.keys(SPELLS);
 // 魔法は技と同じ4つの枠を使う（技と魔法を合わせて4つまで。忘れられない）
