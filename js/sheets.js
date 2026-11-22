@@ -4,8 +4,12 @@
 // ===== 持ち物画面 =====
 let invSel = -1;
 let invMode = 'items', eqSel = null;
+// 敵の番の演出中に押された画面は、演出が終わったらすぐ開く（押したのに開かない、を防ぐ。enemy.js の enemiesAct）
+let queuedSheet = null;
 function openInv(mode = 'items') {
+  if (enemyBusy && !dead && !paused) { queuedSheet = mode; return; }
   if (dead || paused || enemyBusy) return;
+  queuedSheet = null;
   cancelWalk(); stopRepeat();
   paused = true; invSel = -1; eqSel = null; invMode = mode;
   if (mode === 'equip') brokenSlots.clear();
