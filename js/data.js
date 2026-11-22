@@ -233,21 +233,21 @@ const SKILLS = {
 const TECH_MAX = 4;          // 技と魔法を合わせた枠（技の書の技＋スキルで覚えた魔法で4つまで）
 const TECHS = {
   // 物理の技はスタミナ、魔法の技は魔力を使う（後で1つのゲージに統合するかもしれない）
-  smash:  { name: '強打',     cost: 10, kind: 'phys',  aim: true,  desc: '正面の敵に1.6倍のダメージ' },
-  rush:   { name: '突進',     cost: 13, kind: 'phys',  aim: true,  desc: '最大2マス踏み込んでから、正面の敵に1.3倍のダメージ' },
-  thrust: { name: '二段突き', cost: 13, kind: 'phys',  aim: true,  desc: '正面とその奥の敵に1.2倍のダメージ' },
-  spin:   { name: '回転斬り', cost: 17, kind: 'phys',  aim: false, desc: '周囲8マスの敵すべてに1.0倍のダメージ' },
+  smash:  { name: '強打',     cost: 10, kind: 'phys',  aim: true,  desc: '正面の敵に大きなダメージ' },
+  rush:   { name: '突進',     cost: 13, kind: 'phys',  aim: true,  desc: '最大2マス踏み込んでから、正面の敵にダメージ' },
+  thrust: { name: '二段突き', cost: 13, kind: 'phys',  aim: true,  desc: '正面とその奥の敵にダメージ' },
+  spin:   { name: '回転斬り', cost: 17, kind: 'phys',  aim: false, desc: '周囲8マスの敵すべてにダメージ' },
   bolt:   { name: '魔力弾',   cost: 5, kind: 'magic', aim: true,  desc: '直線5マスの最初の敵に1.4倍のダメージ。防御を無視' },
-  blade:  { name: '斬撃',     cost: 13, kind: 'phys',  aim: true,  desc: '直線3マスの敵すべてに1.0倍のダメージ' },
-  wave:   { name: '衝撃波',   cost: 17, kind: 'phys',  aim: false, desc: '周囲8マスの敵に0.9倍のダメージを与え、1マス押し返す' },
-  trip:   { name: '足払い',   cost: 10, kind: 'phys',  aim: true,  desc: '正面の敵に0.8倍のダメージ。1〜2ターン足止め' },
-  helm:   { name: '兜割り',   cost: 12, kind: 'phys',  aim: true,  desc: '正面の敵に1.4倍のダメージ。敵の防御を50%無視' },
-  flurry: { name: '乱れ突き', cost: 14, kind: 'phys',  aim: true,  desc: '正面の敵に0.5倍のダメージを3回' },
+  blade:  { name: '斬撃',     cost: 13, kind: 'phys',  aim: true,  desc: '直線3マスの敵すべてにダメージ' },
+  wave:   { name: '衝撃波',   cost: 17, kind: 'phys',  aim: false, desc: '周囲8マスの敵にダメージを与え、1マス押し返す' },
+  trip:   { name: '足払い',   cost: 10, kind: 'phys',  aim: true,  desc: '正面の敵にダメージ。1〜2ターン足止め' },
+  helm:   { name: '兜割り',   cost: 12, kind: 'phys',  aim: true,  desc: '正面の敵にダメージ。敵の防御を50%無視' },
+  flurry: { name: '乱れ突き', cost: 14, kind: 'phys',  aim: true,  desc: '正面の敵に3回ダメージ' },
   slam:   { name: 'ぶちかまし', cost: 13, kind: 'phys', aim: true, desc: '正面の敵にダメージを与え、吹き飛ばす。何かにぶつかると追加ダメージ' },
-  knife:  { name: '投げナイフ', cost: 8, kind: 'phys', aim: true,  desc: '直線4マスの最初の敵に0.9倍のダメージ' },
-  leap:   { name: '飛び退き斬り', cost: 10, kind: 'phys', aim: true, desc: '正面の敵に1.0倍のダメージを与えてから、1マス後ろに下がる' },
-  desperate: { name: '渾身の一撃', cost: 15, kind: 'phys', aim: true, desc: '正面の敵に1.0倍のダメージ。HPが減っているほど強くなる' },
-  reckless:  { name: '捨て身',   cost: 12, kind: 'phys', aim: true, desc: '正面の敵に2.0倍のダメージ。自分も最大HPの5%のダメージ' },
+  knife:  { name: '投げナイフ', cost: 8, kind: 'phys', aim: true,  desc: '直線4マスの最初の敵にダメージ' },
+  leap:   { name: '飛び退き斬り', cost: 10, kind: 'phys', aim: true, desc: '正面の敵にダメージを与えてから、1マス後ろに下がる' },
+  desperate: { name: '渾身の一撃', cost: 15, kind: 'phys', aim: true, desc: '正面の敵にダメージ。HPが減っているほど強くなる' },
+  reckless:  { name: '捨て身',   cost: 12, kind: 'phys', aim: true, desc: '正面の敵に大きなダメージ。自分も最大HPの5%のダメージ' },
 };
 const TECH_IDS = Object.keys(TECHS).filter(id => id !== 'bolt');   // 技の書で覚えられる技（魔力弾はスキル「魔弾」で覚える魔法。spells.js）
 // 属性魔法（雷・火・氷・水・風・岩・木）は spells.js で TECHS に足す（技の書では覚えない）
