@@ -186,7 +186,7 @@ function floorStartSkills() {
   takeFloorSnap();
 }
 
-// ===== 巻き戻し：倒れたとき、その階に降りた直後まで戻る（1回の挑戦で1度） =====
+// ===== 巻き戻し：1回の挑戦で1度だけ、倒れるとその階に降りた直後まで戻る =====
 let floorSnap = null;                       // 階に降りた直後の状態（中断セーブにも入れる）
 function takeFloorSnap() { try { floorSnap = JSON.stringify(snapshotRun()); } catch (_) { floorSnap = null; } }
 function tryRewind() {
