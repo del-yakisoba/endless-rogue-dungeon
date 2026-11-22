@@ -127,6 +127,7 @@ function useItem(i) {
     else {
       const prev = player.eq[it.slot];
       player.eq[it.slot] = it; sfx('equip');
+      brokenSlots.delete(it.slot);                                               // 壊れた部位に付け直したら、装備バーの赤い×を消す（combat.js）
       addLog(prev ? `${itemName(prev)}を外して、${itemName(it)}を装備した。` : `${itemName(it)}を装備した。`);
     }
   } else if (it.id === 'ether') {
