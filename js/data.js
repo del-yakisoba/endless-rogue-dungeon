@@ -243,7 +243,7 @@ const TECHS = {
   trip:   { name: '足払い',   cost: 10, kind: 'phys',  aim: true,  desc: '正面の敵に0.8倍のダメージ。1〜2ターン足止め' },
   helm:   { name: '兜割り',   cost: 12, kind: 'phys',  aim: true,  desc: '正面の敵に1.4倍のダメージ。敵の防御を50%無視' },
   flurry: { name: '乱れ突き', cost: 14, kind: 'phys',  aim: true,  desc: '正面の敵に0.5倍のダメージを3回' },
-  slam:   { name: 'ぶちかまし', cost: 13, kind: 'phys', aim: true, desc: '正面の敵に0.8倍のダメージを与え、3マス吹き飛ばす。壁や敵にぶつかると、さらに0.4倍' },
+  slam:   { name: 'ぶちかまし', cost: 13, kind: 'phys', aim: true, desc: '正面の敵にダメージを与え、吹き飛ばす。何かにぶつかると追加ダメージ' },
   knife:  { name: '投げナイフ', cost: 8, kind: 'phys', aim: true,  desc: '直線4マスの最初の敵に0.9倍のダメージ' },
   leap:   { name: '飛び退き斬り', cost: 10, kind: 'phys', aim: true, desc: '正面の敵に1.0倍のダメージを与えてから、1マス後ろに下がる' },
   desperate: { name: '渾身の一撃', cost: 15, kind: 'phys', aim: true, desc: '正面の敵に1.0倍のダメージ。HPが減っているほど強くなる' },
