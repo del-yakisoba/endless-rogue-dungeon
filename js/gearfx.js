@@ -12,20 +12,20 @@ const GEAR_FX = {
   // 武器
   crit:    { on: 'weapon', name: '会心', desc: '会心の確率+5%' },
   drain:   { on: 'weapon', name: '吸収', desc: '与えたダメージの5%だけHPが回復' },
-  fire:    { on: 'weapon', name: '炎',   group: 'wel', el: 'fire',    desc: '火の追加ダメージ（攻撃の15%。火が弱点の敵には1.5倍）' },
-  ice:     { on: 'weapon', name: '氷',   group: 'wel', el: 'ice',     desc: '氷の追加ダメージ（攻撃の15%。氷が弱点の敵には1.5倍）' },
-  thunder: { on: 'weapon', name: '雷',   group: 'wel', el: 'thunder', desc: '雷の追加ダメージ（攻撃の15%。雷が弱点の敵には1.5倍）' },
+  fire:    { on: 'weapon', name: '炎',   group: 'wel', el: 'fire',    desc: '攻撃の15%の火の追加ダメージ' },
+  ice:     { on: 'weapon', name: '氷',   group: 'wel', el: 'ice',     desc: '攻撃の15%の氷の追加ダメージ' },
+  thunder: { on: 'weapon', name: '雷',   group: 'wel', el: 'thunder', desc: '攻撃の15%の雷の追加ダメージ' },
   pierce:  { on: 'weapon', name: '貫通', desc: '敵の防御を10%無視' },
   multi:   { on: 'weapon', name: '連撃', desc: '5%で2回攻撃' },
   // 防具
   guard:   { on: 'armor', name: '守護', desc: '受けるダメージ-5%' },
-  vital:   { on: 'armor', name: '活力', desc: '最大HP+10（装備している間）' },
+  vital:   { on: 'armor', name: '活力', desc: '最大HP+10' },
   rfire:   { on: 'armor', name: '耐火', group: 'rel', el: 'fire',    desc: '火の攻撃のダメージ-30%' },
   rice:    { on: 'armor', name: '耐氷', group: 'rel', el: 'ice',     desc: '氷の攻撃のダメージ-30%' },
   rthunder:{ on: 'armor', name: '耐雷', group: 'rel', el: 'thunder', desc: '雷の攻撃のダメージ-30%' },
-  rpoison: { on: 'armor', name: '耐毒', group: 'rst', sts: 'poison', desc: '毒にかかりにくい（+30%で防ぐ）' },
-  rstun:   { on: 'armor', name: '不動', group: 'rst', sts: 'stun',   desc: '足止めにかかりにくい（+30%で防ぐ）' },
-  rconf:   { on: 'armor', name: '明鏡', group: 'rst', sts: 'conf',   desc: '混乱にかかりにくい（+30%で防ぐ）' },
+  rpoison: { on: 'armor', name: '耐毒', group: 'rst', sts: 'poison', desc: '毒にかかりにくい' },
+  rstun:   { on: 'armor', name: '不動', group: 'rst', sts: 'stun',   desc: '足止めにかかりにくい' },
+  rconf:   { on: 'armor', name: '明鏡', group: 'rst', sts: 'conf',   desc: '混乱にかかりにくい' },
   sturdy:  { on: 'armor', name: '頑丈', desc: '30%で耐久が減らない' },
 };
 const FX_ONE = 0.3, FX_TWO = 0.1;                        // 1個つく確率・2個つく確率（深い階ほど2個が増える）
