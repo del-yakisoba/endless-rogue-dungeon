@@ -397,7 +397,7 @@ const EQUIP_DESC = {
 };
 EQUIP_TYPES.forEach(t => {
   t.icon = ACC_SLOTS.includes(t.slot) ? 'acc' : t.slot;
-  t.desc = EQUIP_DESC[ARMOR_SLOTS.includes(t.slot) ? 'armor' : t.slot] + '耐久が0になると壊れる。';
+  t.desc = EQUIP_DESC[ARMOR_SLOTS.includes(t.slot) ? 'armor' : t.slot];
   ITEM_TYPES.push(t);
 });
 // 補正値：-1〜+1。6階ごとに上限が1上がる（最大+3）
