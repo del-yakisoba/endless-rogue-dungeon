@@ -2,7 +2,7 @@
 // 各ファイルは index.html の順に読み込まれ、トップレベルの宣言を共有する（ビルド不要）
 //
 // ・スキルツリーの「属性魔法」の段にある各系統の1段目で、その属性の魔法を覚える（技の書では覚えない。技の4枠も使わない）
-// ・どれも魔力（MP）を使う。基本ダメージは 12＋階数×1.5 に魔法ごとの倍率、1段目のランクごとに+10%。防御は無視
+// ・どれも魔力（MP）を使う。基本ダメージは 12＋レベル に、1段目のランクごとに+12 を足して、魔法ごとの倍率をかける。防御は無視
 // ・魔法系のスキル（節約・命を削る・魔力暴走・呪術・生命変換・時の砂）はどの属性でも発動する
 // ・技ボタンの右端には、最後に使った魔法が1つ出る。ほかの魔法は「技」パネルから選ぶ
 
@@ -30,9 +30,11 @@ const learnedSpells = () => SPELL_IDS.filter(id => has(SPELLS[id].tree));
 function currentSpell() { const l = learnedSpells(); return l.includes(player.spell) ? player.spell : (l[0] || null); }
 
 // ===== 基本ダメージと射程 =====
-// 魔法の基本ダメージ：12＋階数×1.5（スキルなしなら技より少し上、戦士系のスキルを取れば近接が上回るくらい）
-const SPELL_BASE = () => 12 + floor * 1.5;
-const spellBase = (id, mult) => Math.round(SPELL_BASE() * mult * (1 + 0.1 * R(SPELLS[id].tree)));
+// 魔法の基本ダメージ：12＋レベル（階数では伸びない）。1段目のランクごとに+12を足す（足し算）
+// 魔法に振れば〜100層は技より強く、100層あたりで技（剛力は掛け算）が追い越す
+const SPELL_RANK_ADD = 12;
+const SPELL_BASE = () => 12 + player.lv;
+const spellBase = (id, mult) => Math.round((SPELL_BASE() + SPELL_RANK_ADD * R(SPELLS[id].tree)) * mult);
 const inGrove = () => { const b = biomeIndex(floor); return b === 1 || b === 2; };      // 森林・沼地
 function spellTiles(id, dx, dy) {
   if (id === 'thunder') return rayTiles(dx, dy, staffRange(), has('m_th3a'));
@@ -268,7 +270,7 @@ const SPELL_RUN = {
     const first = tgt[0], fx0 = first.x, fy0 = first.y;
     for (let n = 0; n < shots; n++) tgt.forEach((e, k) => {
       if (!enemies.includes(e)) return;
-      let d = spellBase('bolt', 0.5);                                               // 階数で決まる（MPあたりの火力はほかの魔法とそろえる）
+      let d = spellBase('bolt', 0.5);                                               // レベルで決まる（MPあたりの火力はほかの魔法とそろえる）
       if (has('e_mb5b') && e.hp >= e.maxHp) d = Math.round(d * (1.3 + 0.1 * (R('e_mb5b') - 1)));   // 狙い撃ち
       if (k > 0) d = aoeScale(e, d);
       spellHit(e, d, '魔力弾', { col: COL.heal, fx: () => {} });
