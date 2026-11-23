@@ -32,6 +32,8 @@ const idx = (x, y) => y * W + x;
 const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 // ボス部屋の扉：開いているときは通れるが、遠距離攻撃（杖・技・敵の雷）は通らない。ボス部屋に入ると閉まる
 let bossLocked = false;
+let doorShutAt = 0;                 // 扉が閉まり始めた時刻（演出用。中断から再開したときは0＝閉まりきった状態）
+const DOOR_SHUT_MS = 380;
 const isDoor = (x, y) => inb(x, y) && map[y][x] === DOOR;
 const walkable = (x, y) => inb(x, y) && (map[y][x] === FLOOR || map[y][x] === ICE || (map[y][x] === DOOR && !bossLocked));
 // 投擲物が通るマス：歩けるマスに加えて水と溶岩の上（扉の扱いは呼び出し側で）

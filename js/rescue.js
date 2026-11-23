@@ -158,16 +158,47 @@ function rescueCheck() {
   showOverlay('rescued');
 }
 // 地図に救助先の印（まだ見ていない場所でも出す）
+// 救助先の印：ふわふわ浮かぶ棺桶（ドット絵）。足元の影は高く浮くほど小さく薄くなる
+const COFFIN = [
+  '...oooo...',
+  '..owwwwo..',
+  '.owwccwlo.',
+  'owwwccwwlo',
+  'owccccccwo',
+  'owwwccwwlo',
+  'owwwccwwlo',
+  '.owwccwlo.',
+  '.owwccwlo.',
+  '.owwwwwlo.',
+  '..owwwlo..',
+  '..owwwlo..',
+  '..owwwlo..',
+  '...owlo...',
+  '...oooo...',
+];
+const COFFIN_COL = { o: '#1e120c', w: '#7a4a2a', l: '#9c6538', c: '#e3c98e' };
 function drawRescueMark(ox, oy, ts) {
   if (!onGoalFloor()) return;
-  const g = rescueGoal, px = ox + g.x * ts, py = oy + g.y * ts, k = 0.5 + 0.5 * Math.sin(performance.now() / 250);
+  const g = rescueGoal, px = ox + g.x * ts, py = oy + g.y * ts, t = performance.now();
+  const u = ts / 24, bob = (0.5 + 0.5 * Math.sin(t / 420)) * 3 * u;                      // 0〜3ドット浮く
+  const cw = COFFIN[0].length * u, chh = COFFIN.length * u;
+  const cx = Math.round(px + (ts - cw) / 2), cy = Math.round(py + ts - chh - 4 * u - bob);
   ctx.save();
-  ctx.strokeStyle = COL.hp; ctx.globalAlpha = 0.55 + 0.45 * k; ctx.lineWidth = Math.max(2, ts / 10);
-  const m = ts * (0.18 - 0.06 * k);
-  ctx.strokeRect(px + m, py + m, ts - m * 2, ts - m * 2);
-  ctx.beginPath(); ctx.moveTo(px + ts * 0.32, py + ts * 0.32); ctx.lineTo(px + ts * 0.68, py + ts * 0.68);
-  ctx.moveTo(px + ts * 0.68, py + ts * 0.32); ctx.lineTo(px + ts * 0.32, py + ts * 0.68); ctx.stroke();
+  ctx.globalAlpha = 0.35 - bob / (3 * u) * 0.15; ctx.fillStyle = '#000';                    // 影
+  const sw = ts * (0.42 - bob / (3 * u) * 0.08);
+  ctx.beginPath(); ctx.ellipse(px + ts / 2, py + ts - 3 * u, sw / 2, ts * 0.07, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 0.18 + 0.12 * Math.sin(t / 420);                                      // ほのかな赤い光
+  ctx.fillStyle = COL.hp; ctx.beginPath(); ctx.ellipse(cx + cw / 2, cy + chh / 2, cw * 0.85, chh * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1;
+  COFFIN.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const c = COFFIN_COL[row[x]]; if (!c) continue; ctx.fillStyle = c; ctx.fillRect(cx + Math.round(x * u), cy + Math.round(y * u), Math.ceil(u), Math.ceil(u)); } });
   ctx.restore();
+  keepCoffinAlive();
+}
+// 浮かぶ動きのための再描画（ほかの演出がないときも、救助先が画面にあれば少しずつ描き直す）
+let coffinT = 0;
+function keepCoffinAlive() {
+  if (coffinT || paused) return;
+  coffinT = setTimeout(() => { coffinT = 0; if (map && !paused && onGoalFloor()) draw(); }, 60);
 }
 function drawRescueMini(mx, my, s) {
   if (!onGoalFloor()) return;

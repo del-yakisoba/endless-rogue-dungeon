@@ -124,11 +124,16 @@ function draw() {
     } else if (map[y][x] === FLOOR) {
       ctx.fillStyle = roomOf[y][x] >= 0 ? COL.floor : COL.cor;
       ctx.fillRect(px + g, py + g, ts - g * 2, ts - g * 2);
-    } else if (map[y][x] === DOOR) {                                   // 扉：閉まると太い横木が入る
+    } else if (map[y][x] === DOOR) {                                   // 扉：開いている間は両脇に扉板、ボス部屋に入ると中央へ閉まり、太い横木が入る
       ctx.fillStyle = COL.cor; ctx.fillRect(px, py, ts, ts);
-      ctx.fillStyle = COL.staff; ctx.fillRect(px + g * 2, py + g, ts - g * 4, ts - g * 2);
-      ctx.fillStyle = COL.wall; ctx.fillRect(px + ts / 2 - g / 2, py + g, g, ts - g * 2);
-      if (bossLocked) { ctx.fillStyle = COL.hp; ctx.fillRect(px + g, py + ts / 2 - g * 1.5, ts - g * 2, g * 3); }
+      ctx.fillStyle = COL.wall; ctx.fillRect(px, py, g * 2, ts); ctx.fillRect(px + ts - g * 2, py, g * 2, ts);   // 柱
+      const p = bossLocked ? Math.min(1, (now - doorShutAt) / DOOR_SHUT_MS) : 0, k = 1 - (1 - p) * (1 - p);   // 閉まり具合（はじめ速く、最後ゆっくり）
+      const half = ts / 2 - g * 2, w = Math.max(g, Math.round(half * k));
+      ctx.fillStyle = COL.staff; ctx.fillRect(px + g * 2, py + g, w, ts - g * 2); ctx.fillRect(px + ts - g * 2 - w, py + g, w, ts - g * 2);
+      if (p >= 1) {
+        ctx.fillStyle = COL.wall; ctx.fillRect(px + ts / 2 - g / 2, py + g, g, ts - g * 2);
+        ctx.fillStyle = COL.hp; ctx.fillRect(px + g, py + ts / 2 - g * 1.5, ts - g * 2, g * 3);
+      }
     } else {
       ctx.fillStyle = COL.wall; ctx.fillRect(px, py, ts, ts);
       // 床に面した側だけ縁を明るく
