@@ -396,6 +396,7 @@ function bossRoomCheck() {
   const boss = enemies.find(e => e.boss);
   if (!boss || roomOf[player.y][player.x] !== BOSS_ROOM) return;
   bossLocked = true; sfx('door');
+  doorShutAt = performance.now(); moveAnimUntil = Math.max(moveAnimUntil, doorShutAt + DOOR_SHUT_MS + 50); if (!fxRaf) fxRaf = requestAnimationFrame(fxLoop);   // 扉が閉まる演出（render.js）
   const bs = enemies.filter(e => e.boss);
   bs.forEach(e => { if (e.waveLate) e.waveAt = turn + SWARM_WAVE_TURNS; else e.awake = true; });   // 波の遅れ組は後で起きる（bossgroup.js）
   const who = bs.some(e => e.small) ? '影の群れ' : bs.map(e => e.name).join('と');
