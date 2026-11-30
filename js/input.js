@@ -20,6 +20,10 @@ document.querySelectorAll('#pad button').forEach(b => {
   b.addEventListener('contextmenu', e => e.preventDefault());
 });
 
+// iPhone で長押しすると出る虫眼鏡（文字選択のルーペ）を止める：指を置いた時点の touchstart を打ち消す。
+// 十字キー・攻撃・技バーは pointer イベントで動かしているので、touchstart を止めても操作は変わらない（click を使うボタンには付けない）
+for (const id of ['pad', 'atk', 'techBar']) document.getElementById(id).addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+
 // ===== 入力：攻撃ボタン（フリック入力式） =====
 // タップ＝向いている方向に攻撃 / 少し長押し＝周囲8マスを表示 / 指をずらして離す＝その方向に攻撃
 // 一度ずらしたあと、ボタンの中心あたりに指を戻して離す＝キャンセル（ターンは進まない）
