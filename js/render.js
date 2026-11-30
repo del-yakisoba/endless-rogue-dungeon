@@ -125,7 +125,8 @@ function draw() {
       ctx.fillStyle = roomOf[y][x] >= 0 ? COL.floor : COL.cor;
       ctx.fillRect(px + g, py + g, ts - g * 2, ts - g * 2);
     } else if (map[y][x] === DOOR) {                                   // 扉：開いている間は両脇に扉板、ボス部屋に入ると中央へ閉まり、太い横木が入る
-      ctx.fillStyle = COL.cor; ctx.fillRect(px, py, ts, ts);
+      if (layerOK) ctx.drawImage(mapLayer.cv, x * TS, y * TS, TS, TS, px, py, ts, ts);   // 扉の下はその土地の地面（開いている間は透けて見える）
+      else { ctx.fillStyle = COL.cor; ctx.fillRect(px, py, ts, ts); }
       ctx.fillStyle = COL.wall; ctx.fillRect(px, py, g * 2, ts); ctx.fillRect(px + ts - g * 2, py, g * 2, ts);   // 柱
       const p = bossLocked ? Math.min(1, (now - doorShutAt) / DOOR_SHUT_MS) : 0, k = 1 - (1 - p) * (1 - p);   // 閉まり具合（はじめ速く、最後ゆっくり）
       const half = ts / 2 - g * 2, w = Math.max(g, Math.round(half * k));
