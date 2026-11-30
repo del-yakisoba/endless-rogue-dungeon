@@ -46,7 +46,7 @@ const visibleEnemies = () => enemies.filter(e => vis.has(idx(e.x, e.y)));
 // 画面下には直近3行。その階のログはすべて floorLog に残し、ログ欄をタップすると一覧で見られる
 let floorLog = [];
 const FLOOR_LOG_MAX = 400;
-function addLog(t) { logs.push(t); if (logs.length > 3) logs.shift(); floorLog.push(t); if (floorLog.length > FLOOR_LOG_MAX) floorLog.shift(); renderLog(); }
+function addLog(t) { logs.push(t); if (logs.length > 2) logs.shift(); floorLog.push(t); if (floorLog.length > FLOOR_LOG_MAX) floorLog.shift(); renderLog(); }
 function openLogPanel() {
   if (dead || enemyBusy || !floor || !document.getElementById('title').hidden) return;
   cancelWalk(); stopRepeat(); closeTechPanel(); paused = true;
@@ -125,7 +125,8 @@ function draw() {
       ctx.fillStyle = roomOf[y][x] >= 0 ? COL.floor : COL.cor;
       ctx.fillRect(px + g, py + g, ts - g * 2, ts - g * 2);
     } else if (map[y][x] === DOOR) {                                   // 扉：開いている間は両脇に扉板、ボス部屋に入ると中央へ閉まり、太い横木が入る
-      ctx.fillStyle = COL.cor; ctx.fillRect(px, py, ts, ts);
+      if (layerOK) ctx.drawImage(mapLayer.cv, x * TS, y * TS, TS, TS, px, py, ts, ts);   // 扉の下はその土地の地面（開いている間は透けて見える）
+      else { ctx.fillStyle = COL.cor; ctx.fillRect(px, py, ts, ts); }
       ctx.fillStyle = COL.wall; ctx.fillRect(px, py, g * 2, ts); ctx.fillRect(px + ts - g * 2, py, g * 2, ts);   // 柱
       const p = bossLocked ? Math.min(1, (now - doorShutAt) / DOOR_SHUT_MS) : 0, k = 1 - (1 - p) * (1 - p);   // 閉まり具合（はじめ速く、最後ゆっくり）
       const half = ts / 2 - g * 2, w = Math.max(g, Math.round(half * k));
@@ -494,6 +495,16 @@ function drawStairs(px, py, ts, g) {
   }
 }
 
+// 階段の上では、足踏みボタンが「降りる」になる（画面の「階段を降りる」ボタンも出す）
+const WAIT_HTML = '<span class="wait-dot"></span><small>足踏み</small>', STAIRS_HTML = '<span class="stair-ic"></span><small>降りる</small>';
+function setStairsUI(on) {
+  document.getElementById('descend').hidden = !on;
+  const w = document.querySelector('#pad .wait');
+  if (!w || w.classList.contains('stairs') === on) return;
+  w.classList.toggle('stairs', on);
+  w.setAttribute('aria-label', on ? '階段を降りる' : '足踏み');
+  w.innerHTML = on ? STAIRS_HTML : WAIT_HTML;
+}
 function drawMinimap(cw) {
   const s = Math.max(2, Math.floor(cw / 160)), mw = W * s, mx = cw - mw - s * 3, my = s * 3;
   for (const k of seen) {
@@ -541,7 +552,7 @@ function setAtkArrow([dx, dy]) {
   const D = pixelArrowSvg(['##.....', '###....', '.###...', '..###.#', '...####', '....###', '..#####'], '#e7e2d4');
   document.querySelectorAll('#pad button').forEach(b => {
     const [dx, dy] = b.dataset.d.split(',').map(Number);
-    if (!dx && !dy) { b.innerHTML = '<span class="wait-dot"></span><small>足踏み</small>'; return; }
+    if (!dx && !dy) { b.innerHTML = b.classList.contains('stairs') ? STAIRS_HTML : WAIT_HTML; return; }
     b.innerHTML = `<i class="parw${dx && dy ? ' diag' : ''}"></i>`; setArrow(b.firstChild, dx, dy, S, D);
   });
 }

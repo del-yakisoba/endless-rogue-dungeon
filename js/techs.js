@@ -6,7 +6,14 @@ const GAUGES = { st: { name: 'スタミナ', short: 'ST', max: 'maxSt' }, mp: { 
 const techGauge = t => t.kind === 'magic' ? 'mp' : 'st';
 const canPay = t => t.kind === 'magic' ? canCast(t.cost) : player[techGauge(t)] >= t.cost;   // 魔法は命を削るでHPでも払える（player.js）
 // 技パネルに出す一覧：覚えた技（4つまで）＋属性魔法（spells.js）
-const techList = () => [...player.techs, ...learnedSpells()];
+// 覚えた順に並べる（新しく覚えたものは右に足す。押す位置が変わらないように）。並びは player.tbOrder に残す
+function techList() {
+  const have = [...player.techs, ...learnedSpells()];
+  const order = (player.tbOrder || []).filter(id => have.includes(id));
+  for (const id of have) if (!order.includes(id)) order.push(id);
+  player.tbOrder = order;
+  return order;
+}
 function restoreGauge(g, n) { const max = player[GAUGES[g].max]; const h = Math.max(0, Math.min(n, max - player[g])); player[g] += h; return h; }
 function rushPath(dx, dy) {                       // 突進：踏み込めるマス（最大2）
   const out = []; let x = player.x, y = player.y;

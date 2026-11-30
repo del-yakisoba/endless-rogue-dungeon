@@ -213,7 +213,7 @@ function enterFloor() {
   setupFloorEvents(pr);                                                 // 特殊フロア・モンスターハウス・罠（events.js。専用の乱数なので上の配置は変わらない）
   if (has('c_ex5a')) for (const it of items) if (it.slot && it.bonus < 2 && chance(0.1 * R('c_ex5a'))) it.bonus = 2 + (chance(0.3) ? 1 : 0);
   computeVis();
-  document.getElementById('descend').hidden = true;
+  setStairsUI(false);
   addLog(`B${floor}F に降り立った。`);
   announceFloorEvent();
   trapIntuition();                                                      // 罠の勘（events.js）
@@ -382,7 +382,7 @@ function setupBossFloor() {
   else { const b = giveBossGauge(giveEnemyGauge(makeBoss(br.x + Math.floor(br.w / 2), bossSpawnY(br)))); b.phase2 = floor >= 25; enemies.push(b); }   // ボスは入口寄りで待つ（map.js の BOSS_SPAWN_GAP）。25F から変身する
   enemies.forEach(e => { if (e.boss) e.bigLeft = floor <= 10 ? BIG_LIMIT_10F : -1; });   // 10F の大技は2回まで（-1＝何回でも）
   computeVis();
-  document.getElementById('descend').hidden = true;
+  setStairsUI(false);
   addLog(`B${floor}F ボスの階。通路の先の扉の向こうに、ボスが待っている。`);
   if (DEBUG) addLog(`（ボスの型：${BOSS_KIND_NAME[kind]}${BOSS_BUILT.has(kind) ? '' : '　※未実装のため魔神の影'}）`);
   rescueFloorNote();

@@ -9,6 +9,7 @@ document.querySelectorAll('#pad button').forEach(b => {
   b.addEventListener('pointerdown', ev => {
     ev.preventDefault(); stopRepeat(); cancelWalk();
     if (pendingAim) { resolveAim(dx, dy); return; }
+    if (b.classList.contains('stairs')) { descend(); return; }          // 階段の上では足踏みの代わりに降りる
     act(dx, dy);
     if (interrupt) return;
     repeatT = setTimeout(() => {
@@ -66,7 +67,7 @@ let techBarSig = '', tbHold = null;
 function renderTechBar() {
   if (!player) return;
   const bar = document.getElementById('techBar');
-  const list = [...player.techs, ...learnedSpells()];                 // spells.js
+  const list = techList();                                             // 覚えた順（techs.js）
   const sig = list.map(id => id + (canPay(TECHS[id]) ? 1 : 0) + TECHS[id].cost).join(',') + (tbHold ? '|' + tbHold.id : '');
   if (sig === techBarSig) return;
   techBarSig = sig;

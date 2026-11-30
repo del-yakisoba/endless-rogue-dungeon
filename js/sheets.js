@@ -163,7 +163,7 @@ function renderEqBar() {
     const bar = it ? `<i><b class="${durClass(it)}" style="width:${it.durNow / it.durMax * 100}%"></b></i>` : '<i></i>';
     const title = broken ? `${sl.label}：壊れた` : it ? `${sl.label}：${itemName(it)} 耐久${it.durNow}/${it.durMax}` : `${sl.label}：なし`;
     const n = SPRITE16[it ? it.id : SLOT_SAMPLE[sl.key]] ?? 0;               // 空いている部位は、その部位の見本をうすく
-    const ic = `<span class="ic" style="background-position:${-(n % 16) * 32}px ${-Math.floor(n / 16) * 32}px"></span>`;
+    const ic = `<span class="ic" style="background-position:calc(${-(n % 16) * 64}px / 3) calc(${-Math.floor(n / 16) * 64}px / 3)"></span>`;
     return `<button type="button" class="chip ${it ? 'on' : ''} ${broken ? 'broken' : ''} ${it && it.durNow <= DUR_WARN ? 'warn' : ''}" data-slot="${sl.key}" aria-label="${title}" title="${title}">${ic}${broken ? '<span class="x">×</span>' : ''}${bar}</button>`;
   };
   document.getElementById('eqbar').innerHTML = SLOTS.map(chip).join('');
@@ -199,7 +199,7 @@ function endTurn(moved) {
     if (newcomer) { addLog(`${newcomer.name}が現れた！`); interrupt = true; }
     const onStairs = player.x === stairs.x && player.y === stairs.y;
     if (onStairs && moved) { addLog('階段がある。'); interrupt = true; }
-    document.getElementById('descend').hidden = !onStairs;
+    setStairsUI(onStairs);
     draw();
     saveRun();
     autoPassIfBlocked();                                                        // 足止め・石化・鈍足の休みなら自動でターンを進める
@@ -214,7 +214,7 @@ function gameOver() {
   clearTitleGains(); if (runActive) earnDeathTitles();                         // 称号（titles.js）
   const last = floorLog.slice(-6);                                               // 力尽きる直前のログ（死因が分かるように）
   addLog(`B${floor}F で力尽きた…`);
-  document.getElementById('descend').hidden = true;
+  setStairsUI(false);
   setDeathLog(last);
   // すぐに結果を出さない。①とどめの一撃の動き（踏み込み・エフェクト・ダメージの数字）を最後まで見せてから、
   // ②倒れる（薄くなって画面が沈む）ところを見せ、③結果の画面を出す
