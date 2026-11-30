@@ -187,8 +187,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 }
 .seedform input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .seedform button { width: auto; padding: 8px 12px; font-size: 14px; }
-.side { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(30%, 104px); }
-.side .atk { width: 72%; margin: 9px auto 7px; }   /* 攻撃ボタンは小さめに。金の縁（外側7px）が枠に被らないよう余白をとる */
+.side { display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(30%, 104px); }
+.side .atk { width: 54%; margin: 7px auto 5px; }   /* 攻撃ボタンは小さめに（右の列の高さを十字キーにそろえる）。金の縁（外側7px）が枠に被らないよう余白をとる */
 .bagrow { display: flex; gap: 6px; width: 100%; }
 .bag { flex: 1; min-width: 0; font-size: 13px; padding: 8px 0; }
 .skillbtn { white-space: nowrap; }
@@ -336,7 +336,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .atk:active { transform: translateY(2px); }
 .atk .ic16 { --s: 2; }
 .atk .atk-label { font-size: 13px; line-height: 1; margin-top: 2px; }
-.atk small { position: absolute; left: -7px; bottom: -7px; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+/* 向きの玉は攻撃ボタンの左下の外側へ（ボタンを小さくしたので「攻撃」の字に被らないように） */
+.atk small { position: absolute; left: -24px; bottom: -6px; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   /* 向きの宝石：紺の玉に金の二重の縁、上下左右に金の鋲 */
   background:
     radial-gradient(circle at 50% 2px, #ffd36b 1.6px, transparent 2.2px),
@@ -348,7 +349,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .atk small i { display: block; width: 14px; height: 14px; background: center / contain no-repeat; image-rendering: pixelated; transition: transform .08s; }
 .atk.aiming { background: radial-gradient(circle at 50% 35%, #f3c060, var(--accent) 70%); color: var(--bg); }
 /* 持ち物・装備・技・スキル：アイコンつき */
-.bag { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 0 6px; font-size: 11px; color: var(--fg); }
+.bag { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 0 3px; font-size: 11px; color: var(--fg); }
 .bag .ic16 { --s: 1.5; }
 .skillbtn.has-sp { color: var(--accent); box-shadow: inset 0 2px 0 var(--btn-hi), inset 0 -3px 0 var(--btn-lo), 0 0 0 2px var(--accent); }
 .ic16 { --s: 1; display: block; width: calc(16px * var(--s)); height: calc(16px * var(--s)); flex: none;
