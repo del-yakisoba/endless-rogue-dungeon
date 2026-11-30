@@ -86,6 +86,12 @@ function showTitle() {
   renderTitle();
   document.getElementById('title').hidden = false;
 }
+// 潜るボタンの文字：シードを入れたら「シード ○○ で潜る」（どのシードで潜るか分かるように）
+function diveLabel() {
+  const sv = hasSave() ? peekSave() : null, sd = normSeed(document.getElementById('seedInput').value);
+  const go = sd ? `シード ${sd} で${sv ? '新しく' : ''}潜る` : sv ? '新しく潜る' : '潜る';
+  document.getElementById('dive').textContent = sv && diveArmed ? `もう一度押すと、中断中の挑戦をあきらめて${sd ? `シード ${sd} で` : ''}新しく潜る（${sv.player.gold}Gは失う）` : go;
+}
 function hideTitle() { document.getElementById('title').hidden = true; }
 const shopType = id => ITEM_TYPES.find(t => t.id === id);
 function renderTitle() {
@@ -109,7 +115,7 @@ function renderTitle() {
   $('resume').hidden = !sv;
   if (sv) $('resume').textContent = `続きから（B${sv.floor}F・所持${sv.player.gold}G）`;
   $('dive').classList.toggle('primary', !sv);
-  $('dive').textContent = sv ? (diveArmed ? `もう一度押すと、中断中の挑戦をあきらめて新しく潜る（${sv.player.gold}Gは失う）` : '新しく潜る') : '潜る';
+  diveLabel();
   renderRescueTitle();
   $('openShop').textContent = $('shopSec').hidden ? 'ショップ（持ち込み品・初期SPを買う）' : 'ショップを閉じる';
 }

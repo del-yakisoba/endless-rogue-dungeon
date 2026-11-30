@@ -335,7 +335,8 @@ const diveNow = () => {
 document.getElementById('resume').addEventListener('click', () => resumeRun());
 document.getElementById('dive').addEventListener('click', diveNow);
 document.getElementById('seedForm').addEventListener('submit', e => { e.preventDefault(); diveNow(); });
-document.getElementById('tLastSeed').addEventListener('click', () => { document.getElementById('seedInput').value = lastSeed; });
+document.getElementById('tLastSeed').addEventListener('click', () => { document.getElementById('seedInput').value = lastSeed; diveLabel(); });
+document.getElementById('seedInput').addEventListener('input', diveLabel);
 document.getElementById('tShop').addEventListener('click', e => { const b = e.target.closest('[data-buy]'); if (b && !b.disabled) buy(b.dataset.buy); });
 document.getElementById('tCart').addEventListener('click', e => { const b = e.target.closest('[data-refund]'); if (b) refund(b.dataset.refund); });
 document.getElementById('openShop').addEventListener('click', () => { const sec = document.getElementById('shopSec'); sec.hidden = !sec.hidden; renderTitle(); if (!sec.hidden) sec.scrollIntoView?.({ block: 'start', behavior: 'smooth' }); });
@@ -349,10 +350,14 @@ const setRescueShop = on => {
 document.getElementById('goShop').addEventListener('click', () => setRescueShop(!rescueShop));
 document.getElementById('shopBack').addEventListener('click', () => setRescueShop(false));
 // スマホのキーボードを閉じる：入力欄の外をタップ・正しいコードを貼ったとき（改行は入れられる）
-document.addEventListener('pointerdown', e => {
+// ボタンを押したときは、押し終わってから（click で）閉じる。指を置いた瞬間に閉じると、キーボードが引っ込んで画面がずれ、
+// ボタンが指の下から逃げて押せないことがある（シードを入れてすぐ「潜る」を押したときなど）
+const blurField = e => {
   const a = document.activeElement;
   if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT') && !e.target.closest('textarea, input')) a.blur();
-}, true);
+};
+document.addEventListener('pointerdown', e => { if (!e.target.closest('button')) blurField(e); }, true);
+document.addEventListener('click', blurField, true);
 document.getElementById('sosInput').addEventListener('input', e => { if (!parseSos(e.target.value).err) e.target.blur(); });
 document.getElementById('okInput').addEventListener('input', e => { if (/OK-[2-9A-HJ-NP-Z]{4}-?[2-9A-HJ-NP-Z]{4}/i.test(e.target.value)) e.target.blur(); });
 document.getElementById('tDebug').addEventListener('click', () => { bank += 1000; saveBank(); renderTitle(); });
