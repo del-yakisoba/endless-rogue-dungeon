@@ -9,6 +9,7 @@ document.querySelectorAll('#pad button').forEach(b => {
   b.addEventListener('pointerdown', ev => {
     ev.preventDefault(); stopRepeat(); cancelWalk();
     if (pendingAim) { resolveAim(dx, dy); return; }
+    if (b.classList.contains('stairs')) { descend(); return; }          // 階段の上では足踏みの代わりに降りる
     act(dx, dy);
     if (interrupt) return;
     repeatT = setTimeout(() => {

@@ -154,7 +154,7 @@ function rescueCheck() {
   markUsed(g.id);                                                    // 同じ救助依頼では二度と救助できない
   saveRecentOk(g);                                                   // タイトルから見直せるよう、直近3回分を残す
   dead = true; cancelWalk(); stopRepeat(); clearSave();
-  document.getElementById('descend').hidden = true;
+  setStairsUI(false);
   showOverlay('rescued');
 }
 // 地図に救助先の印（まだ見ていない場所でも出す）

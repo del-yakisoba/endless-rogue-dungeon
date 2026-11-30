@@ -494,6 +494,16 @@ function drawStairs(px, py, ts, g) {
   }
 }
 
+// 階段の上では、足踏みボタンが「降りる」になる（画面の「階段を降りる」ボタンも出す）
+const WAIT_HTML = '<span class="wait-dot"></span><small>足踏み</small>', STAIRS_HTML = '<span class="stair-ic"></span><small>降りる</small>';
+function setStairsUI(on) {
+  document.getElementById('descend').hidden = !on;
+  const w = document.querySelector('#pad .wait');
+  if (!w || w.classList.contains('stairs') === on) return;
+  w.classList.toggle('stairs', on);
+  w.setAttribute('aria-label', on ? '階段を降りる' : '足踏み');
+  w.innerHTML = on ? STAIRS_HTML : WAIT_HTML;
+}
 function drawMinimap(cw) {
   const s = Math.max(2, Math.floor(cw / 160)), mw = W * s, mx = cw - mw - s * 3, my = s * 3;
   for (const k of seen) {
@@ -541,7 +551,7 @@ function setAtkArrow([dx, dy]) {
   const D = pixelArrowSvg(['##.....', '###....', '.###...', '..###.#', '...####', '....###', '..#####'], '#e7e2d4');
   document.querySelectorAll('#pad button').forEach(b => {
     const [dx, dy] = b.dataset.d.split(',').map(Number);
-    if (!dx && !dy) { b.innerHTML = '<span class="wait-dot"></span><small>足踏み</small>'; return; }
+    if (!dx && !dy) { b.innerHTML = b.classList.contains('stairs') ? STAIRS_HTML : WAIT_HTML; return; }
     b.innerHTML = `<i class="parw${dx && dy ? ' diag' : ''}"></i>`; setArrow(b.firstChild, dx, dy, S, D);
   });
 }

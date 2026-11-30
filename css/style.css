@@ -137,8 +137,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .techgrid button:disabled { opacity: 0.45; }
 .technote { margin: 0; font-size: 11px; color: var(--muted); line-height: 1.4; }
 .stairs-btn {
-  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
-  background: var(--accent); color: var(--bg); border-color: var(--accent); padding: 10px 22px; font-size: 16px;
+  position: absolute; right: 8px; bottom: 8px;   /* 右下の隅（旅人は画面の中央、ミニマップは右上なので被らない） */
+  background: var(--accent); color: var(--bg); border-color: var(--accent); padding: 6px 12px; font-size: 14px;
 }
 .aim-cancel { position: absolute; left: 10px; top: 10px; }
 .over { display: flex; flex-direction: column; background: rgba(8, 9, 13, 0.96); text-align: center; overflow-y: auto; overscroll-behavior: contain; }
@@ -329,6 +329,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .pad .wait { flex-direction: column; gap: 3px; color: var(--accent); }
 .pad .wait .wait-dot { width: 6px; height: 6px; background: #ffd36b; box-shadow: 0 0 0 2px #1a1422; }
 .pad .wait small { font-size: 10px; line-height: 1; }
+/* 階段の上：足踏みボタンが「降りる」に（金の段々のアイコン） */
+.pad .wait.stairs { color: var(--bg); background: var(--accent); }
+.pad .wait .stair-ic { width: 12px; height: 12px; background:
+  linear-gradient(currentColor, currentColor) 0 0 / 4px 12px no-repeat,
+  linear-gradient(currentColor, currentColor) 4px 4px / 4px 8px no-repeat,
+  linear-gradient(currentColor, currentColor) 8px 8px / 4px 4px no-repeat; }
 /* 攻撃：金の縁取りのメダル。剣のアイコンと向き */
 .atk { position: relative; gap: 0; border: none; color: var(--accent);
   background: radial-gradient(circle at 50% 35%, #2a2416, #14110b 70%);

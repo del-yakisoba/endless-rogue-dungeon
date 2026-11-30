@@ -61,7 +61,7 @@ function applyRunData(d) {
   // ボス階の形が変わった古い中断データは、ボス階の最初からやり直す（プレイヤーの状態はそのまま）
   if (isReturnFloor(floor) && d.bossLayout !== BOSS_LAYOUT) { enemies = []; items = []; seen = new Set(); setupBossFloor(); addLog('ボス階の形が変わったため、この階の最初から再開した。'); return false; }
   computeVis();
-  document.getElementById('descend').hidden = !(player.x === stairs.x && player.y === stairs.y);
+  setStairsUI(player.x === stairs.x && player.y === stairs.y);
   return true;
 }
 
