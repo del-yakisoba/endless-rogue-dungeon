@@ -163,7 +163,7 @@ function renderEqBar() {
     const bar = it ? `<i><b class="${durClass(it)}" style="width:${it.durNow / it.durMax * 100}%"></b></i>` : '<i></i>';
     const title = broken ? `${sl.label}：壊れた` : it ? `${sl.label}：${itemName(it)} 耐久${it.durNow}/${it.durMax}` : `${sl.label}：なし`;
     const n = SPRITE16[it ? it.id : SLOT_SAMPLE[sl.key]] ?? 0;               // 空いている部位は、その部位の見本をうすく
-    const ic = `<span class="ic" style="background-position:${-(n % 16) * 32}px ${-Math.floor(n / 16) * 32}px"></span>`;
+    const ic = `<span class="ic" style="background-position:calc(${-(n % 16) * 64}px / 3) calc(${-Math.floor(n / 16) * 64}px / 3)"></span>`;
     return `<button type="button" class="chip ${it ? 'on' : ''} ${broken ? 'broken' : ''} ${it && it.durNow <= DUR_WARN ? 'warn' : ''}" data-slot="${sl.key}" aria-label="${title}" title="${title}">${ic}${broken ? '<span class="x">×</span>' : ''}${bar}</button>`;
   };
   document.getElementById('eqbar').innerHTML = SLOTS.map(chip).join('');

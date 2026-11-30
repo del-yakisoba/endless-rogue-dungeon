@@ -59,8 +59,8 @@ body {
 }
 .bar { display: flex; flex-direction: column; gap: 5px; font-size: 15px; }
 .bar-row { display: flex; align-items: center; column-gap: 12px; }
-.bar-row .gold { margin-left: auto; }
-.bar-row.sub { font-size: 12px; column-gap: 10px; }
+.bar-row .gold { margin-left: auto; white-space: nowrap; }
+.bar-row .sub { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 1px; font-size: 11px; line-height: 1.2; min-width: 0; }   /* 最高・ターンなどはSPの横に小さく（2段まで折り返す） */
 /* HP・ST・MP：同じ形のゲージに数字を重ねる */
 .gauges { column-gap: 6px; }
 .gauge { position: relative; flex: 1; height: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; overflow: hidden; min-width: 0; }
@@ -84,7 +84,7 @@ button:active { background: var(--line); }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .stage { flex: 1; min-height: 0; position: relative; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--wall); }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
-.log { min-height: 3.9em; font-size: 14px; line-height: 1.3; display: flex; flex-direction: column; justify-content: flex-end; }
+.log { min-height: 2.6em; font-size: 14px; line-height: 1.3; display: flex; flex-direction: column; justify-content: flex-end; }
 .log div { color: var(--muted); }
 .log div:last-child { color: var(--fg); }
 /* 技ボタン：4つ横並び。タップで発動、長押しで方向選び */
@@ -100,7 +100,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .techbar .tb-swap { border-color: var(--muted); color: var(--fg); padding: 4px 0; font-size: 13px; }   /* 技と魔法の切り替え */
 .techbar .tb-swap.on { border-color: var(--heal); }
 .techbar .tb-empty { border: 1px dashed var(--line); border-radius: 6px; box-sizing: border-box; }
-.controls { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.controls { display: flex; flex-direction: column; gap: 8px; }   /* 上段に技バー、下段に十字キーとボタン */
+.ctl-row { display: flex; align-items: center; justify-content: center; gap: 16px; }
 .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(62%, 228px); }
 .atk {
   width: 100%; aspect-ratio: 1; border-radius: 50%; padding: 0; touch-action: none;
@@ -193,12 +194,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .skillbtn { white-space: nowrap; }
 .skillbtn.has-sp { border-color: var(--accent); color: var(--accent); }
 .eqbar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
-/* 装備：部位ごとにアイコン（img/sprites16.png を2倍）。空いている部位はうすい見本、下に耐久ゲージ */
+/* 装備：部位ごとにアイコン（img/sprites16.png を4/3倍＝iPhone（3倍画面）でちょうど4倍になりドットがにじまない）。空いている部位はうすい見本、下に耐久ゲージ */
 .chip {
-  position: relative; padding: 2px 0 5px; display: flex; justify-content: center; overflow: hidden; border-radius: 4px;
+  position: relative; padding: 1px 0 4px; display: flex; justify-content: center; overflow: hidden; border-radius: 4px;
   background: var(--panel); border: 1px solid var(--line); min-width: 0;
 }
-.chip .ic { width: 32px; height: 32px; background-image: url(../img/sprites16.png); background-size: 512px auto; image-rendering: pixelated; }
+.chip .ic { width: calc(64px / 3); height: calc(64px / 3); background-image: url(../img/sprites16.png); background-size: calc(1024px / 3) auto; image-rendering: pixelated; }
 .chip:not(.on) .ic { opacity: 0.18; filter: grayscale(1); }
 .chip .x { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--bg); }
 .chip i { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 2px; background: var(--line); border-radius: 1px; overflow: hidden; }
@@ -213,7 +214,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .charsel button { flex: 1; padding: 8px 0; font-size: 15px; width: auto; }
 .charsel button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--line); }
 .charinfo { font-size: 13px; line-height: 1.5; max-width: 260px; }
-.sp { padding: 3px 8px; font-size: 13px; background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.sp { white-space: nowrap; padding: 3px 8px; font-size: 13px; background: var(--accent); color: var(--bg); border-color: var(--accent); }
 .skill-view { display: flex; flex-direction: column; gap: 10px; }
 .skill-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .skill-head .sp-left { font-size: 16px; white-space: nowrap; }

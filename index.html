@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
-<link rel="stylesheet" href="css/style.css?v=ee334bfe">
+<link rel="stylesheet" href="css/style.css?v=a9f05916">
 
 <div class="app">
   <div class="pvbar" id="pvBar" hidden><span id="pvName"></span><button id="pvNext" type="button">次へ</button><button id="pvEnd" type="button">終わる</button></div>
@@ -11,6 +11,12 @@
       <span class="floor" id="floor">B1F</span>
       <span class="stat">Lv<b id="lv">1</b></span>
       <button id="spBtn" class="sp" type="button" hidden>SP 0</button>
+      <span class="sub"><span class="stat">最高 <b id="best">B1F</b></span>
+      <span class="stat" id="turnStat">T <b id="turn">0</b></span>
+      <span class="stat" id="ecountStat">敵 <b id="ecount">0</b></span>
+      <span class="stat" id="seedStat">シード <b id="seedTxt"></b></span>
+      <span class="rtag" id="rescueTag" hidden></span>
+      <span class="rtag evtag" id="eventTag" hidden></span></span>
       <span class="stat gold">G <b id="gold">0</b></span>
       <button id="menuBtn" type="button" aria-label="メニュー">≡</button>
     </div>
@@ -18,14 +24,6 @@
       <div class="gauge hpg"><i id="hpbar" style="width:100%"></i><span>HP <b id="hp">30/30</b></span></div>
       <div class="gauge"><i id="stbar" class="stfill" style="width:100%"></i><span>ST <b id="st">20/20</b></span></div>
       <div class="gauge"><i id="mpbar" class="mpfill" style="width:100%"></i><span>MP <b id="mp">10/10</b></span></div>
-    </div>
-    <div class="bar-row sub">
-      <span class="stat">最高 <b id="best">B1F</b></span>
-      <span class="stat" id="turnStat">T <b id="turn">0</b></span>
-      <span class="stat" id="ecountStat">敵 <b id="ecount">0</b></span>
-      <span class="stat" id="seedStat">シード <b id="seedTxt"></b></span>
-      <span class="rtag" id="rescueTag" hidden></span>
-      <span class="rtag evtag" id="eventTag" hidden></span>
     </div>
     <div class="bar-row stsbar" id="stsBar" hidden></div>
   </div>
@@ -179,8 +177,9 @@
     </div>
   </div>
   <div class="log" id="log" aria-live="polite" role="button" title="タップでこの階のログを見る"></div>
-  <div class="techbar" id="techBar" aria-label="技（タップで向いている方向、長押しで方向を選ぶ）"></div>
   <div class="controls">
+    <div class="techbar" id="techBar" aria-label="技（タップで向いている方向、長押しで方向を選ぶ）"></div>
+  <div class="ctl-row">
   <div class="pad" id="pad">
     <button type="button" data-d="-1,-1" aria-label="左上">↖</button>
     <button type="button" data-d="0,-1" aria-label="上">↑</button>
@@ -196,6 +195,7 @@
     <button type="button" class="atk" id="atk" aria-label="攻撃（長押しで方向を選ぶ）"><span class="ic16" data-ic="sword"></span><span class="atk-label">攻撃</span><small id="atkDir"><i></i></small></button>
     <div class="bagrow"><button type="button" class="bag" id="bagBtn"><span class="ic16" data-ic="bag"></span>持ち物</button><button type="button" class="bag" id="eqBtn"><span class="ic16" data-ic="ibody"></span>装備</button></div>
     <div class="bagrow"><button type="button" class="bag" id="techBtn"><span class="ic16" data-ic="book"></span>技</button><button type="button" class="bag skillbtn" id="skillBtn"><span class="ic16" data-ic="star"></span><span id="skillLabel">スキル</span></button></div>
+  </div>
   </div>
   </div>
   <div class="story" id="story" hidden>
@@ -222,9 +222,9 @@
 <script src="js/gearfx.js?v=55ee3d2f"></script>
 <script src="js/techs.js?v=b8e49fb2"></script>
 <script src="js/spells.js?v=7c30e20a"></script>
-<script src="js/sheets.js?v=699b120c"></script>
+<script src="js/sheets.js?v=193afd0c"></script>
 <script src="js/sprites16.js?v=eb59c239"></script>
-<script src="js/render.js?v=ed439f91"></script>
+<script src="js/render.js?v=95a4fadf"></script>
 <script src="js/tiles.js?v=dbc7ecbc"></script>
 <script src="js/options.js?v=38bad474"></script>
 <script src="js/sfx.js?v=7e8f88ea"></script>

@@ -46,7 +46,7 @@ const visibleEnemies = () => enemies.filter(e => vis.has(idx(e.x, e.y)));
 // 画面下には直近3行。その階のログはすべて floorLog に残し、ログ欄をタップすると一覧で見られる
 let floorLog = [];
 const FLOOR_LOG_MAX = 400;
-function addLog(t) { logs.push(t); if (logs.length > 3) logs.shift(); floorLog.push(t); if (floorLog.length > FLOOR_LOG_MAX) floorLog.shift(); renderLog(); }
+function addLog(t) { logs.push(t); if (logs.length > 2) logs.shift(); floorLog.push(t); if (floorLog.length > FLOOR_LOG_MAX) floorLog.shift(); renderLog(); }
 function openLogPanel() {
   if (dead || enemyBusy || !floor || !document.getElementById('title').hidden) return;
   cancelWalk(); stopRepeat(); closeTechPanel(); paused = true;
