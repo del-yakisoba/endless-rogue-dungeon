@@ -79,6 +79,7 @@ button {
   font: inherit; color: var(--fg); background: var(--panel);
   border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px;
   touch-action: manipulation; cursor: pointer;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 button:active { background: var(--line); }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -102,7 +103,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .techbar .tb-empty { border: 1px dashed var(--line); border-radius: 6px; box-sizing: border-box; }
 .controls { display: flex; flex-direction: column; gap: 8px; }   /* 上段に技バー、下段に十字キーとボタン */
 .ctl-row { display: flex; align-items: center; justify-content: center; gap: 16px; }
-.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(62%, 228px); }
+.pad { touch-action: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(62%, 228px); }
 .atk {
   width: 100%; aspect-ratio: 1; border-radius: 50%; padding: 0; touch-action: none;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
