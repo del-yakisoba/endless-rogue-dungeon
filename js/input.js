@@ -205,11 +205,16 @@ const KEYS = {
 window.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || paused) return; if (pendingAim) { const d = KEYS[e.key]; if (e.key === 'Escape') cancelAim(); else if (d) { e.preventDefault(); resolveAim(d[0], d[1]); } return; } if (e.key === '>' || e.key === 'Enter') { descend(); return; } if (e.key === 'f' || e.key === ' ') { e.preventDefault(); attack(...player.dir); return; } if (e.key === 't') { openTechPanel(); return; } const d = KEYS[e.key]; if (d) { e.preventDefault(); cancelWalk(); act(d[0], d[1]); } });
 
 // メニューボタン：開いているときにもう一度押すとゲームに戻る
-document.getElementById('menuBtn').addEventListener('click', () => {
+// iPhone では、画面の演出が重いとき（ボス戦など）にタップの click が届かないことがあるため、指を離した瞬間（pointerup）で開く。
+// pointerup で開いた直後の click は無視する（二重に開閉しないように）。マウス・キーボードは従来どおり click で
+let menuTapAt = 0;
+function menuToggle() {
   if (dead || !document.getElementById('title').hidden || overMode === 'choice') return;
   if (!document.getElementById('over').hidden) { hideOverlay(); return; }
   closeInv(); closeTechPanel(); showOverlay('menu');
-});
+}
+document.getElementById('menuBtn').addEventListener('pointerup', e => { if (e.pointerType === 'mouse') return; menuTapAt = performance.now(); menuToggle(); });
+document.getElementById('menuBtn').addEventListener('click', () => { if (performance.now() - menuTapAt < 700) return; menuToggle(); });
 const toggleSheet = mode => { if (pendingAim) { cancelAim(); return; } if (document.getElementById('inv').hidden) openInv(mode); else if (invMode === mode) closeInv(); else { invMode = mode; invSel = -1; eqSel = null; if (mode === 'equip') brokenSlots.clear(); renderInv(); renderEqBar(); } };
 document.getElementById('bagBtn').addEventListener('click', () => toggleSheet('items'));
 document.getElementById('eqBtn').addEventListener('click', () => toggleSheet('equip'));
