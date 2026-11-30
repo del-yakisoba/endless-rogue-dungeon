@@ -60,7 +60,7 @@ function setupFloorEvents(startRoom) {
     if (dbgNextEvent) { if (dbgNextEvent.special) floorEvent.special = dbgNextEvent.special; if (dbgNextEvent.mh) wantMh = true; dbgNextEvent = null; }
     if (floorEvent.special) applySpecial(floorEvent.special);
     if (wantMh) {
-      const cand = rooms.map((_, i) => i).filter(i => i !== startRoom && rooms[i].w * rooms[i].h >= 12);
+      const cand = rooms.map((_, i) => i).filter(i => i !== startRoom && rooms[i].cells.length >= 12);
       if (cand.length) { floorEvent.mh = cand[grnd(0, cand.length - 1)]; fillMonsterHouse(floorEvent.mh); }
     }
     placeTraps();
@@ -69,8 +69,8 @@ function setupFloorEvents(startRoom) {
 
 function freeTilesIn(r) {
   const out = [];
-  for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++)
-    if (plainFloor(x, y) && !occupied(x, y) && !itemAt(x, y) && !trapAt(x, y) && !(x === stairs.x && y === stairs.y)) out.push({ x, y });
+  for (const k of r.cells) { const x = k % W, y = Math.floor(k / W);
+    if (plainFloor(x, y) && !occupied(x, y) && !itemAt(x, y) && !trapAt(x, y) && !(x === stairs.x && y === stairs.y)) out.push({ x, y }); }
   return out;
 }
 function randomFloorItem(p) {
@@ -83,7 +83,7 @@ const goldItem = (p, amount) => ({ id: 'gold', icon: 'gold', col: 'acc', name: `
 function scatter(n, make) {                                          // ランダムな部屋の空いている床に n 個
   for (let k = 0, tries = 0; k < n && tries < n * 20; tries++) {
     const r = rooms[grnd(0, rooms.length - 1)];
-    const p = { x: grnd(r.x, r.x + r.w - 1), y: grnd(r.y, r.y + r.h - 1) };
+    const p = roomTile(r);
     if (!plainFloor(p.x, p.y) || itemAt(p.x, p.y) || occupied(p.x, p.y) || (p.x === stairs.x && p.y === stairs.y)) continue;
     items.push(make(p)); k++;
   }
@@ -122,7 +122,7 @@ function placeTraps() {
   const pick = () => { let roll = grnd(0, total - 1); for (const [id, t] of pool) { if ((roll -= t.w) < 0) return id; } return pool[0][0]; };
   const put = r => {
     for (let t = 0; t < 30; t++) {
-      const x = grnd(r.x, r.x + r.w - 1), y = grnd(r.y, r.y + r.h - 1);
+      const { x, y } = roomTile(r);
       if (!plainFloor(x, y) || trapAt(x, y) || itemAt(x, y) || enemyAt(x, y) || (x === stairs.x && y === stairs.y) || cheb(x, y, player.x, player.y) <= 1) continue;
       traps.push({ x, y, id: pick(), shown: false }); return;
     }
@@ -189,7 +189,7 @@ function stepTrap() {
   if (t.id === 'warp') {
     const r = warpRoom();
     for (let n = 0; n < 50; n++) {
-      const x = rnd(r.x, r.x + r.w - 1), y = rnd(r.y, r.y + r.h - 1);
+      const { x, y } = roomTile(r, rnd);
       if (!occupied(x, y) && plainFloor(x, y) && !trapAt(x, y)) { player.x = x; player.y = y; break; }
     }
     addLog('どこかへ飛ばされた。'); sfx('warp'); computeVis(); pickUp();
@@ -276,7 +276,7 @@ function enemyStepTrap(e) {
     if (seenIt) addLog(`${e.name}は穴に落ちていった。`);
   } else if (t.id === 'warp') {
     const r = rooms[rnd(0, rooms.length - 1)];
-    for (let n = 0; n < 50; n++) { const x = rnd(r.x, r.x + r.w - 1), y = rnd(r.y, r.y + r.h - 1); if (plainFloor(x, y) && !occupied(x, y)) { e.x = x; e.y = y; break; } }
+    for (let n = 0; n < 50; n++) { const { x, y } = roomTile(r, rnd); if (plainFloor(x, y) && !occupied(x, y)) { e.x = x; e.y = y; break; } }
   } else if (t.id === 'mine') {
     sfx('blast');
     const hit = [e, ...DIRS.map(([dx, dy]) => enemyAt(e.x + dx, e.y + dy)).filter(Boolean)];

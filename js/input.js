@@ -302,6 +302,9 @@ document.getElementById('toTitle').addEventListener('click', showTitle);
 document.getElementById('dbgMh').addEventListener('click', () => debugNextEvent({ mh: true }));
 let dbgSpecialI = 0;
 document.getElementById('dbgSpecial').addEventListener('click', () => { const ks = Object.keys(SPECIALS); debugNextEvent({ special: ks[dbgSpecialI++ % ks.length] }); });
+const DBG_LAYOUTS = ['bigroom', 'maze', 'ring', 'cave', 'forest', 'swamp', 'rooms'];
+let dbgLayoutI = 0;
+document.getElementById('dbgLayout').addEventListener('click', () => debugNextLayout(DBG_LAYOUTS[dbgLayoutI++ % DBG_LAYOUTS.length]));
 document.getElementById('dbgTraps').addEventListener('click', debugRevealTraps);
 document.getElementById('dbgStay').addEventListener('click', () => { const n = [...STAY_OMENS.map(([t]) => t), STAY_LIMIT].find(t => t > floorTurns); if (n) floorTurns = n - 1; hideOverlay(); addLog(`（滞在 ${floorTurns}ターン）`); });
 document.getElementById('dbgBoss').addEventListener('click', () => debugToFloor(nextBossFloor(floor)));
@@ -421,5 +424,6 @@ if (DEBUG) window.__erd = {
   player: () => player, enemies: () => enemies, useTech: (id, d) => { useTech(id, d || player.dir); endTurn(false); }, techRange: (id, dx, dy) => techRange(id, dx, dy), bank: () => bank, saveRun, resumeRun, hasSave, clearSave, setBank: n => { bank = n; }, buy, refund, startDive, showTitle, cart: () => cart, descend, gainExp: n => gainExp(n), learn: id => learnSkill(id), R: id => R(id), setRank: (id, r) => player.skills.set(id, r), state: id => { const f = findNode(id); return nodeState(f.b, f.n); }, spent: name => spentIn(branches().find(b => b.name === name)), items: () => items, makeItem: id => makeItem(id, rnd), give: id => { player.inv.push(makeItem(id, rnd)); }, useItem: i => { useItem(i); endTurn(false); }, pickUp,
   newGame, warp: () => { enemies.filter(e => e.boss).forEach(b => killEnemy(b)); player.x = stairs.x; player.y = stairs.y; descend(); }, boss: () => enemies.find(e => e.boss), locked: () => bossLocked,
   info: () => ({ floor, seed, best, hp: player.hp }),
+  layout: () => layout, rooms: () => rooms, map: () => map, roomOf: () => roomOf, nextLayout: k => debugNextLayout(k), toFloor: f => debugToFloor(f), vis: () => vis,
 };
 if (document.fonts) document.fonts.ready.then(() => draw());

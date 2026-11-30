@@ -179,11 +179,13 @@ function enterFloor() {
   const order = gshuffle(rooms.map((_, i) => i));
   const pr = order[0];
   Object.assign(player, randomInRoom(pr));
-  stairs = stairsSpot(order[1]); // 階段はスタートと別の部屋、通路の出入口の前は避ける
-  const others = order.slice(1);
+  stairs = stairsSpot(order.length > 1 ? order[1] : pr); // 階段はスタートと別の部屋（大部屋は同じ部屋の離れたところ）、通路の出入口の前は避ける
+  const others = order.length > 1 ? order.slice(1) : [pr];
   const count = Math.min(9, ENEMY_BASE + Math.floor((floor - 1) / 3));
   for (let i = 0; i < count; i++) {
-    const p = randomInRoom(others[i % others.length]);
+    let p = null;
+    for (let t = 0; t < 6; t++) { p = randomInRoom(others[i % others.length]); if (!p || cheb(p.x, p.y, player.x, player.y) > 4) break; }   // 降りてすぐ隣に敵がいないように
+    if (p && cheb(p.x, p.y, player.x, player.y) <= 4) p = null;
     if (!p) continue;
     const e = spawnEnemy(p); enemies.push(e);
     if (e.pack) spawnPack(e, i % 3 === 2 ? 2 : 1);                  // 狼の群れ：仲間を1〜2匹すぐ隣に（乱数は使わない。たいてい1匹）
@@ -192,8 +194,7 @@ function enterFloor() {
   const pool = itemPool(floor);
   const totalW = pool.reduce((a, t) => a + t.w, 0);
   for (let i = 0; i < itemsPerFloor(floor); i++) {
-    const r = rooms[grnd(0, rooms.length - 1)];
-    const x = grnd(r.x, r.x + r.w - 1), y = grnd(r.y, r.y + r.h - 1);
+    const { x, y } = roomTile(rooms[grnd(0, rooms.length - 1)]);
     let roll = grnd(0, totalW - 1), t = pool[0];
     for (const tt of pool) { if (roll < tt.w) { t = tt; break; } roll -= tt.w; }
     const it = makeItem(t.id, grnd);
@@ -202,16 +203,14 @@ function enterFloor() {
   placeSureBook();                                                      // B3F は技の書を1冊確定で追加（上限+1）
   // 宝探し：ランクの数だけアイテムを追加（シードの基本配置のあとに置くので、基本配置は変わらない）
   for (let i = 0; i < R('c_ex2'); i++) {
-    const r = rooms[grnd(0, rooms.length - 1)];
-    const x = grnd(r.x, r.x + r.w - 1), y = grnd(r.y, r.y + r.h - 1);
+    const { x, y } = roomTile(rooms[grnd(0, rooms.length - 1)]);
     let roll = grnd(0, totalW - 1), t = pool[0];
     for (const tt of pool) { if (roll < tt.w) { t = tt; break; } roll -= tt.w; }
     if (plainFloor(x, y) && !itemAt(x, y) && !(x === stairs.x && y === stairs.y) && !(x === player.x && y === player.y)) items.push({ ...makeItem(t.id, grnd), x, y });
   }
   // ゴールド（アイテムのあとに置くので、既存シードのアイテム配置は変わらない）
   for (let n = goldPilesPerFloor(grnd); n > 0; n--) {
-    const r = rooms[grnd(0, rooms.length - 1)];
-    const x = grnd(r.x, r.x + r.w - 1), y = grnd(r.y, r.y + r.h - 1), amount = goldPile(floor, grnd);
+    const { x, y } = roomTile(rooms[grnd(0, rooms.length - 1)]), amount = goldPile(floor, grnd);
     if (plainFloor(x, y) && !itemAt(x, y) && !(x === stairs.x && y === stairs.y) && !(x === player.x && y === player.y))
       items.push({ id: 'gold', icon: 'gold', col: 'acc', name: `${amount}ゴールド`, amount, x, y });
   }
@@ -221,6 +220,7 @@ function enterFloor() {
   computeVis();
   setStairsUI(false);
   addLog(`B${floor}F に降り立った。`);
+  announceLayout();                                                    // 大部屋・迷路・輪っか（map.js）
   announceFloorEvent();
   trapIntuition();                                                      // 罠の勘（events.js）
   rescueFloorNote();
@@ -235,8 +235,10 @@ function nearCorridor(x, y) {
   return false;
 }
 function stairsSpot(i) {
-  const r = rooms[i], cand = [];
-  for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (plainFloor(x, y) && !nearCorridor(x, y) && !occupied(x, y)) cand.push({ x, y });
+  const r = rooms[i];
+  let cand = r.cells.map(k => ({ x: k % W, y: Math.floor(k / W) })).filter(p => plainFloor(p.x, p.y) && !nearCorridor(p.x, p.y) && !occupied(p.x, p.y));
+  const far = cand.filter(p => cheb(p.x, p.y, player.x, player.y) >= 10);   // スタートから近すぎない場所（大部屋・洞窟で効く）
+  if (far.length) cand = far;
   return cand.length ? cand[grnd(0, cand.length - 1)] : randomInRoom(i);
 }
 
@@ -248,8 +250,7 @@ function placeSureBook() {
   const r = mulberry32(hashStr(seed + '#' + floor + '#book'));
   const pick = (a, b) => a + Math.floor(r() * (b - a + 1));
   for (let t = 0; t < 200; t++) {
-    const rm = rooms[pick(0, rooms.length - 1)];
-    const x = pick(rm.x, rm.x + rm.w - 1), y = pick(rm.y, rm.y + rm.h - 1);
+    const { x, y } = roomTile(rooms[pick(0, rooms.length - 1)], pick);
     if (!plainFloor(x, y) || itemAt(x, y) || (x === stairs.x && y === stairs.y) || (x === player.x && y === player.y)) continue;
     items.push({ ...makeItem('book', pick), x, y });
     return;
@@ -289,10 +290,10 @@ function respawnTick() {
   if (isReturnFloor(floor) || isSpecial('quiet')) return;    // ボス階と静寂のフロアは湧かない
   if (floorTurns % respawnTurns(floor) !== 0 || enemies.length >= respawnCap(floor)) return;
   const prid = roomOf[player.y][player.x];
-  const cands = rooms.map((_, i) => i).filter(i => i !== prid);
+  let cands = rooms.map((_, i) => i).filter(i => i !== prid);
+  if (!cands.length) cands = [0];                                      // 部屋が1つ（大部屋）：見えないところがあれば
   for (let t = 0; t < 20 && cands.length; t++) {
-    const r = rooms[cands[rnd(0, cands.length - 1)]];
-    const x = rnd(r.x, r.x + r.w - 1), y = rnd(r.y, r.y + r.h - 1);
+    const { x, y } = roomTile(rooms[cands[rnd(0, cands.length - 1)]], rnd);
     if (!plainFloor(x, y) || occupied(x, y) || vis.has(idx(x, y)) || (x === stairs.x && y === stairs.y)) continue;
     enemies.push(spawnEnemy({ x, y }));
     if (DEBUG) addLog('（どこかで敵が湧いた）');

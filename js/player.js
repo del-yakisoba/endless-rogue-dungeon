@@ -174,7 +174,7 @@ function useItem(i) {
   } else if (it.id === 'warp') {
     const r = warpRoom();
     for (let t = 0; t < 50; t++) {
-      const x = rnd(r.x, r.x + r.w - 1), y = rnd(r.y, r.y + r.h - 1);
+      const { x, y } = roomTile(r, rnd);
       if (!occupied(x, y) && plainFloor(x, y)) { player.x = x; player.y = y; break; }
     }
     addLog('ワープの巻物を読んだ。どこかへ飛ばされた。'); sfx('warp');

@@ -42,7 +42,7 @@ function applyRunData(d) {
   seed = d.seed; floor = d.floor; turn = d.turn; floorTurns = d.floorTurns || 0; newRecord = d.newRecord; logs = d.logs || []; floorLog = d.floorLog || [...logs];
   dead = false; fx = []; skillBranch = 0; runActive = true; rescueGoal = d.rescue || null;
   genRand = mulberry32(hashStr(seed + '#' + floor));       // マップの形を作り直す
-  if (isReturnFloor(floor)) generateBoss(); else generate(d.terrain === TERRAIN_VERSION);   // 地形を入れる前の中断データは地形なしで作り直す
+  if (isReturnFloor(floor)) generateBoss(); else generate();
   bossLocked = !!d.bossLocked;
   const p = d.player;
   const eq = {};
@@ -59,6 +59,8 @@ function applyRunData(d) {
   brokenSlots.clear();
   paused = false;
   // ボス階の形が変わった古い中断データは、ボス階の最初からやり直す（プレイヤーの状態はそのまま）
+  // マップの作り方が変わった古い中断データは、その階の最初からやり直す（プレイヤーの状態はそのまま）
+  if (!isReturnFloor(floor) && d.terrain !== TERRAIN_VERSION) { enemies = []; items = []; seen = new Set(); turn = d.turn; enterFloor(); addLog('マップの作り方が変わったため、この階の最初から再開した。'); return false; }
   if (isReturnFloor(floor) && d.bossLayout !== BOSS_LAYOUT) { enemies = []; items = []; seen = new Set(); setupBossFloor(); addLog('ボス階の形が変わったため、この階の最初から再開した。'); return false; }
   computeVis();
   setStairsUI(player.x === stairs.x && player.y === stairs.y);
