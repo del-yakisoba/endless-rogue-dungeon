@@ -27,7 +27,7 @@ function showOverlay(mode) {
     return: `B${floor}F・Lv${player.lv}　${rec}<br><span class="record">${player.gold}G</span>を持ち帰った。（所持金 ${bank}G）${deaths}${titleGainLine()}`,
     sos: `下のコードを、他の旅人に送ろう。`,
     rescued: `B${floor}F で倒れていた旅人を救助した！<br>下のコードを、倒れた旅人に送ろう。${titleGainLine()}`,
-    choice: `帰還すると、持っている<span class="record">${player.gold}G</span>を持ち帰って挑戦を終える。<br>旅を続けると先へ進むが、倒れたらゴールドは全部失う。`,
+    choice: `帰還すると、持っている<span class="record">${player.gold}G</span>を持ち帰って挑戦を終える。`,
   }[mode];
   $('overSeed').textContent = seed;
   $('closeOver').hidden = mode !== 'menu';
@@ -35,7 +35,7 @@ function showOverlay(mode) {
   $('codeBox').value = overCode; $('copyCode').textContent = '文面をコピー';
   $('sosBtn').hidden = !(mode === 'over' && canSos());
   $('showOk').hidden = !(mode === 'menu' && rescueGoal && rescueGoal.done);
-  $('gridBtn').hidden = $('speedBtn').hidden = $('sfxBtn').hidden = mode !== 'menu';   // 設定はメニューのときだけ             // 設定（tiles.js・options.js）                              // マス目の濃さ（tiles.js）
+  $('gridBtn').hidden = $('dimBtn').hidden = $('speedBtn').hidden = $('sfxBtn').hidden = mode !== 'menu';   // 設定はメニューのときだけ             // 設定（tiles.js・options.js）                              // マス目の濃さ（tiles.js）
   $('giveUp').hidden = mode !== 'menu'; $('giveUp').textContent = 'あきらめてタイトルへ';
   $('deathLog').hidden = mode !== 'over';                              // 最期の記録（sheets.js）
   $('dbgBox').hidden = !(DEBUG && mode === 'menu');

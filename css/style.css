@@ -158,6 +158,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .over .dbg button { font-size: 13px; padding: 7px 12px; color: var(--muted); }
 .over .primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
 /* メニュー：見出し・今の状況・シードを上にまとめ、ボタンはその下 */
+#over #goOn { margin-top: 14px; }   /* 帰還地点：「帰還する」と「旅を続ける」を少し離す */
 #over.mode-menu #overTitle { order: -3; }
 #over.mode-menu #overText { order: -2; }
 #over.mode-menu .seedline { order: -1; margin-bottom: 10px; }
