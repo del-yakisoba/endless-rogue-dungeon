@@ -161,8 +161,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .over .record { color: var(--accent); }
 .title { text-align: left; background: var(--bg); }
 .title .over-inner { align-items: stretch; max-width: 420px; margin-inline: auto; gap: 14px; }
-.title h1 { margin: 0; font-weight: normal; font-size: 26px; color: var(--accent); letter-spacing: 0.04em; text-align: center; }
-.title h1 small { display: block; font-size: 13px; color: var(--muted); letter-spacing: 0.1em; margin-top: 4px; }
+.title h1 { margin: 0; font-weight: normal; font-size: 34px; color: var(--accent); letter-spacing: 0.04em; text-align: center; }
+.title h1 small { display: block; font-size: 13px; color: var(--muted); letter-spacing: 0.1em; margin-top: 6px; }
 .title .tstats { text-align: center; }
 .title .tstats b { color: var(--fg); font-weight: normal; font-variant-numeric: tabular-nums; }
 .tsec { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
