@@ -49,6 +49,7 @@ function showOverlay(mode) {
   $('goReturn').hidden = $('goOn').hidden = $('choiceCancel').hidden = mode !== 'choice';
   $('goReturn').textContent = `帰還する（${player.gold}Gを持ち帰る）`;
   $('over').classList.toggle('menu', mode !== 'over');
+  $('over').classList.toggle('mode-menu', mode === 'menu');   // メニューは見出し・今の状況・シードを上に、ボタンを下に
   $('menuBtn').classList.toggle('front', mode === 'menu');
   $('over').hidden = false;
 }

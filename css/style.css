@@ -157,6 +157,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .dbg p { font-size: 12px; }
 .over .dbg button { font-size: 13px; padding: 7px 12px; color: var(--muted); }
 .over .primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+/* メニュー：見出し・今の状況・シードを上にまとめ、ボタンはその下 */
+#over.mode-menu #overTitle { order: -3; }
+#over.mode-menu #overText { order: -2; }
+#over.mode-menu .seedline { order: -1; margin-bottom: 10px; }
 .over .seedline b { color: var(--fg); font-weight: normal; letter-spacing: 0.12em; }
 .over .record { color: var(--accent); }
 .title { text-align: left; background: var(--bg); }

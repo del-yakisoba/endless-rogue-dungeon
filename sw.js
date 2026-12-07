@@ -2,11 +2,11 @@
 // 下の VERSION と ASSETS は tools/stamp.py が自動で書き換える（手で直さない）。
 // ファイルが変わると VERSION が変わり、次に開いたとき新しい版を丸ごと取り直す。
 // --- stamp.py ここから ---
-const VERSION = 'd5f609f5';
+const VERSION = '273741ad';
 const ASSETS = [
   './',
   'manifest.webmanifest',
-  'css/style.css?v=9f93fdcb',
+  'css/style.css?v=d26947a3',
   'js/data.js?v=17df4955',
   'js/core.js?v=40c7ec98',
   'js/map.js?v=30572585',
@@ -31,7 +31,7 @@ const ASSETS = [
   'js/spellfx.js?v=35494348',
   'js/shadow.js?v=dfb0241b',
   'js/titles.js?v=5808efe8',
-  'js/game.js?v=53087ff8',
+  'js/game.js?v=d9dfd7bf',
   'js/bossgroup.js?v=31f34051',
   'js/scrolls.js?v=061afbb4',
   'js/events.js?v=b0ee7abb',
