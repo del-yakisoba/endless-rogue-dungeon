@@ -1,4 +1,4 @@
-// Endless Rogue Dungeon — 救助（倒れた挑戦を、同じシードのダンジョンを攻略した別の挑戦が助ける）
+// 砂の魔女 — 救助（倒れた挑戦を、同じシードのダンジョンを攻略した別の挑戦が助ける）
 // 各ファイルは index.html の順に読み込まれ、トップレベルの宣言を共有する（ビルド不要）
 //
 // 流れ：倒れる →「救助を求める」で救助依頼コードを出す（挑戦はその場で凍結して保存）
@@ -64,8 +64,8 @@ function checkOk(text, sos) {
   return null;
 }
 // 人に送る文面（コードはこの中から読み取るので、まるごと貼ってもらえばよい）
-const sosMessage = r => `【救助依頼】エンドレスローグダンジョン\nB${r.floor}F${r.boss ? 'のボス部屋' : ''}で力尽きた。救助求む！\n${sosCode(r)}`;
-const okMessage = r => `【救助完了】エンドレスローグダンジョン\nB${r.floor}Fで救助した！ タイトルの「救助」に入れてね\n${okCode(r)}`;
+const sosMessage = r => `【救助依頼】砂の魔女\nB${r.floor}F${r.boss ? 'のボス部屋' : ''}で力尽きた。救助求む！\n${sosCode(r)}`;
+const okMessage = r => `【救助完了】砂の魔女\nB${r.floor}Fで救助した！ タイトルの「救助」に入れてね\n${okCode(r)}`;
 
 // ===== 倒れた回数（端末全体の記録） =====
 function loadDeaths() { try { return parseInt(localStorage.getItem(DEATHS_KEY), 10) || 0; } catch (_) { return 0; } }
@@ -296,7 +296,7 @@ const PREVIEWS = [
   ['救助依頼', () => { hideTitle(); overCode = sosMessage(PV_SOS); showOverlay('sos'); }],
   ['救助待ちのタイトル', () => { hideOverlay(); previewWait = { sos: PV_SOS, seed: PV_SOS.seed, player: { gold: 123, deaths: 1, rescues: 0 } }; renderTitle(); document.getElementById('title').hidden = false; paused = true; }],
   ['救助に向かう', () => { previewWait = null; rescueMode = true; document.getElementById('sosInput').value = sosMessage({ ...PV_SOS, boss: true, floor: 10 }); renderTitle(); document.getElementById('title').hidden = false; }],
-  ['バージョン違いの救助依頼', () => { const t = document.getElementById('sosInput'); t.value = `【救助依頼】エンドレスローグダンジョン\nB3Fで力尽きた。救助求む！\n${sosCode({ ...PV_SOS, floor: 3 }, GEN_VER - 1)}`; renderTitle(); }],
+  ['バージョン違いの救助依頼', () => { const t = document.getElementById('sosInput'); t.value = `【救助依頼】砂の魔女\nB3Fで力尽きた。救助求む！\n${sosCode({ ...PV_SOS, floor: 3 }, GEN_VER - 1)}`; renderTitle(); }],
   ['救助中のゲーム画面', () => { rescueMode = false; hideTitle(); hideOverlay(); rescueGoal = { seed, floor, x: player.x + 2, y: player.y, boss: false, id: '0badcafe', done: false }; paused = true; draw(); }],
   ['救助成功', () => { rescueGoal = null; overCode = okMessage(PV_SOS); showOverlay('rescued'); }],
 ];

@@ -1,4 +1,4 @@
-// Endless Rogue Dungeon — ドット絵エフェクト（pixelfx を利用、js/vendor/pixelfx.js）
+// 砂の魔女 — ドット絵エフェクト（pixelfx を利用、js/vendor/pixelfx.js）
 // 各ファイルは index.html の順に読み込まれ、トップレベルの宣言を共有する（ビルド不要）
 //
 // エフェクトは「1マス = 24ドット」の低解像度バッファに描き、ドットのまま拡大してマップの上に重ねる。

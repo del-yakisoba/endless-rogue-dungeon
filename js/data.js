@@ -1,4 +1,4 @@
-// Endless Rogue Dungeon — 設定とデータ：キャラ・スキルツリー・技・敵・アイテム・装備
+// 砂の魔女 — 設定とデータ：キャラ・スキルツリー・技・敵・アイテム・装備
 // 各ファイルは index.html の順に読み込まれ、トップレベルの宣言を共有する（ビルド不要）
 
 // ===== 定数 =====
@@ -12,7 +12,9 @@ const respawnTurns = f => Math.max(8, 40 - f);               // B1F 40ターン 
 const respawnCap = f => Math.min(14, ENEMY_BASE + 4 + Math.floor(f / 3)); // フロアにいられる敵の上限
 const CORRIDOR_VIEW = 2;    // 通路での視界（周囲何マス見えるか）
 const WALK_MS = 90;         // 自動移動の1歩の間隔
-const DEBUG = true;         // 本番では false（敵の数などを隠す）
+// デバッグ表示（敵の数・デバッグボタン・内部のログなど）。公開版ではオフ。
+// Claude のアーティファクト（枠の中）で開いたとき、または URL に ?debug を付けたときだけオン
+const DEBUG = (() => { try { return new URLSearchParams(location.search).has('debug') || window.self !== window.top; } catch (_) { return true; } })();
 const PLAYER = { maxHp: 30, atk: 5, def: 0 };
 // 旅人（1人だけ）の初期能力。育て方はスキルツリーと持ち込みで決まる
 const ADVENTURER = { maxHp: 35, atk: 5, def: 0, st: 50, mp: 50 };

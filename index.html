@@ -1,8 +1,20 @@
-<title>Endless Rogue Dungeon</title>
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>砂の魔女 - Endless Rogue Dungeon</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#0e1016">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="砂の魔女">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
-<link rel="stylesheet" href="css/style.css?v=6e038012">
+<link rel="stylesheet" href="css/style.css?v=0005054a">
 
 <div class="app">
   <div class="pvbar" id="pvBar" hidden><span id="pvName"></span><button id="pvNext" type="button">次へ</button><button id="pvEnd" type="button">終わる</button></div>
@@ -59,8 +71,8 @@
       <button id="sosBtn" class="primary" type="button" hidden>救助を求める</button>
       <button id="showOk" type="button" hidden>救助完了コードを見る</button>
       <button id="goReturn" class="primary" type="button">帰還する</button>
-      <button id="goOn" type="button">旅を続ける</button>
-      <button id="choiceCancel" type="button">まだ探索する</button>
+      <button id="goOn" class="primary" type="button">旅を続ける</button>
+      <button id="choiceCancel" type="button">このフロアに留まる</button>
       <button id="toTitle" class="primary" type="button">タイトルへ</button>
       <button id="giveUp" type="button">あきらめてタイトルへ</button>
       <div class="dbg" id="dbgBox" hidden>
@@ -84,7 +96,7 @@
       <p class="seedline">シード <b id="overSeed"></b></p>
     </div></div>
     <div class="over title" id="title" hidden><div class="over-inner">
-      <h1>Endless Rogue Dungeon<small>エンドレスローグダンジョン</small></h1>
+      <h1><span class="logo-wrap"><span class="logo">砂の魔女</span></span><small>Endless Rogue Dungeon</small></h1>
       <p class="tstats">所持金 <b id="tBank">0</b>G　最高到達 <b id="tBest">B1F</b></p>
       <button id="openTitles" class="titlesbtn" type="button">称号 <span id="tBadgeCount">0/0</span></button>
       <button id="openStory" class="linkbtn storybtn" type="button">プロローグを見る</button>
@@ -210,35 +222,36 @@
   </div>
 </div>
 
-<script src="js/data.js?v=50e525b7"></script>
-<script src="js/core.js?v=6de26651"></script>
-<script src="js/map.js?v=ca9e98a6"></script>
-<script src="js/terrain.js?v=8b242468"></script>
-<script src="js/enemy.js?v=365a3ed5"></script>
-<script src="js/combat.js?v=ff0c1993"></script>
-<script src="js/status.js?v=6f2a8d41"></script>
-<script src="js/etech.js?v=f70cf486"></script>
-<script src="js/bossmoves.js?v=e80d1404"></script>
-<script src="js/player.js?v=2cc5122a"></script>
-<script src="js/gearfx.js?v=55ee3d2f"></script>
-<script src="js/techs.js?v=1b7e19b4"></script>
-<script src="js/spells.js?v=7c30e20a"></script>
-<script src="js/sheets.js?v=6ccb0dfc"></script>
+<script src="js/data.js?v=17df4955"></script>
+<script src="js/core.js?v=40c7ec98"></script>
+<script src="js/map.js?v=30572585"></script>
+<script src="js/terrain.js?v=7b3053b1"></script>
+<script src="js/enemy.js?v=d59ad704"></script>
+<script src="js/combat.js?v=2ba6856d"></script>
+<script src="js/status.js?v=3314de96"></script>
+<script src="js/etech.js?v=0acabe85"></script>
+<script src="js/bossmoves.js?v=dbf6c42d"></script>
+<script src="js/player.js?v=aa018183"></script>
+<script src="js/gearfx.js?v=7d3b189a"></script>
+<script src="js/techs.js?v=52242af2"></script>
+<script src="js/spells.js?v=01774479"></script>
+<script src="js/sheets.js?v=0ba84445"></script>
 <script src="js/sprites16.js?v=eb59c239"></script>
-<script src="js/render.js?v=0e5a6116"></script>
-<script src="js/tiles.js?v=dbc7ecbc"></script>
-<script src="js/options.js?v=38bad474"></script>
-<script src="js/sfx.js?v=7e8f88ea"></script>
+<script src="js/render.js?v=a2b3ccc9"></script>
+<script src="js/tiles.js?v=7e8b4951"></script>
+<script src="js/options.js?v=42060c62"></script>
+<script src="js/sfx.js?v=fc0153ef"></script>
 <script src="js/vendor/pixelfx.js?v=b0a9d603"></script>
-<script src="js/pfx.js?v=7bbb97f1"></script>
-<script src="js/spellfx.js?v=823bc8c1"></script>
-<script src="js/shadow.js?v=dc7f496c"></script>
-<script src="js/titles.js?v=a6573683"></script>
-<script src="js/game.js?v=43b4598e"></script>
-<script src="js/bossgroup.js?v=1c9a1bbb"></script>
-<script src="js/scrolls.js?v=d327c01a"></script>
-<script src="js/events.js?v=2d7133d0"></script>
-<script src="js/save.js?v=a656f044"></script>
-<script src="js/rescue.js?v=7d50e3fd"></script>
-<script src="js/story.js?v=327a944a"></script>
-<script src="js/input.js?v=336ad0f5"></script>
+<script src="js/pfx.js?v=70175975"></script>
+<script src="js/spellfx.js?v=35494348"></script>
+<script src="js/shadow.js?v=dfb0241b"></script>
+<script src="js/titles.js?v=5808efe8"></script>
+<script src="js/game.js?v=81da7e31"></script>
+<script src="js/bossgroup.js?v=31f34051"></script>
+<script src="js/scrolls.js?v=061afbb4"></script>
+<script src="js/events.js?v=b0ee7abb"></script>
+<script src="js/save.js?v=27974c44"></script>
+<script src="js/rescue.js?v=8da84ee7"></script>
+<script src="js/story.js?v=e0c633d8"></script>
+<script src="js/input.js?v=37eca193"></script>
+<script src="js/pwa.js?v=951bfc1a"></script>
