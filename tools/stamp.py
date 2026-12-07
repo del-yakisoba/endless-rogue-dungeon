@@ -21,7 +21,7 @@ else: print('index.html: no change')
 sw = root / 'sw.js'
 if sw.exists():
     refs = re.findall(r'(?:src|href)="((?:js|css)/[^"]+)"', s2)
-    imgs = sorted(p.relative_to(root).as_posix() for p in (root / 'img').glob('*.png'))
+    imgs = sorted(p.relative_to(root).as_posix() for p in list((root / 'img').glob('*.png')) + list((root / 'fonts').glob('*.woff2')))
     assets = ['./', 'manifest.webmanifest'] + refs + imgs
     h = hashlib.sha1()
     for a in ['index.html', 'manifest.webmanifest'] + [r.split('?')[0] for r in refs] + imgs:

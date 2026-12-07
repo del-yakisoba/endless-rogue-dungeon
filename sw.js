@@ -2,12 +2,12 @@
 // 下の VERSION と ASSETS は tools/stamp.py が自動で書き換える（手で直さない）。
 // ファイルが変わると VERSION が変わり、次に開いたとき新しい版を丸ごと取り直す。
 // --- stamp.py ここから ---
-const VERSION = '1e26d192';
+const VERSION = 'd5f609f5';
 const ASSETS = [
   './',
   'manifest.webmanifest',
-  'css/style.css?v=ff2ab3b7',
-  'js/data.js?v=b5693b62',
+  'css/style.css?v=9f93fdcb',
+  'js/data.js?v=17df4955',
   'js/core.js?v=40c7ec98',
   'js/map.js?v=30572585',
   'js/terrain.js?v=7b3053b1',
@@ -40,6 +40,7 @@ const ASSETS = [
   'js/story.js?v=e0c633d8',
   'js/input.js?v=37eca193',
   'js/pwa.js?v=951bfc1a',
+  'fonts/logo-yuji-boku.woff2',
   'img/apple-touch-icon.png',
   'img/hero.png',
   'img/icon-192.png',
